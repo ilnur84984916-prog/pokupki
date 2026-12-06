@@ -79,6 +79,22 @@
   .hide { display: none !important; }
   .toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); background: #111827; border: 1px solid var(--line);
     padding: 8px 14px; border-radius: 999px; font-size: 13px; z-index: 9; }
+  /* 🧪 Проверка магазинов (06.12, «Подбор 2», шаг 0) */
+  body.ck header, body.ck #find, body.ck #cart, body.ck footer { display: none !important; }
+  .ck-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 4px; font-size: 18px; }
+  .ck-l { margin: 12px 2px 0; font-weight: 600; font-size: 13px; color: var(--muted); }
+  .go.big { width: 100%; padding: 14px; margin-top: 14px; font-size: 16px; }
+  .ck-run { position: sticky; top: 0; z-index: 4; display: flex; gap: 8px; align-items: center; justify-content: space-between;
+    background: #0b1220; border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 6px 0; font-size: 14px; }
+  .ck-run .go { padding: 8px 12px; flex: 0 0 auto; }
+  .ck-sum { margin: 10px 2px 6px; font-weight: 700; }
+  .ck-shop { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .ck-shop.r { border-color: var(--bad); } .ck-shop.y { border-color: var(--warn); } .ck-shop.g { border-color: #166534; }
+  .ck-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .ck-top small { color: var(--muted); font-weight: 400; white-space: nowrap; }
+  .ck-line { font-size: 13px; margin-top: 3px; word-break: break-word; }
+  .ck-p { font-size: 12.5px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 4px; word-break: break-word; }
+  .ck-p b { color: var(--text); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -103,6 +119,7 @@
     <div id="results"></div>
   </section>
   <section id="cart" class="hide"></section>
+  <section id="check" class="hide"></section>
 </main>
 <footer id="foot" class="hide"></footer>
 <script>
@@ -185,9 +202,10 @@
     }
     return st;
   }
-  async function страница(м, поиск, моё) {
+  // безШаблона — строкой поиска на главной, даже если адрес поиска известен (проверка магазинов: адрес не подошёл).
+  async function страница(м, поиск, моё, безШаблона) {
     var д = { t0: Date.now(), вид: '', текст: '', st: null };
-    var шаблоны = взять('шаблоны', {}), шаблон = шаблоны[м.код] || м.поиск;
+    var шаблоны = взять('шаблоны', {}), шаблон = безШаблона ? '' : шаблоны[м.код] || м.поиск;
     if (шаблон && шаблон.indexOf('{q}') >= 0) {
       адреса[м.код] = шаблон.replace('{q}', encodeURIComponent(поиск));
       await грузить(адреса[м.код]);
@@ -283,6 +301,7 @@
   async function искать(q, какНаписал) {
     q = String(q || '').trim();
     if (!q) { $('q').focus(); return; }
+    if (/^\s*(?:🧪\s*)?проверк[аиу]\s+магазин/i.test(q)) { $('q').value = ''; прОткрыть(); return; }
     var моё = ++поколение;
     if (Pomo && Pomo.stop) Pomo.stop();
     очередь = [];
@@ -325,6 +344,7 @@
   // «Помощник» убрал окно магазина: «✓ Готово» — искать в магазине снова, «Назад» — просто вернуться.
   window.podborRetry = function (код, снова) {
     наПроверке = '';
+    if (пр.открыта) { if (снова !== false && код) прЗапустить([код]); else прРисовать(); return; }
     if (снова === false || !поМагазину[код] || !запрос) return;
     понято = понято || { поиск: запрос, условия: '', сортировка: '' };
     очередь = [поМагазину[код]].concat(очередь.filter(function (м) { return м.код !== код; }));
@@ -355,7 +375,8 @@
       h += '<div class="understood">Ищу: «<b>' + э(понято.поиск) + '</b>»' + (понято.условия ? ' · проверяю: ' + э(понято.условия) : '')
         + (понято.поиск !== запрос ? ' · <button type="button" class="link" data-raw="1">искать как написал</button>' : '') + '</div>';
     }
-    if (!запрос) h += '<div class="note">' + ПОДСКАЗКА + '</div>';
+    if (!запрос) h += '<div class="note">' + ПОДСКАЗКА + '</div><div class="note"><button type="button" class="link" data-ck="открыть">🧪 Проверка магазинов</button>'
+      + ' — пускают ли магазины, видны ли характеристики и отзывы</div>';
     else if (идёт && !понято) h += '<div class="note">🧠 Понимаю, что искать…</div>';
     else if (идёт) {
       var сейчас = магазины.filter(function (м) { return статус[м.код] && статус[м.код].что === 'ищу'; })[0];
@@ -489,6 +510,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button, [data-open]');
     if (!t) return;
+    if (t.dataset.ck !== undefined) { прНажатие(t); return; }
     if (t.id === 'tFind' || t.id === 'tCart') {
       вкладка = t.id === 'tFind' ? 'поиск' : 'корзина';
       $('tFind').classList.toggle('on', вкладка === 'поиск'); $('tCart').classList.toggle('on', вкладка === 'корзина');
@@ -543,9 +565,341 @@
   });
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') искать($('q').value); });
 
+  // ── 🧪 Проверка магазинов (06.12, «Подбор 2», шаг 0 — pokupki/ПОДБОР_2.md, раздел 7; Ильнур: «проверит сначала на тестах,
+  //    работает ли моя идея поиска на всех этих сайтах, не будут ли её блочить»). Без n8n: в каждом магазине выдача по 1–3
+  //    запросам и 3–10 страниц товаров подряд с паузой 2–4 с; по каждой — пустили ли, «я не робот», секунды, видны ли
+  //    характеристики, отзывы, продавец, доставка, город. Итог — таблицей; «📤 В n8n» — журнал (`build_podbor.py --журнал`),
+  //    «📋 Текстом» — в буфер (телефон без ключа — так или снимком экрана). Включить — «проверка магазинов» в строку поиска,
+  //    ссылкой под подсказкой или кнопкой бота podbor.html?q=проверка магазинов.
+  var ПР_МАГАЗИНЫ = [
+    { код: 'ozon', имя: 'Озон', значок: '🔵', поиск: 'https://www.ozon.ru/search/?text={q}', дом: 'https://www.ozon.ru/' },
+    { код: 'wb', имя: 'WB', значок: '🟣', поиск: 'https://www.wildberries.ru/catalog/0/search.aspx?search={q}', дом: 'https://www.wildberries.ru/' },
+    { код: 'ym', имя: 'Яндекс Маркет', значок: '🟡', поиск: 'https://market.yandex.ru/search?text={q}', дом: 'https://market.yandex.ru/' },
+    { код: 'vi', имя: 'ВсеИнструменты', значок: '🟠', поиск: 'https://www.vseinstrumenti.ru/search/?what={q}', дом: 'https://www.vseinstrumenti.ru/' },
+    { код: 'lp', имя: 'Лемана ПРО', значок: '🟢', поиск: 'https://lemanapro.ru/search/?q={q}', дом: 'https://lemanapro.ru/' },
+    { код: 'md', имя: 'Максидом', значок: '🔴', поиск: 'https://www.maxidom.ru/search/catalog/?q={q}', дом: 'https://www.maxidom.ru/' },
+    { код: 'ms', имя: 'Мегастрой', значок: '🟤', поиск: '', дом: 'https://kazan.megastroy.com/' },
+    { код: 'kl', имя: 'Колорит', значок: '🎨', поиск: 'https://kolorit.ru/catalog/?q={q}', дом: 'https://kolorit.ru/' },
+    { код: 'cl', имя: 'Ситилинк', значок: '🔷', поиск: 'https://www.citilink.ru/search/?text={q}', дом: 'https://www.citilink.ru/' },
+    { код: 'dns', имя: 'DNS', значок: '🟧', поиск: 'https://www.dns-shop.ru/search/?q={q}', дом: 'https://www.dns-shop.ru/' },
+    // ОБИ в 2026-м становится «DOM Лента» (купила «Лента»): адрес поиска не известен — строкой поиска, сначала obi.ru.
+    { код: 'obi', имя: 'ОБИ · DOM Лента', значок: '🏠', поиск: '', дом: 'https://obi.ru/', запас: 'https://domlenta.ru/' }
+  ];
+  var ПР_ЗАПРОСЫ = ['краска белая', 'футболка мужская', 'шуруповёрт'];
+  var ПР_ГДЕ = [['осн', '📱 Основной · Happ'], ['маш', '🚗 Машина · SIM РФ'], ['др', '💻 Другое']];
+  var пр = { открыта: false, идёт: false, где: взять('проверка: где', ''), запросов: взять('проверка: запросов', 3),
+    страниц: взять('проверка: страниц', 6), выкл: взять('проверка: выкл', {}), итог: взять('проверка', null), сейчас: '', номер: 0, всего: 0,
+    начало: 0, раскрыт: {} };
+  var замок = null, часы = null;
+  function прМагазинПо(код) { return ПР_МАГАЗИНЫ.filter(function (м) { return м.код === код; })[0]; }
+  function прСохранить() { хранить('проверка', пр.итог); }
+  function прНеГасить(да) {
+    try {
+      if (да && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (z) { замок = z; }).catch(function () { /* не дали */ });
+      else if (!да && замок) { замок.release(); замок = null; }
+    } catch (e) { /* нет такого — экран держит человек */ }
+  }
+  function прХост(u) { try { return new URL(u).hostname.replace(/^www\./, '').split('.').slice(-2).join('.'); } catch (e) { return ''; } }
+  function прКратко(u) { return String(u || '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 70); }
+  function мс(n) { var с = Math.max(0, Math.round(n / 1000)); return Math.floor(с / 60) + ':' + ('0' + с % 60).slice(-2); }
+
+  // Ссылки на товары из выдачи: свой сайт, не поиск, без повторов; по одной из каждого запроса по кругу.
+  function прВыбрать(списки, n, м) {
+    var свои = [прХост(м.дом)].concat(м.запас ? [прХост(м.запас)] : []), было = {}, чистые = списки.map(function (l) {
+      return l.filter(function (u) {
+        var путь = String(u).replace(/^https?:\/\/[^\/]+/, '').split('?')[0];
+        if (свои.indexOf(прХост(u)) < 0 || /search|catalog\/0\//i.test(путь) || путь.length < 4 || было[путь]) return false;
+        было[путь] = 1;
+        return true;
+      });
+    }), out = [];
+    for (var k = 0; out.length < n && чистые.some(function (l) { return l.length > k; }); k++)
+      чистые.forEach(function (l) { if (out.length < n && l[k]) out.push(l[k]); });
+    return out;
+  }
+  async function прТовар() {
+    var s = await выполнить('(window.__podbor.product ? window.__podbor.product() : JSON.stringify({ нет: 1 }))');
+    try { return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  // Одна страница товара: открыть, дождаться цены и текста (до 10 с), прокрутить (отзывы дорисовываются), посмотреть.
+  async function прСтраница(url, моё) {
+    var t0 = Date.now(), с = { адрес: url, вид: 'ок', секунд: 0 };
+    var з = await грузить(url);
+    if (!з || !з.ок) { с.вид = 'не открылась'; с.секунд = Math.round((Date.now() - t0) / 1000); return с; }
+    var п = null;
+    for (var t = Date.now(); Date.now() - t < 10000 && моё === поколение;) {
+      п = await прТовар();
+      if (п && (п.нет || п.проверка || (п.цена && п.текст > 1500))) break;
+      await пауза(800);
+    }
+    с.секунд = Math.round((Date.now() - t0) / 1000);
+    if (!п) { с.вид = 'не ответила'; return с; }
+    if (п.нет) { с.вид = 'скрипт'; return с; }
+    if (!п.проверка && моё === поколение) {
+      for (var k = 0; k < 2 && моё === поколение; k++) { await выполнить('window.__podbor.scroll()'); await пауза(900); }
+      var п2 = await прТовар();
+      if (п2 && !п2.нет) {
+        ['хар', 'продавец', 'проверка'].forEach(function (к) { п[к] = п[к] || п2[к]; });
+        ['признаков', 'отзывов', 'текстыОтзывов', 'текст'].forEach(function (к) { п[к] = Math.max(п[к] || 0, п2[к] || 0); });
+        ['рейтинг', 'доставка', 'город', 'цена', 'образец', 'h1'].forEach(function (к) { п[к] = п[к] || п2[к]; });
+      }
+    }
+    с.вид = п.проверка ? 'проверка' : п.пусто ? 'пусто' : 'ок';
+    ['h1', 'заголовок', 'цена', 'хар', 'признаков', 'отзывов', 'рейтинг', 'текстыОтзывов', 'продавец', 'доставка', 'город', 'текст', 'образец']
+      .forEach(function (к) { с[к] = п[к]; });
+    с.итог = п.адрес;
+    return с;
+  }
+  // Магазин целиком: выдача по каждому запросу (адрес поиска не подошёл — строкой на главной, у ОБИ — и запасной сайт),
+  // потом страницы товаров подряд с паузой 2–4 с (антибот).
+  async function прМагазин(м, моё) {
+    var р = { код: м.код, имя: м.имя, значок: м.значок, выдача: [], страницы: [], адрес: '', город: '', идёт: true };
+    пр.итог.магазины[м.код] = р;
+    if (пр.итог.порядок.indexOf(м.код) < 0) пр.итог.порядок.push(м.код);
+    прРисовать();
+    var списки = [];
+    for (var i = 0; i < пр.итог.запросы.length && моё === поколение; i++) {
+      var q = пр.итог.запросы[i];
+      пр.сейчас = м.имя + ': выдача «' + q + '»'; прРисовать();
+      var д = await страница(м, q, моё), как = 'адрес';
+      var дома = (д.вид === 'карточки' || д.вид === 'проверка') ? [] : м.поиск ? [м.дом].concat(м.запас ? [м.запас] : []) : м.запас ? [м.запас] : [];
+      for (var j = 0; j < дома.length && моё === поколение; j++) {
+        var д2 = await страница({ код: м.код, имя: м.имя, поиск: '', дом: дома[j] }, q, моё, true);
+        if (д2.вид === 'карточки' || д2.вид === 'проверка' || д.вид === 'ошибка') { д = д2; как = 'строкой' + (дома[j] === м.запас ? ' · ' + прКратко(дома[j]) : ''); }
+        if (д.вид === 'карточки') break;
+      }
+      var c = (д.st && д.st.карточки) || [];
+      р.выдача.push({ q: q, вид: д.вид, карточек: c.length, секунд: Math.round((Date.now() - д.t0) / 1000), как: как,
+        адрес: прКратко((д.st && д.st.адрес) || ''), текст: д.текст || '' });
+      списки.push(c.map(function (x) { return x.href; }));
+      прСохранить(); прРисовать();
+    }
+    var ссылки = прВыбрать(списки, пр.итог.страниц, м);
+    for (var k = 0; k < ссылки.length && моё === поколение; k++) {
+      пр.сейчас = м.имя + ': страница товара ' + (k + 1) + ' из ' + ссылки.length; прРисовать();
+      if (k) await пауза(2000 + Math.round(Math.random() * 2000));
+      if (моё !== поколение) break;
+      р.страницы.push(await прСтраница(ссылки[k], моё));
+      прСохранить(); прРисовать();
+    }
+    var шаблон = взять('шаблоны', {})[м.код] || м.поиск;
+    р.адрес = шаблон ? прКратко(шаблон) : '';
+    var города = {};
+    р.страницы.forEach(function (с) { if (с.город) города[с.город] = (города[с.город] || 0) + 1; });
+    р.город = Object.keys(города).sort(function (a, b) { return города[b] - города[a]; })[0] || '';
+    р.идёт = false;
+    if (моё !== поколение) р.стоп = true;
+    прСохранить();
+  }
+  async function прЗапустить(коды) {
+    if (пр.идёт) return;
+    var моё = ++поколение;
+    if (Pomo && Pomo.stop) Pomo.stop();
+    очередь = []; идёт = false; разбирается = 0;
+    var список = ПР_МАГАЗИНЫ.filter(function (м) { return коды ? коды.indexOf(м.код) >= 0 : !пр.выкл[м.код]; });
+    if (!список.length) { тост('Выберите хотя бы один магазин'); return; }
+    if (!коды || !пр.итог) {
+      var где = ПР_ГДЕ.filter(function (x) { return x[0] === пр.где; })[0];
+      пр.итог = { где: где ? где[1] : 'не сказано', запросы: ПР_ЗАПРОСЫ.slice(0, пр.запросов), страниц: пр.страниц, начало: Date.now(), конец: 0,
+        версия: приложение.версия || '?', скрипт: приложение.скрипт || '?', магазины: {}, порядок: [] };
+    }
+    пр.идёт = true; пр.начало = Date.now(); пр.всего = список.length;
+    прНеГасить(true);
+    часы = setInterval(function () { var э1 = $('ckTime'); if (э1) э1.textContent = мс(Date.now() - пр.начало); }, 1000);
+    try {
+      for (var i = 0; i < список.length && моё === поколение; i++) { пр.номер = i + 1; await прМагазин(список[i], моё); }
+    } finally {
+      пр.идёт = false; пр.сейчас = '';
+      if (часы) { clearInterval(часы); часы = null; }
+      прНеГасить(false);
+      пр.итог.конец = Date.now();
+      прСохранить(); прРисовать();
+    }
+  }
+  function прСтоп() { поколение++; if (Pomo && Pomo.stop) Pomo.stop(); пр.сейчас = 'останавливаю…'; прРисовать(); }
+
+  // Оценка магазина: 🔴 — выдачу или страницы режут, 🟡 — работает с оговорками, 🟢 — всё открывается и видно.
+  function прОценка(р) {
+    var вид = р.выдача.filter(function (x) { return x.вид === 'карточки'; }).length;
+    var капВ = р.выдача.filter(function (x) { return x.вид === 'проверка'; }).length;
+    var стр = р.страницы.length, ок = р.страницы.filter(function (с) { return с.вид === 'ок'; });
+    var кап = р.страницы.filter(function (с) { return с.вид === 'проверка'; }).length;
+    var хар = ок.filter(function (с) { return с.хар; }).length, отз = ок.filter(function (с) { return с.отзывов || с.текстыОтзывов; }).length;
+    if (р.идёт) return { знак: '⏳', кл: '', почему: 'проверяю…' };
+    if (!вид) return { знак: '🔴', кл: 'r', почему: капВ ? 'выдача просит «я не робот»' : 'выдача не открылась или пуста' + (р.стоп ? ' (остановлено)' : '') };
+    if (стр && ок.length * 2 < стр) return { знак: '🔴', кл: 'r', почему: 'страницы товаров режут: открылось ' + ок.length + ' из ' + стр + (кап ? ', «я не робот» — ' + кап : '') };
+    var ч = [];
+    if (вид < р.выдача.length) ч.push('выдача — ' + вид + ' из ' + р.выдача.length + (капВ ? ', «я не робот» — ' + капВ : ''));
+    if (кап) ч.push('«я не робот» на ' + кап + ' стр.');
+    if (!стр) ч.push('страницы товаров не открывал — не нашёл ссылок');
+    if (ок.length && хар * 2 < ок.length) ч.push('характеристики видны на ' + хар + ' из ' + ок.length);
+    if (ок.length && отз * 2 < ок.length) ч.push('отзывы видны на ' + отз + ' из ' + ок.length);
+    if (р.стоп) ч.push('остановлено');
+    return ч.length ? { знак: '🟡', кл: 'y', почему: ч.join('; ') } : { знак: '🟢', кл: 'g', почему: 'выдача и страницы открываются, характеристики и отзывы видны' };
+  }
+  // Одной строкой (до 200 знаков — столько берёт журнал n8n): выдача, страницы, «я не робот», характеристики, отзывы, секунды, город.
+  function прКоротко(р) {
+    var ок = р.страницы.filter(function (с) { return с.вид === 'ок'; });
+    var сек = р.страницы.length ? Math.round(р.страницы.reduce(function (s, с) { return s + с.секунд; }, 0) / р.страницы.length) : 0;
+    return ('выдача ' + р.выдача.filter(function (x) { return x.вид === 'карточки'; }).length + '/' + р.выдача.length
+      + ' (' + р.выдача.map(function (x) { return x.вид === 'карточки' ? x.карточек : x.вид === 'проверка' ? '🤖' : '—'; }).join('·') + ')'
+      + ' · стр ' + ок.length + '/' + р.страницы.length + ' · 🤖 ' + р.страницы.filter(function (с) { return с.вид === 'проверка'; }).length
+      + ' · хар ' + ок.filter(function (с) { return с.хар; }).length + ' · отз ' + ок.filter(function (с) { return с.отзывов || с.текстыОтзывов; }).length
+      + (сек ? ' · ' + сек + ' с' : '') + (р.город ? ' · ' + р.город : '')).slice(0, 200);
+  }
+  function прДата(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function прТекст() {
+    var и = пр.итог;
+    if (!и) return '';
+    var строки = ['🧪 Проверка магазинов · ' + и.где + ' · ' + прДата(и.начало) + ' · ' + Math.max(1, Math.round(((и.конец || Date.now()) - и.начало) / 60000))
+      + ' мин · Помощник ' + и.версия + ' · запросы: ' + и.запросы.join(', ') + ' · страниц до ' + и.страниц];
+    и.порядок.forEach(function (к) { var р = и.магазины[к]; if (р) строки.push(прОценка(р).знак + ' ' + р.имя + ' — ' + прКоротко(р) + ' · ' + прОценка(р).почему); });
+    return строки.join('\n');
+  }
+  function прКопировать() {
+    var t = прТекст(), ok = false;
+    try { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); ok = document.execCommand('copy'); a.remove(); } catch (e) { ok = false; }
+    try { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { тост('📋 Скопировано — вставьте в Telegram'); }).catch(function () { /* нет */ }); } catch (e) { /* нет */ }
+    тост(ok ? '📋 Скопировано — вставьте в Telegram' : 'Не скопировалось — сделайте снимок экрана');
+  }
+  function прОтправить() {
+    var и = пр.итог;
+    if (!и) return;
+    позвать({ что: 'журнал', версия: ('проверка·' + и.версия).slice(0, 20), запрос: '🧪 проверка магазинов · ' + и.где, поиск: и.запросы.join(' | '),
+      условия: 'страниц до ' + и.страниц + ' · ' + прДата(и.начало),
+      магазины: и.порядок.map(function (к) {
+        var р = и.магазины[к], о = прОценка(р), ок = р.страницы.filter(function (с) { return с.вид === 'ок'; });
+        return { код: к, статус: о.знак + ' ' + (о.кл === 'g' ? 'годится' : о.кл === 'y' ? 'с оговорками' : 'режут'),
+          карточек: р.выдача.reduce(function (s, x) { return s + x.карточек; }, 0), товаров: ок.length,
+          подходит: ок.filter(function (с) { return с.хар; }).length,
+          секунд: р.выдача.reduce(function (s, x) { return s + x.секунд; }, 0) + р.страницы.reduce(function (s, с) { return s + с.секунд; }, 0),
+          текст: прКоротко(р), путь: р.адрес };
+      }) }).then(function (r) { тост(r && r.ок ? '📤 Отчёт в n8n — Claude его увидит' : '⚠️ Не ушло (' + ((r && r.ошибка) || 'нет связи') + ') — «📋 Текстом» или снимок экрана'); });
+  }
+  function прПройти(код) {
+    var м = прМагазинПо(код), р = пр.итог && пр.итог.магазины[код];
+    if (!м || !Pomo || !Pomo.show) return;
+    var плохая = р ? р.страницы.filter(function (с) { return с.вид === 'проверка'; })[0] : null;
+    var шаблон = взять('шаблоны', {})[код] || м.поиск;
+    var адрес = плохая ? плохая.адрес : шаблон && шаблон.indexOf('{q}') >= 0 ? шаблон.replace('{q}', encodeURIComponent(ПР_ЗАПРОСЫ[0])) : м.дом;
+    наПроверке = код; показов++;
+    Pomo.show(код, адрес, 'Пройдите проверку «' + м.имя + '», потом «✓ Готово» — проверю магазин снова.');
+  }
+
+  function прОткрыть() {
+    пр.открыта = true;
+    document.body.classList.add('ck');
+    $('check').classList.remove('hide');
+    window.scrollTo(0, 0);
+    прРисовать();
+  }
+  function прЗакрыть() {
+    if (пр.идёт) прСтоп();
+    пр.открыта = false;
+    document.body.classList.remove('ck');
+    $('check').classList.add('hide');
+    рисовать();
+  }
+  function прНажатие(t) {
+    var д = t.dataset.ck, v = t.dataset.v;
+    if (д === 'открыть') прОткрыть();
+    else if (д === 'закрыть') прЗакрыть();
+    else if (д === 'начать') прЗапустить(null);
+    else if (д === 'стоп') прСтоп();
+    else if (д === 'где') { пр.где = v; хранить('проверка: где', v); прРисовать(); }
+    else if (д === 'запросов') { пр.запросов = Number(v); хранить('проверка: запросов', пр.запросов); прРисовать(); }
+    else if (д === 'страниц') { пр.страниц = Number(v); хранить('проверка: страниц', пр.страниц); прРисовать(); }
+    else if (д === 'магазин') { if (пр.выкл[v]) delete пр.выкл[v]; else пр.выкл[v] = 1; хранить('проверка: выкл', пр.выкл); прРисовать(); }
+    else if (д === 'подробно') { пр.раскрыт[v] = !пр.раскрыт[v]; прРисовать(); }
+    else if (д === 'повторить') прЗапустить([v]);
+    else if (д === 'пройти') прПройти(v);
+    else if (д === 'отправить') прОтправить();
+    else if (д === 'текстом') прКопировать();
+    else if (д === 'заново') { пр.итог = null; прСохранить(); прРисовать(); }
+  }
+  function прКнопки(вид, варианты, сейчас) {
+    return '<div class="chips" style="flex-wrap:wrap">' + варианты.map(function (x) {
+      return '<button type="button" class="chip' + (String(сейчас) === String(x[0]) ? ' sel' : '') + '" data-ck="' + вид + '" data-v="' + э(x[0]) + '">' + э(x[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function прСтраницаСтрокой(с) {
+    var знак = с.вид === 'ок' ? '✓' : с.вид === 'проверка' ? '🤖' : с.вид === 'пусто' ? '—' : '✖';
+    var ч = ['<b>' + знак + ' ' + с.секунд + ' с</b>', с.вид === 'ок' ? '' : с.вид];
+    if (с.h1 || с.заголовок) ч.push('«' + э(String(с.h1 || с.заголовок).slice(0, 70)) + '»');
+    if (с.цена) ч.push(э(с.цена));
+    if (с.вид === 'ок') {
+      ч.push('хар ' + (с.хар ? '✓' : '✖') + (с.признаков ? ' (' + с.признаков + ')' : ''));
+      ч.push('отзывы ' + (с.отзывов ? с.отзывов : с.текстыОтзывов ? 'есть' : '✖') + (с.рейтинг ? ' ★' + э(с.рейтинг) : ''));
+      if (с.продавец) ч.push('продавец ✓');
+      if (с.доставка) ч.push('🚚 ' + э(с.доставка.slice(0, 50)));
+      ч.push(Math.round((с.текст || 0) / 100) / 10 + ' тыс. знаков');
+    }
+    return '<div class="ck-p">' + ч.filter(Boolean).join(' · ') + '<br><button type="button" class="link" data-open="' + э(с.адрес) + '">' + э(прКратко(с.адрес)) + '</button></div>';
+  }
+  function прРисовать() {
+    if (!пр.открыта) return;
+    var h = '<div class="ck-head"><b>🧪 Проверка магазинов</b><button type="button" class="mini" data-ck="закрыть">✖ Закрыть</button></div>';
+    if (пр.идёт) {
+      h += '<div class="ck-run"><span>⏳ ' + э(пр.сейчас || '…') + '<br><small>магазин ' + пр.номер + ' из ' + пр.всего + ' · ⏱ <span id="ckTime">'
+        + мс(Date.now() - пр.начало) + '</span> · экран не гасите</small></span><button type="button" class="go stop" data-ck="стоп">■ Стоп</button></div>';
+    } else if (!пр.итог) {
+      var магазинов = ПР_МАГАЗИНЫ.filter(function (м) { return !пр.выкл[м.код]; }).length;
+      var мин = Math.max(1, Math.round(магазинов * (пр.запросов * 15 + пр.страниц * 11) / 60));
+      h += '<div class="note">Открою выдачу и страницы товаров в каждом магазине и посмотрю: пускают ли, просят ли «я не робот», видны ли '
+        + 'характеристики, отзывы, продавец, доставка. n8n не нужен. Займёт около ' + мин + ' мин — экран не гасите, «Помощник» не сворачивайте.</div>'
+        + '<div class="ck-l">Где проверяем</div>' + прКнопки('где', ПР_ГДЕ, пр.где)
+        + '<div class="ck-l">Запросы — ' + э(ПР_ЗАПРОСЫ.slice(0, пр.запросов).join(', ')) + '</div>' + прКнопки('запросов', [[1, '1'], [2, '2'], [3, '3']], пр.запросов)
+        + '<div class="ck-l">Страниц товара на магазин (пауза 2–4 с между ними)</div>' + прКнопки('страниц', [[3, '3'], [6, '6'], [10, '10']], пр.страниц)
+        + '<div class="ck-l">Магазины — нажмите, чтобы выключить</div><div class="chips" style="flex-wrap:wrap">'
+        + ПР_МАГАЗИНЫ.map(function (м) {
+          return '<button type="button" class="chip' + (пр.выкл[м.код] ? ' wait' : ' sel') + '" data-ck="магазин" data-v="' + м.код + '">' + м.значок + ' ' + э(м.имя) + '</button>';
+        }).join('') + '</div>'
+        + '<button type="button" class="go big" data-ck="начать">▶ Начать проверку</button>';
+    }
+    var и = пр.итог;
+    if (и) {
+      var счёт = { '🟢': 0, '🟡': 0, '🔴': 0 };
+      и.порядок.forEach(function (к) { var з = прОценка(и.магазины[к]).знак; if (счёт[з] !== undefined) счёт[з]++; });
+      h += '<div class="ck-sum">' + (пр.идёт ? '' : '🟢 ' + счёт['🟢'] + ' · 🟡 ' + счёт['🟡'] + ' · 🔴 ' + счёт['🔴'] + ' · ') + э(и.где) + ' · ' + прДата(и.начало)
+        + (и.конец && !пр.идёт ? ' · ' + Math.max(1, Math.round((и.конец - и.начало) / 60000)) + ' мин' : '') + '</div>';
+      if (!пр.идёт) h += '<div class="row"><button type="button" class="mini on" data-ck="отправить">📤 Отчёт в n8n</button>'
+        + '<button type="button" class="mini" data-ck="текстом">📋 Текстом</button><button type="button" class="mini" data-ck="заново">↻ Новая проверка</button></div>'
+        + '<div class="note">Нет ключа (телефон из машины) — «📋 Текстом» и вставьте в Telegram, или снимок экрана.</div>';
+      и.порядок.forEach(function (к) {
+        var р = и.магазины[к], о = прОценка(р);
+        var ок = р.страницы.filter(function (с) { return с.вид === 'ок'; });
+        var кап = р.страницы.filter(function (с) { return с.вид === 'проверка'; }).length + р.выдача.filter(function (x) { return x.вид === 'проверка'; }).length;
+        var сек = р.страницы.length ? Math.round(р.страницы.reduce(function (s, с) { return s + с.секунд; }, 0) / р.страницы.length) : 0;
+        h += '<div class="ck-shop ' + о.кл + '"><div class="ck-top"><span>' + о.знак + ' ' + р.значок + ' ' + э(р.имя) + '</span><small>'
+          + (сек ? сек + ' с/стр' : '') + '</small></div><div class="meta">' + э(о.почему) + '</div>'
+          + '<div class="ck-line">Выдача: ' + (р.выдача.length ? р.выдача.map(function (x) {
+            return (x.вид === 'карточки' ? '✓ ' + x.карточек : x.вид === 'проверка' ? '🤖' : x.вид === 'пусто' ? '— пусто' : '✖ ' + x.вид) + (x.как !== 'адрес' ? ' (' + э(x.как) + ')' : '');
+          }).join(' · ') : '…') + '</div>';
+        if (р.страницы.length) h += '<div class="ck-line">Страницы: ' + ок.length + ' из ' + р.страницы.length + ' открылись'
+          + ' · 🤖 ' + р.страницы.filter(function (с) { return с.вид === 'проверка'; }).length
+          + ' · характеристики ' + ок.filter(function (с) { return с.хар; }).length + ' · отзывы ' + ок.filter(function (с) { return с.отзывов || с.текстыОтзывов; }).length
+          + ' · продавец ' + ок.filter(function (с) { return с.продавец; }).length + ' · доставка ' + ок.filter(function (с) { return с.доставка; }).length + '</div>';
+        if (р.город || р.адрес) h += '<div class="ck-line meta">' + (р.город ? 'Город на странице: ' + э(р.город) : 'город не виден') + (р.адрес ? ' · поиск: ' + э(р.адрес) : '') + '</div>';
+        if (!пр.идёт && !р.идёт) h += '<div class="row"><button type="button" class="mini" data-ck="подробно" data-v="' + к + '">' + (пр.раскрыт[к] ? '▾ Свернуть' : '▸ Подробно') + '</button>'
+          + (кап ? '<button type="button" class="mini" data-ck="пройти" data-v="' + к + '">🤖 Пройти проверку и снова</button>' : '')
+          + '<button type="button" class="mini" data-ck="повторить" data-v="' + к + '">↻ Ещё раз</button></div>';
+        if (пр.раскрыт[к]) {
+          h += р.выдача.map(function (x) {
+            return '<div class="ck-p"><b>Выдача «' + э(x.q) + '»</b> · ' + x.вид + (x.карточек ? ' · карточек ' + x.карточек : '') + ' · ' + x.секунд + ' с'
+              + (x.текст ? ' · ' + э(x.текст) : '') + (x.адрес ? '<br>' + э(x.адрес) : '') + '</div>';
+          }).join('') + р.страницы.map(прСтраницаСтрокой).join('');
+        }
+        h += '</div>';
+      });
+    }
+    $('check').innerHTML = h;
+  }
+
   // ── старт: магазины, корзина, прошлый поиск; ?q=… из кнопки бота — искать сразу
   window.podborStart = function (q) {
     try { localStorage.removeItem('выключены'); } catch (e) { /* 2.19: долгое нажатие выключало магазины — больше нет */ }
+    // Проверка магазинов n8n не нужна — сразу (телефону из машины без ключа n8n отвечает долго или никак).
+    if (/^\s*(?:🧪\s*)?проверк[аиу]\s+магазин/i.test(q || '')) { прОткрыть(); q = ''; }
     позвать({ что: 'магазины' }).then(function (r) {
       магазины = (r && r.ок && r.магазины) || взять('магазины', []);
       if (r && r.ок) хранить('магазины', магазины);
