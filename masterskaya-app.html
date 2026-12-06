@@ -934,6 +934,14 @@ function такт() {
   } else if (сейчас - С.спрошено >= ШАГ_СПИСКА) грузитьСписок();
 }
 window.onPomoResume = function () { обновить(); };
+// Приложение просит открыть тему (нажали строку «🧠 Код» на виджете): лист уже на экране — зовёт сюда; только открылся —
+// страница сама спрашивает P.tema() при старте.
+window.onPomoOpen = function (key) {
+  if (!key || !/^[a-z0-9_]{2,20}$/.test(String(key))) return false;
+  if (С.листок) безЛистка();
+  if (С.открыта !== key) { if (С.открыта) закрытьТему(); открытьТему(key); } else обновить();
+  return true;
+};
 window.onPomoBack = function () {
   if (С.листок) { безЛистка(); return true; }
   if (С.открыта) { закрытьТему(); return true; }
@@ -1121,6 +1129,7 @@ if (!P && DEMO) P = демо();
 if (!P) { $('noapp').hidden = false; return; }
 рисоватьСписок();
 грузитьСписок();
+try { const k = typeof P.tema === 'function' ? P.tema() : ''; if (k) window.onPomoOpen(k); } catch (e) { /* старое приложение — без этого */ }
 setInterval(такт, 1000);
 setInterval(тик, 1000);
 })();
