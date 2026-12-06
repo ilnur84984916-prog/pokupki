@@ -80,7 +80,7 @@
   .toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); background: #111827; border: 1px solid var(--line);
     padding: 8px 14px; border-radius: 999px; font-size: 13px; z-index: 9; }
   /* 🧪 Проверка магазинов (06.12, «Подбор 2», шаг 0) */
-  body.ck header, body.ck #find, body.ck #cart, body.ck footer { display: none !important; }
+  body.ck header, body.ck #find, body.ck #cart, body.ck #p2, body.ck footer { display: none !important; }
   .ck-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 4px; font-size: 18px; }
   .ck-l { margin: 12px 2px 0; font-weight: 600; font-size: 13px; color: var(--muted); }
   .go.big { width: 100%; padding: 14px; margin-top: 14px; font-size: 16px; }
@@ -95,6 +95,75 @@
   .ck-line { font-size: 13px; margin-top: 3px; word-break: break-word; }
   .ck-p { font-size: 12.5px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 4px; word-break: break-word; }
   .ck-p b { color: var(--text); font-weight: 600; }
+  /* 🛍 Подбор 2 (06.12): думает Claude, страницы открывают телефоны — по макетам pokupki/ПОДБОР_2.md */
+  body.p2 #shops, body.p2 #sorts, body.p2 #find { display: none !important; }
+  body:not(.p2) #p2, body:not(.p2) #modes, body:not(.p2) #modeHint { display: none !important; }
+  body.st header, body.st #find, body.st #cart, body.st #p2, body.st #check, body.st footer { display: none !important; }
+  body:not(.st) #p2set { display: none !important; }
+  .gear { flex: 0 0 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 18px; }
+  .seg { display: flex; gap: 6px; margin-top: 8px; }
+  .seg button { flex: 1; min-height: 40px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    font-size: 13.5px; font-weight: 600; padding: 4px 6px; }
+  .seg button.on { background: var(--accent2); border-color: var(--accent2); color: #082f49; }
+  .seg.s4 button { font-size: 12.5px; min-height: 34px; padding: 2px 4px; }
+  .seg.s4 button.on.off { background: #475569; border-color: #475569; color: var(--text); }
+  #modeHint { font-size: 12.5px; color: var(--muted); margin: 6px 2px 0; }
+  .card2 { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 10px 0; }
+  .card2.best { border-color: var(--accent); }
+  .p2q { font-weight: 700; font-size: 16px; }
+  .p2sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; }
+  .p2sub b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .bars { display: flex; gap: 4px; margin: 10px 0 4px; }
+  .bars i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+  .bars i.ok { background: var(--accent); } .bars i.now { background: var(--accent2); animation: blink 1.2s ease-in-out infinite; }
+  .bars i.bad { background: var(--bad); }
+  @keyframes blink { 50% { opacity: .45; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stp { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .bars + .stp { border-top: 0; }
+  .ico { flex: 0 0 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px;
+    background: var(--line); color: var(--muted); font-weight: 700; }
+  .ico.ok { background: #14532d; color: #86efac; } .ico.bad { background: #7f1d1d; color: #fecaca; }
+  .ico.now { background: transparent; border: 3px solid var(--line); border-top-color: var(--accent2); animation: spin 1s linear infinite; }
+  .stp .t { font-weight: 600; } .stp .t small { color: var(--muted); font-weight: 400; }
+  .stp .d { color: var(--muted); font-size: 12.5px; margin-top: 2px; word-break: break-word; }
+  .stp.wait .t { color: var(--muted); }
+  .chips.wrap { flex-wrap: wrap; overflow: visible; }
+  .chip.ok { border-color: #166534; } .chip.bad { border-color: var(--bad); color: var(--bad); } .chip.now { border-color: var(--accent2); }
+  .ask textarea { width: 100%; min-height: 64px; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: #0b1220;
+    color: var(--text); font: inherit; resize: vertical; }
+  .btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn2 { flex: 1; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #0b1220; color: var(--text);
+    font-weight: 600; white-space: nowrap; }
+  .btn2.green { background: var(--accent); border-color: var(--accent); color: #052e16; }
+  .btn2.red { color: var(--bad); }
+  .lbl2 { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin: 14px 2px 6px; }
+  .hero { display: flex; gap: 12px; margin-top: 8px; }
+  .hero img, .hero .ph { width: 96px; height: 96px; flex: 0 0 96px; }
+  .why { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; }
+  .why li { margin: 2px 0; }
+  .why.minus li::marker { content: '− '; }
+  .alt { display: flex; gap: 8px; }
+  .alt .card2 { flex: 1; min-width: 0; margin: 0; padding: 10px; }
+  .alt .name { font-size: 13.5px; }
+  .more { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .more:first-child { border-top: 0; }
+  .more .name { font-size: 13.5px; -webkit-line-clamp: 1; }
+  .more b { white-space: nowrap; }
+  .cmp { overflow-x: auto; }
+  .cmp table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+  .cmp td, .cmp th { padding: 6px 8px; border-top: 1px solid rgba(255,255,255,.07); text-align: left; white-space: nowrap; }
+  .cmp th { color: var(--muted); font-weight: 600; }
+  .rec { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); margin-top: 6px; }
+  .rec small { color: var(--muted); white-space: nowrap; }
+  .setrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  .setrow:first-child { border-top: 0; }
+  .setrow .nm { flex: 1; min-width: 0; } .setrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+  .setshop { padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  .setshop:first-child { border-top: 0; }
+  input[type=range] { width: 100%; accent-color: var(--accent2); }
+  input.city { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #0b1220; color: var(--text); font: inherit; }
 </style>
 </head>
 <body>
@@ -107,7 +176,10 @@
     <div class="bar">
       <input type="search" id="q" placeholder="Что ищем? Например: краска для стен белая 10 л" enterkeyhint="search" autocomplete="off">
       <button class="go" id="go" type="button">Найти</button>
+      <button class="gear" id="gear" type="button" aria-label="Настройки подбора">⚙️</button>
     </div>
+    <div class="seg" id="modes"></div>
+    <div id="modeHint"></div>
     <div class="chips" id="shops"></div>
     <div class="chips" id="sorts"></div>
   </div>
@@ -118,8 +190,10 @@
     <div id="state"></div>
     <div id="results"></div>
   </section>
+  <section id="p2"></section>
   <section id="cart" class="hide"></section>
   <section id="check" class="hide"></section>
+  <section id="p2set"></section>
 </main>
 <footer id="foot" class="hide"></footer>
 <script>
@@ -344,6 +418,7 @@
   // «Помощник» убрал окно магазина: «✓ Готово» — искать в магазине снова, «Назад» — просто вернуться.
   window.podborRetry = function (код, снова) {
     наПроверке = '';
+    if (п2.где === 'claude' && !пр.открыта) return;   // Подбор 2: проверку прошли — задания магазина пойдут сами
     if (пр.открыта) { if (снова !== false && код) прЗапустить([код]); else прРисовать(); return; }
     if (снова === false || !поМагазину[код] || !запрос) return;
     понято = понято || { поиск: запрос, условия: '', сортировка: '' };
@@ -412,7 +487,10 @@
     }).join('');
     $('sorts').innerHTML = всеТовары().length ? h : '';
   }
-  function рисоватьКнопку() { $('go').textContent = идёт ? 'Стоп' : 'Найти'; $('go').className = 'go' + (идёт ? ' stop' : ''); }
+  function рисоватьКнопку() {
+    var стоп = идёт && п2.где !== 'claude';
+    $('go').textContent = стоп ? 'Стоп' : 'Найти'; $('go').className = 'go' + (стоп ? ' stop' : '');
+  }
   function рисовать() { рисоватьМагазины(); рисоватьКнопку(); рисоватьСостояние(); if (вкладка === 'поиск') рисоватьНайденное(); }
 
   // ── найденное: всё — сначала точно по условиям, потом похожее (другая фасовка, размер), ниже — в чём модель засомневалась
@@ -511,16 +589,18 @@
     var t = e.target.closest('button, [data-open]');
     if (!t) return;
     if (t.dataset.ck !== undefined) { прНажатие(t); return; }
+    if (t.dataset.p2 !== undefined || t.id === 'gear') { п2Нажатие(t, e); return; }
     if (t.id === 'tFind' || t.id === 'tCart') {
       вкладка = t.id === 'tFind' ? 'поиск' : 'корзина';
       $('tFind').classList.toggle('on', вкладка === 'поиск'); $('tCart').classList.toggle('on', вкладка === 'корзина');
       $('find').classList.toggle('hide', вкладка !== 'поиск'); $('findBar').classList.toggle('hide', вкладка !== 'поиск');
+      $('p2').classList.toggle('hide', вкладка !== 'поиск');
       $('cart').classList.toggle('hide', вкладка !== 'корзина');
       рисоватьКорзину();
-      if (вкладка === 'корзина') правка({ что: 'корзина' }); else рисоватьНайденное();
+      if (вкладка === 'корзина') правка({ что: 'корзина' }); else { рисоватьНайденное(); рисоватьП2(); }
       return;
     }
-    if (t.id === 'go') { if (идёт) стоп(); else искать($('q').value); return; }
+    if (t.id === 'go') { if (п2.где === 'claude') п2Начать($('q').value); else if (идёт) стоп(); else искать($('q').value); return; }
     if (t.dataset.recent) { искать(t.dataset.recent); return; }
     if (t.dataset.raw) { искать(запрос, true); return; }
     if (t.dataset.shop !== undefined) {
@@ -563,7 +643,7 @@
     }
     if (t.dataset.open) { if (Pomo) Pomo.open(t.dataset.open); else window.open(t.dataset.open, '_blank'); }
   });
-  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') искать($('q').value); });
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (п2.где === 'claude') п2Начать($('q').value); else искать($('q').value); } });
 
   // ── 🧪 Проверка магазинов (06.12, «Подбор 2», шаг 0 — pokupki/ПОДБОР_2.md, раздел 7; Ильнур: «проверит сначала на тестах,
   //    работает ли моя идея поиска на всех этих сайтах, не будут ли её блочить»). Без n8n: в каждом магазине выдача по 1–3
@@ -895,17 +975,548 @@
     $('check').innerHTML = h;
   }
 
+  // ── 🛍 Подбор 2 (06.12, Ильнур: «ищет и анализирует Claude… удобным, визуально наглядным, кликабельным. Интуитивно
+  //    понятным»; по макетам — «да макеты норм делай… предусмотри настройку кому что делить и чтоб я мог ее менять»).
+  //    Думает Claude через Мастерскую, страницы магазинов открывают телефоны: страница берёт у n8n задания («задание» →
+  //    выдача или страница товара → «сдать»), ход поиска — «ход» раз в 3 с. ⚙️ — режим, глубина, город, какой магазин
+  //    какому телефону (📱 основной · 🚗 машина · любой · выкл) и «📱 как раньше» — прежний поиск моделью n8n.
+  //    Сервер — pokupki/подбор2.js, решения — pokupki/ПОДБОР_2.md, проверка — widget/test_podbor2_ui.js.
+  var П2_АКТИВНЫЕ = ['план', 'вопрос', 'широко', 'отбор', 'глубоко', 'итог'];
+  var П2_ШАГ = { 'план': 0, 'вопрос': 0, 'широко': 1, 'отбор': 2, 'глубоко': 3, 'итог': 4, 'готово': 5 };
+  var П2_КТО = [['основной', '📱'], ['машина', '🚗'], ['любой', 'любой'], ['выкл', 'выкл']];
+  var п2 = {
+    где: взять('п2: где', 'claude'),                      // 'claude' | 'телефон' (прежний поиск)
+    устройство: взять('п2: устройство', приложение.машина ? 'машина' : 'основной'),
+    режим: взять('п2: режим', ''),                        // пусто — как в настройках
+    настройки: взять('п2: настройки', null), магазины: взять('п2: магазины', []),
+    sid: '', ход: null, недавние: взять('п2: недавние', []), ошибка: '', шлю: false, метки: взять('п2: метки', {}),
+    работа: null, сейчас: '', сдал: 0, опрос: null, часы: null, свернуть: {}, вопрос: ''
+  };
+  function п2Мой(х) { return х && П2_АКТИВНЫЕ.indexOf(х.этап) >= 0; }
+  function п2Число(s) { var m = String(s == null ? '' : s).replace(/[\s  ]/g, '').match(/\d+(?:[.,]\d+)?/); return m ? Number(m[0].replace(',', '.')) : 0; }
+  function п2Ключ(магазин, url) {   // как подборКлюч в подбор.js: магазин и адрес без «?…», «#…»
+    var u = String(url || '').split('#')[0];
+    try { var x = new URL(u); u = x.origin + x.pathname; } catch (e) { u = u.split('?')[0]; }
+    return магазин + '|' + u.replace(/\/+$/, '');
+  }
+  // Начало поиска — в номере: p261206-213012-abc (время московское).
+  function п2Начало(х) {
+    if (х && х.начало) return х.начало;
+    var m = /^p(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/.exec((х && х.sid) || '');
+    return m ? Date.UTC(2000 + +m[1], +m[2] - 1, +m[3], +m[4] - 3, +m[5], +m[6]) : 0;
+  }
+  function п2Время(мс) { var с = Math.max(0, Math.round(мс / 1000)); return с < 60 ? с + ' с' : Math.floor(с / 60) + ' мин' + (с % 60 ? ' ' + с % 60 + ' с' : ''); }
+  function п2Маг(код) {
+    return п2.магазины.filter(function (м) { return м.код === код; })[0] || прМагазинПо(код) || поМагазину[код] || { код: код, имя: код, значок: '🛍' };
+  }
+  function п2Режим() { return п2.режим || (п2.настройки && п2.настройки.режим) || 'тщательно'; }
+  function п2Вид() {
+    document.body.classList.toggle('p2', п2.где === 'claude');
+    рисоватьКнопку();
+    рисоватьРежим();
+  }
+  function рисоватьРежим() {
+    var р = п2Режим();
+    $('modes').innerHTML = [['тщательно', '🧠 Тщательно · 3 шага'], ['быстро', '⚡ Быстро · 2 шага']].map(function (x) {
+      return '<button type="button" data-p2="режим" data-v="' + x[0] + '" class="' + (р === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+    }).join('');
+    var г = (п2.настройки && п2.настройки.глубина) || 30;
+    $('modeHint').textContent = р === 'быстро'
+      ? 'Магазины — по словам запроса, Claude отберёт лучшие и проверит ' + г + ' страниц · ~4 мин'
+      : 'Claude поймёт запрос, выберет магазины, отберёт лучшие и проверит ' + г + ' страниц · ~7 мин';
+  }
+
+  // Метки этапов: когда страница увидела этап — так «План · 25 с» у пройденных шагов.
+  function п2Метка(х) {
+    if (!х || !х.sid) return;
+    var м = п2.метки[х.sid] = п2.метки[х.sid] || {};
+    if (!м[х.этап]) {
+      м[х.этап] = Date.now() - (х.идёт || 0) * 60000;
+      var ключи = Object.keys(п2.метки);
+      if (ключи.length > 12) ключи.slice(0, ключи.length - 12).forEach(function (к) { delete п2.метки[к]; });
+      хранить('п2: метки', п2.метки);
+    }
+  }
+  function п2Длит(sid, из, в) { var м = п2.метки[sid] || {}; return м[из] && м[в] && м[в] - м[из] >= 1000 ? п2Время(м[в] - м[из]) : ''; }
+  function п2Дл(sid, из, в) { var д = п2Длит(sid, из, в); return д ? '<small> · ' + д + '</small>' : ''; }
+  function п2Принять(х) {
+    if (!х) return;
+    var было = п2.ход && п2.ход.sid === х.sid ? п2.ход.этап : '';
+    п2.ход = х; п2.sid = х.sid; п2.ошибка = '';
+    п2Метка(х);
+    if (было && было !== х.этап) {
+      if (х.этап === 'готово') тост('✓ Подбор готов');
+      if (х.этап === 'вопрос') тост('❓ Claude спрашивает');
+    }
+    if (п2Мой(х) && х.этап !== 'вопрос') п2Работать();
+    п2Часы();
+  }
+  function п2Часы() {
+    clearInterval(п2.часы);
+    if (!п2Мой(п2.ход)) return;
+    п2.часы = setInterval(function () {
+      var a = $('p2t'), b = $('p2s');
+      if (!a || !п2Мой(п2.ход)) { clearInterval(п2.часы); return; }
+      a.textContent = мс(Date.now() - п2Начало(п2.ход));
+      var м = (п2.метки[п2.ход.sid] || {})[п2.ход.этап];
+      if (b && м) b.textContent = мс(Date.now() - м);
+    }, 1000);
+  }
+
+  // ── ход: раз в 3 с, пока поиск идёт (поиск из Telegram тоже подхватывается), иначе раз в 20 с
+  function п2Опрос() {
+    clearTimeout(п2.опрос);
+    if (п2.где !== 'claude') return;
+    var тело = { что: 'ход', устройство: п2.устройство };
+    if (п2.sid) тело.sid = п2.sid;
+    позвать(тело).then(function (r) {
+      if (r && r.ок) {
+        if (r.настройки) { п2.настройки = r.настройки; хранить('п2: настройки', r.настройки); }
+        if (r.недавние) { п2.недавние = r.недавние; хранить('п2: недавние', r.недавние); }
+        if (r.ход && (r.ход.sid === п2.sid || (!п2.sid && п2Мой(r.ход)))) п2Принять(r.ход);
+        else if (п2.sid && !r.ход) { п2.ошибка = 'Такого поиска нет — может, он старше 30 дней.'; п2.sid = ''; п2.ход = null; }
+      }
+      рисоватьП2();
+      if (п2.где === 'claude') п2.опрос = setTimeout(п2Опрос, п2Мой(п2.ход) ? 3000 : 20000);
+    });
+  }
+  async function п2Начать(q) {
+    q = String(q || '').trim();
+    if (!q) { $('q').focus(); return; }
+    if (/^\s*(?:🧪\s*)?проверк[аиу]\s+магазин/i.test(q)) { $('q').value = ''; прОткрыть(); return; }
+    if (п2.шлю) return;
+    $('q').value = q; $('q').blur();
+    п2.шлю = true; п2.ошибка = ''; п2.sid = ''; п2.ход = { sid: '', запрос: q, режим: п2Режим(), этап: 'шлю', магазины: [], выдача: {}, товары: {} };
+    рисоватьП2();
+    var r = await позвать({ что: 'начать', запрос: q, режим: п2Режим(), откуда: 'экран', устройство: п2.устройство });
+    п2.шлю = false;
+    if (!r || !r.ок || !r.sid) {
+      п2.ход = null; п2.ошибка = (r && r.ошибка) || 'n8n не ответил';
+      рисоватьП2(); return;
+    }
+    п2Принять(r.ход);
+    п2Опрос();
+  }
+  function п2Открыть(sid) {
+    п2.sid = sid; п2.ход = null; п2.ошибка = '';
+    рисоватьП2();
+    п2Опрос();
+  }
+  async function п2Стоп() {
+    if (!п2.sid) return;
+    поколение++;
+    if (Pomo && Pomo.stop) Pomo.stop();
+    var r = await позвать({ что: 'стоп', sid: п2.sid, устройство: п2.устройство });
+    if (r && r.ход) п2Принять(r.ход);
+    рисоватьП2();
+  }
+  async function п2Ответить() {
+    var поле = $('p2ans'), текст = поле ? поле.value.trim() : '';
+    if (!текст) { if (поле) поле.focus(); return; }
+    var r = await позвать({ что: 'ответить', sid: п2.sid, текст: текст });
+    if (r && r.ок) { п2.вопрос = ''; п2Принять(r.ход); тост('✍️ Передал Claude — пересоберёт план'); }
+    else тост('⚠️ ' + ((r && r.ошибка) || 'не передалось'));
+    рисоватьП2();
+  }
+
+  // ── телефон работает: берёт задания, открывает страницы, сдаёт найденное. Пока активных поисков нет — отдыхает.
+  function п2Работать() {
+    if (п2.работа || !Pomo || п2.где !== 'claude') return;
+    var моё = поколение;
+    п2.работа = (async function () {
+      var r = await позвать({ что: 'задание', устройство: п2.устройство }), сбоев = 0;
+      while (моё === поколение && п2.где === 'claude') {
+        if (!r || r.ок === false) {
+          if (++сбоев > 5) break;
+          п2.сейчас = '⚠️ n8n не ответил — пробую снова'; рисоватьП2();
+          await пауза(6000);
+          r = await позвать({ что: 'задание', устройство: п2.устройство });
+          continue;
+        }
+        сбоев = 0;
+        var з = r.задание;
+        if (!з) {
+          if (!r.этап) break;
+          п2.сейчас = r.этап === 'план' || r.этап === 'отбор' || r.этап === 'итог' ? '🧠 Claude думает — жду' : '⏳ жду задания';
+          рисоватьП2();
+          await пауза(Math.max(2, r.ждать || 4) * 1000);
+          r = await позвать({ что: 'задание', устройство: п2.устройство });
+          continue;
+        }
+        var итог = await п2Задание(з, моё);
+        if (моё !== поколение) break;
+        п2.сдал++;
+        r = await позвать(Object.assign({ что: 'сдать', id: з.id, устройство: п2.устройство }, итог));
+        if (з.вид === 'товар') await пауза(1200 + Math.round(Math.random() * 1500));   // страницы подряд — реже «я не робот»
+      }
+    })().then(function () { п2.работа = null; п2.сейчас = ''; рисоватьП2(); }, function () { п2.работа = null; п2.сейчас = ''; });
+  }
+  async function п2Задание(з, моё) {
+    var м = п2Маг(з.магазин);
+    if (з.вид === 'выдача') {
+      п2.сейчас = (з.значок || м.значок) + ' ' + (з.имя || м.имя) + ': выдача «' + з.q + '»'; рисоватьП2();
+      var шаблон = м.поиск || '';
+      var д = await страница({ код: з.магазин, имя: з.имя || м.имя, поиск: шаблон, дом: з.дом || м.дом }, з.q, моё);
+      // адрес поиска не подошёл — строкой поиска на главной (у ОБИ — и запасной сайт)
+      var дома = д.вид === 'карточки' || д.вид === 'проверка' ? [] : (шаблон ? [з.дом || м.дом] : []).concat(м.запас ? [м.запас] : []);
+      for (var j = 0; j < дома.length && моё === поколение && д.вид !== 'карточки'; j++) {
+        var д2 = await страница({ код: з.магазин, имя: м.имя, поиск: '', дом: дома[j] }, з.q, моё, true);
+        if (д2.вид === 'карточки' || д2.вид === 'проверка') д = д2;
+      }
+      if (д.снимок) позвать(Object.assign({ что: 'диагностика', код: з.магазин, почему: 'п2 · ' + д.вид }, д.снимок));
+      var c = (д.st && д.st.карточки) || [];
+      if (д.вид === 'карточки' && c.length) return { ок: true, данные: { карточки: c.map(function (x) { return { т: x.т, href: x.href, img: x.img }; }),
+        путь: (д.st && д.st.путь) || '', адрес: (д.st && д.st.адрес) || '' } };
+      return { ок: false, статус: д.вид === 'проверка' ? 'робот' : д.вид || 'ошибка', почему: д.текст || '' };
+    }
+    п2.сейчас = (з.значок || м.значок) + ' ' + (з.имя || м.имя) + ': страница товара'; рисоватьП2();
+    var о = await грузить(з.url);
+    if (!о || !о.ок) return { ок: false, статус: 'не открылась' };
+    var п = null;
+    for (var t = Date.now(); Date.now() - t < 10000 && моё === поколение;) {
+      п = await п2Прочитать();
+      if (п && (п.нет || п.проверка || (п.цена && п.длина > 1500))) break;
+      await пауза(800);
+    }
+    if (!п || п.нет) return { ок: false, статус: п ? 'скрипт' : 'не ответила' };
+    if (п.проверка) return { ок: false, статус: 'робот' };
+    if (моё === поколение && await выполнить('(window.__podbor.prepare ? window.__podbor.prepare() : "")')) await пауза(1800);
+    for (var k = 0; k < 2 && моё === поколение; k++) { await выполнить('window.__podbor.scroll()'); await пауза(900); }
+    var п2_ = await п2Прочитать();
+    if (п2_ && !п2_.нет) п = п2_;
+    if (п.проверка) return { ок: false, статус: 'робот' };
+    delete п.длина;
+    return { ок: true, данные: п };
+  }
+  // Страница товара: extract() скрипта магазинов (v4), у старого — product() (v3: только признаки и образец текста).
+  async function п2Прочитать() {
+    var s = await выполнить('(window.__podbor.extract ? window.__podbor.extract() : window.__podbor.product ? window.__podbor.product() : JSON.stringify({ нет: 1 }))');
+    var п; try { п = s ? JSON.parse(s) : null; } catch (e) { п = null; }
+    if (!п || п.нет) return п;
+    if (п.v >= 4) { п.длина = п.длина || String(п.текст || '').length; return п; }
+    return { заголовок: п.h1 || п.заголовок || '', цена: п2Число(п.цена), рейтинг: п2Число(п.рейтинг), отзывов: п.отзывов || 0,
+      доставка: п.доставка || '', город: п.город || '', проверка: !!п.проверка, адрес: п.адрес || '',
+      текст: [п.h1, п.цена, п.образец, п.доставка].filter(Boolean).join('\n'), длина: Number(п.текст) || 0 };
+  }
+
+  // ── рисуем
+  function п2Шаги(х) {
+    var н = П2_ШАГ[х.этап];
+    if (н === undefined) {   // ошибка / стоп — где остановился, по тому, что успели
+      н = х.итог ? 5 : (х.товары && х.товары.всего) ? (х.товары.готово + х.товары.сбой >= х.товары.всего ? 4 : 3)
+        : (х.выдача && х.выдача.всего) ? (х.выдача.готово + х.выдача.сбой >= х.выдача.всего ? 2 : 1) : 0;
+    }
+    return н;
+  }
+  function п2ЧипыМагазинов(х, наТоварах) {
+    var список = (х.магазины || []).slice();
+    if (!список.length && х.план && х.план.магазины) список = х.план.магазины.map(function (к) { return { код: к, выдача: 0, выдачаГотово: 0, товары: 0, товарыГотово: 0, кто: '' }; });
+    if (!список.length) return '';
+    return '<div class="chips wrap">' + список.map(function (s) {
+      var м = п2Маг(s.код), всего = наТоварах ? s.товары : s.выдача, готово = наТоварах ? s.товарыГотово : s.выдачаГотово;
+      if (наТоварах && !всего) return '';
+      var робот = /робот/.test(s.сбой || ''), кто = s.кто === 'машина' ? '🚗' : s.кто === 'основной' ? '📱' : '';
+      var знак = робот ? '🤖' : s.сбой && готово < всего ? '✖' : !всего ? '·' : готово >= всего ? '✓' + (наТоварах ? ' ' + готово : '') : готово + '/' + всего;
+      var cls = 'chip ' + (робот || (s.сбой && !готово) ? 'bad' : всего && готово >= всего ? 'ok' : готово < всего ? 'now' : '');
+      return '<button type="button" class="' + cls + '" data-p2="магазин" data-v="' + э(s.код) + '" title="' + э(s.сбой || '') + '">'
+        + (м.значок || '🛍') + ' ' + э(м.имя) + '<small>' + знак + (кто ? ' ' + кто : '') + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function п2Шаг(i, н, х, имя, подробно) {
+    var бед = !п2Мой(х) && х.этап !== 'готово' && i === н;
+    var cls = i < н ? 'ok' : бед ? 'bad' : i === н && п2Мой(х) ? 'now' : '';
+    var знак = i < н ? '✓' : бед ? (х.этап === 'стоп' ? '■' : '✖') : i === н && п2Мой(х) ? '' : String(i + 1);
+    return '<div class="stp' + (cls ? '' : ' wait') + '"><div class="ico ' + cls + '">' + знак + '</div><div><div class="t">' + имя + '</div>'
+      + (подробно ? '<div class="d">' + подробно + '</div>' : '') + '</div></div>';
+  }
+  function п2Ход(х) {
+    var н = п2Шаги(х), быстро = х.режим === 'быстро', sid = х.sid, в = х.выдача || {}, т = х.товары || {};
+    var идёт = п2Мой(х), сейчасЭтап = '<small> · <span id="p2s">' + (идёт && (п2.метки[sid] || {})[х.этап] ? мс(Date.now() - п2.метки[sid][х.этап]) : '') + '</span></small>';
+    var h = '<div class="card2"><div class="p2q">' + э(х.запрос) + '</div>'
+      + '<div class="p2sub"><span>' + (быстро ? '⚡ Быстро' : '🧠 Тщательно') + (х.глубина ? ' · глубина ' + х.глубина : '') + '</span>'
+      + '<span><b id="p2t">' + (п2Начало(х) ? мс((идёт ? Date.now() : (п2.метки[sid] || {})[х.этап] || Date.now()) - п2Начало(х)) : '') + '</b> · '
+      + (х.этап === 'готово' ? 'готово' : х.этап === 'стоп' ? 'остановлен' : х.этап === 'ошибка' ? 'не вышло' : 'шаг ' + Math.min(5, н + 1) + ' из 5') + '</span></div>'
+      + '<div class="bars">' + [0, 1, 2, 3, 4].map(function (i) {
+        return '<i class="' + (i < н ? 'ok' : i === н && идёт ? 'now' : i === н && !идёт && х.этап !== 'готово' ? 'bad' : '') + '"></i>';
+      }).join('') + '</div>';
+    var план = х.план, д;
+    // 1. план
+    д = х.этап === 'вопрос' ? 'Claude уточняет — ответьте ниже'
+      : план ? э(план.понял || '') + (план.условия && план.условия.length ? ' · ' + э(план.условия.join(', ')) : '')
+        + (план.магазины && план.магазины.length ? ' · ' + план.магазины.length + ' магазинов из 11' : '')
+      : н === 0 && идёт ? (быстро ? 'по словам запроса' : 'Claude читает запрос и выбирает магазины') : '';
+    h += п2Шаг(0, н, х, 'План · ' + (быстро ? 'сразу' : 'Claude') + (н > 0 ? п2Дл(sid, 'план', 'широко') : н === 0 && идёт ? сейчасЭтап : ''), д);
+    // 2. магазины
+    д = (в.всего ? 'страниц выдачи ' + в.готово + ' из ' + в.всего + (в.сбой ? ' · не открылись ' + в.сбой : '') : '')
+      + (н >= 1 ? п2ЧипыМагазинов(х, false) : '');
+    h += п2Шаг(1, н, х, 'Магазины' + (н > 1 ? п2Дл(sid, 'широко', 'отбор') : н === 1 && идёт ? сейчасЭтап : ''), д);
+    // 3. отбор
+    д = н === 2 && идёт ? 'Claude выбирает ' + (х.глубина || '') + ' лучших для подробной проверки' : т.всего ? 'выбрал ' + т.всего + ' для проверки' : '';
+    h += п2Шаг(2, н, х, 'Отбор · Claude' + (н > 2 ? п2Дл(sid, 'отбор', 'глубоко') : н === 2 && идёт ? сейчасЭтап : ''), д);
+    // 4. страницы товаров
+    д = (т.всего ? т.готово + ' из ' + т.всего + (т.сбой ? ' · не открылись ' + т.сбой : '') + ' · характеристики, отзывы, доставка' : '')
+      + (н >= 3 ? п2ЧипыМагазинов(х, true) : '');
+    h += п2Шаг(3, н, х, 'Страницы товаров' + (н > 3 ? п2Дл(sid, 'глубоко', 'итог') : н === 3 && идёт ? сейчасЭтап : ''), д);
+    // 5. итог
+    h += п2Шаг(4, н, х, 'Итог · Claude' + (н > 4 ? п2Дл(sid, 'итог', 'готово') : н === 4 && идёт ? сейчасЭтап : ''),
+      н === 4 && идёт ? 'сравнивает и выбирает лучший' : '');
+    if (х.заметка && !идёт) h += '<div class="note">' + (х.этап === 'ошибка' ? '⚠️ ' : '') + э(х.заметка) + '</div>';
+    if (идёт) {
+      h += '<div class="note">📱 ' + (п2.устройство === 'машина' ? 'Телефон в машине' : 'Этот телефон') + ' — ' + э(п2.сейчас || (п2.работа ? 'работает' : 'жду'))
+        + (п2.сдал ? ' · сдал страниц: ' + п2.сдал : '') + '. Не сворачивайте «Помощник», пока идёт поиск: в фоне — с версии 3.00.</div>'
+        + '<div class="btns"><button type="button" class="btn2 red" data-p2="стоп">⏹ Стоп</button></div>';
+    } else if (х.этап !== 'готово') {
+      h += '<div class="btns"><button type="button" class="btn2 green" data-p2="заново">↻ Искать ещё раз</button></div>';
+    }
+    return h + '</div>';
+  }
+  function п2Вопрос(х) {
+    return '<div class="card2 best ask"><div class="t"><b>❓ Claude спрашивает</b></div><div style="margin-top:6px">' + э(х.вопрос) + '</div>'
+      + '<textarea id="p2ans" placeholder="Ответ своими словами">' + э(п2.вопрос) + '</textarea>'
+      + '<div class="btns"><button type="button" class="btn2 green" data-p2="ответ">Ответить</button></div>'
+      + '<div class="note">Можно ответить и в теме «🛍 Подбор» в Telegram — ответом на вопрос.</div></div>';
+  }
+  function п2Товар(и, р) { var т = р && и.товары[р.к]; return т ? Object.assign({ ключ: п2Ключ(т.магазин, т.url) }, т) : null; }
+  function п2Цена(т) {
+    return '<div class="price">' + руб(т.цена) + (т.старая ? '<s>' + руб(т.старая) + '</s>' : '') + (т.заЕд ? '<span class="per">' + руб(т.заЕд) + '/' + э(т.ед) + '</span>' : '') + '</div>';
+  }
+  function п2Мета(т) {
+    var м = п2Маг(т.магазин), ч = [м.значок + ' ' + э(м.имя)];
+    if (т.рейтинг) ч.push('★ ' + String(т.рейтинг).replace('.', ',') + (т.отзывов ? ' · ' + т.отзывов + ' отз.' : ''));
+    if (т.доставка) ч.push('🚚 ' + э(т.доставка));
+    return '<div class="meta">' + ч.join(' · ') + '</div>';
+  }
+  function п2КнопкаКорзины(т) {
+    var к = вКорзине(т.ключ);
+    return к ? '<button type="button" class="btn2" data-p2="корзина">🧺 В корзине · ' + к.кол + '</button>'
+      : '<button type="button" class="btn2" data-p2="в корзину" data-v="' + э(т.к) + '">＋ В корзину</button>';
+  }
+  function п2Итог(х) {
+    var и = х.итог, л = п2Товар(и, и.лучший);
+    if (!л) return '';
+    var м = п2Маг(л.магазин), всего = Object.keys(и.товары || {}).length;
+    var h = '<div class="card2 best"><div class="lbl2" style="margin-top:0">🏆 Лучший выбор' + (х.товары && х.товары.готово ? ' · проверено ' + х.товары.готово : '') + '</div>'
+      + '<div class="hero" data-open="' + э(л.url) + '">' + картинка(л) + '<div class="info"><div class="name">' + э(л.название) + '</div>' + п2Цена(л) + п2Мета(л) + '</div></div>';
+    var почему = String(и.лучший.почему || '').split(/\n|(?:\.\s+)(?=[А-ЯЁA-Z])/).map(function (s) { return s.trim().replace(/\.$/, ''); }).filter(Boolean);
+    if (почему.length) h += '<ul class="why">' + почему.map(function (s) { return '<li>' + э(s) + '</li>'; }).join('') + '</ul>';
+    if (л.плюсы && л.плюсы.length) h += '<div class="meta" style="margin-top:6px">👍 Из отзывов: ' + л.плюсы.map(function (s) { return '«' + э(s) + '»'; }).join(', ') + '</div>';
+    if (л.жалобы && л.жалобы.length) h += '<div class="meta">👎 Жалуются: ' + л.жалобы.map(function (s) { return '«' + э(s) + '»'; }).join(', ') + '</div>';
+    if (л.настораживает) h += '<div class="meta" style="color:var(--warn)">⚠ ' + э(л.настораживает) + '</div>';
+    h += '<div class="btns"><button type="button" class="btn2 green" data-open="' + э(л.url) + '">Открыть в «' + э(м.имя) + '» ↗</button>' + п2КнопкаКорзины(л) + '</div></div>';
+    // выгоднее · надёжнее
+    var два = [['💰 Выгоднее', и.выгоднее], ['⭐ Надёжнее', и.надёжнее]].map(function (x) { var т = п2Товар(и, x[1]); return т ? [x[0], т, x[1].почему] : null; }).filter(Boolean);
+    if (два.length) h += '<div class="alt">' + два.map(function (x) {
+      var т = x[1];
+      return '<div class="card2" data-open="' + э(т.url) + '"><div class="lbl2" style="margin:0 0 4px">' + x[0] + '</div><div class="name">' + э(т.название) + '</div>'
+        + п2Цена(т) + п2Мета(т) + (x[2] ? '<div class="meta">' + э(x[2]) + '</div>' : '') + '<div class="btns">' + п2КнопкаКорзины(т) + '</div></div>';
+    }).join('') + '</div>';
+    // ещё варианты
+    var ещё = (и.запасные || []).map(function (р) { return [п2Товар(и, р), р.почему]; }).filter(function (x) { return x[0]; });
+    if (ещё.length) h += '<div class="lbl2">Ещё варианты</div><div class="card2">' + ещё.map(function (x) {
+      var т = x[0];
+      return '<div class="more" data-open="' + э(т.url) + '"><div class="info"><div class="name">' + э(т.название) + '</div>' + п2Мета(т)
+        + (x[1] ? '<div class="meta">' + э(x[1]) + '</div>' : '') + '</div><b>' + руб(т.цена) + '</b></div>';
+    }).join('') + '</div>';
+    // сравнение
+    var ст = [['🏆', л]].concat(два.map(function (x) { return [x[0].slice(0, 2), x[1]]; }));
+    if (ст.length > 1) {
+      var стр = [['Цена', function (т) { return руб(т.цена); }], ['За ед.', function (т) { return т.заЕд ? руб(т.заЕд) + '/' + э(т.ед) : '—'; }],
+        ['Отзывы', function (т) { return т.рейтинг ? String(т.рейтинг).replace('.', ',') + (т.отзывов ? ' · ' + т.отзывов : '') : '—'; }],
+        ['Когда', function (т) { return э(т.доставка || '—'); }], ['Магазин', function (т) { var м = п2Маг(т.магазин); return м.значок + ' ' + э(м.имя); }],
+        ['Продавец', function (т) { return э(т.продавец || '—'); }]];
+      h += '<div class="lbl2">Сравнение · листайте вбок</div><div class="card2 cmp"><table><tr><th></th>' + ст.map(function (x) {
+        return '<th>' + x[0] + ' ' + э(x[1].название.split(/[,(]/)[0].slice(0, 22)) + '</th>';
+      }).join('') + '</tr>' + стр.map(function (с) {
+        return '<tr><th>' + с[0] + '</th>' + ст.map(function (x) { return '<td>' + с[1](x[1]) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</table></div>';
+    }
+    if (и.почемуНеДругие) h += '<div class="card2"><button type="button" class="link" data-p2="почему">🤔 Почему не другие ' + (п2.свернуть.почему ? '▾' : '▸') + '</button>'
+      + (п2.свернуть.почему ? '<div class="meta" style="margin-top:6px;white-space:pre-line">' + э(и.почемуНеДругие) + '</div>' : '') + '</div>';
+    if (и.неХватило) h += '<div class="note">Чего не хватило: ' + э(и.неХватило) + '</div>';
+    h += '<div class="note">💬 Уточнить можно в теме «' + (х.ячейка === 'podbor' ? '🛍 Подбор' : '💬 Общий') + '» в Telegram: «а подешевле?», «забрать сегодня?», «сравни 🏆 и ⭐».'
+      + (всего ? ' Claude сравнил ' + всего + ' товаров.' : '') + '</div>';
+    return h;
+  }
+  function п2Недавние() {
+    var н = п2.недавние || [];
+    if (!н.length) return '';
+    var знак = { 'готово': '✓', 'ошибка': '⚠️', 'стоп': '■', 'вопрос': '❓' };
+    return '<div class="lbl2">Недавние поиски</div>' + н.map(function (x) {
+      return '<button type="button" class="rec" data-p2="открыть" data-v="' + э(x.sid) + '"><span>' + (знак[x.этап] || '⏳') + ' ' + э(x.запрос) + '</span><small>'
+        + (x.режим === 'быстро' ? '⚡ ' : '') + э(x.когда || '') + '</small></button>';
+    }).join('');
+  }
+  var п2Было = '';
+  function рисоватьП2() {
+    if (п2.где !== 'claude' || document.body.classList.contains('st')) return;
+    var х = п2.ход, h = '', поле = $('p2ans');
+    if (поле) п2.вопрос = поле.value;
+    // то же самое не перерисовываем (картинки, прокрутка), а пока человек пишет ответ Claude — не трогаем поле
+    var подпись = JSON.stringify([х, п2.ошибка, п2.sid, п2.сейчас, п2.сдал, п2.свернуть, п2.недавние, п2.настройки && п2.настройки.город,
+      корзина.товары.map(function (x) { return x.ключ + x.кол; })]);
+    if (подпись === п2Было && $('p2').innerHTML) return;
+    if (поле && document.activeElement === поле && х && х.этап === 'вопрос' && п2Было.indexOf('"вопрос"') >= 0) return;
+    п2Было = подпись;
+    if (п2.ошибка) h += '<div class="card2" style="border-color:var(--bad)">⚠️ ' + э(п2.ошибка) + '</div>';
+    if (!х) {
+      if (п2.sid) h += '<div class="note">⏳ Открываю поиск…</div>';
+      else h += '<div class="note">' + э('Напишите или скажите своими словами, что нужно: «краска для стен белая 10 л, без запаха», «штаны ребёнку рост 122, '
+        + 'хорошие отзывы». Claude поймёт запрос, выберет магазины, отберёт лучшее и проверит страницы товаров — характеристики, отзывы, доставку в ')
+        + э((п2.настройки && п2.настройки.город) || 'Казань') + '.</div>'
+        + '<div class="note"><button type="button" class="link" data-ck="открыть">🧪 Проверка магазинов</button> — пускают ли магазины, видны ли характеристики и отзывы</div>';
+      h += п2Недавние();
+    } else if (х.этап === 'шлю') {
+      h += '<div class="card2"><div class="p2q">' + э(х.запрос) + '</div><div class="note">🧠 Отправляю Claude…</div></div>';
+    } else {
+      if (х.этап === 'вопрос' && х.вопрос) h += п2Вопрос(х);
+      if (х.этап === 'готово' && х.итог) h += п2Итог(х);
+      if (х.этап !== 'готово' || п2.свернуть.ход) h += п2Ход(х);
+      else h += '<button type="button" class="link" data-p2="как">Как искал ▸</button>';
+      if (!п2Мой(х)) h += '<div class="btns"><button type="button" class="btn2" data-p2="новый">🔎 Новый поиск</button></div>';
+    }
+    $('p2').innerHTML = h;
+  }
+
+  // ── ⚙️ настройки: режим, глубина, город, кто какой магазин открывает, «как раньше», какой это телефон
+  var п2Пишу = null, п2Часть = {};
+  function п2Сохранить(часть) {
+    Object.keys(часть).forEach(function (к) {
+      if (к === 'магазины') п2Часть.магазины = Object.assign(п2Часть.магазины || {}, часть.магазины); else п2Часть[к] = часть[к];
+    });
+    clearTimeout(п2Пишу);
+    п2Пишу = setTimeout(function () {
+      var ч = п2Часть; п2Часть = {};
+      позвать({ что: 'настройки: сохранить', настройки: ч }).then(function (r) {
+        if (r && r.ок) {
+          п2.настройки = r.настройки; п2.магазины = r.магазины || п2.магазины;
+          хранить('п2: настройки', п2.настройки); хранить('п2: магазины', п2.магазины);
+          тост('✓ Сохранено');
+        } else тост('⚠️ ' + ((r && r.ошибка) || 'не сохранилось'));
+        рисоватьНастройки(); рисоватьРежим();
+      });
+    }, 500);
+  }
+  function п2Сегменты(имя, варианты, выбрано, кл) {
+    return '<div class="seg' + (кл ? ' ' + кл : '') + '">' + варианты.map(function (x) {
+      return '<button type="button" data-p2="' + имя + '" data-v="' + э(x[0]) + '" class="' + (String(выбрано) === String(x[0]) ? 'on' + (x[0] === 'выкл' ? ' off' : '') : '') + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function рисоватьНастройки() {
+    var н = п2.настройки || { режим: 'тщательно', глубина: 30, город: 'Казань', магазины: {} };
+    var м = п2.магазины.length ? п2.магазины : ПР_МАГАЗИНЫ.map(function (x) { return Object.assign({ кто: (н.магазины || {})[x.код] || 'любой' }, x); });
+    var вкл = м.filter(function (x) { return x.кто !== 'выкл'; }).length;
+    var h = '<div class="ck-head"><b>⚙️ Подбор</b><button type="button" class="mini on" data-p2="закрыть">✓ Готово</button></div>'
+      + '<div class="lbl2">Кто думает</div>' + п2Сегменты('где', [['claude', '🧠 Claude'], ['телефон', '📱 Как раньше']], п2.где)
+      + '<div class="note">' + (п2.где === 'claude' ? 'Claude понимает запрос, отбирает и сравнивает; телефоны открывают магазины. Кончился лимит — Claude-2, потом ChatGPT, как в Мастерской.'
+        : 'Прежний поиск: модель n8n разбирает выдачу 8 магазинов, страницы товаров не открывает.') + '</div>'
+      + '<div class="lbl2">Этот телефон</div>' + п2Сегменты('устройство', [['основной', '📱 Основной'], ['машина', '🚗 В машине']], п2.устройство)
+      + '<div class="lbl2">Режим по умолчанию</div>' + п2Сегменты('режим-н', [['тщательно', '🧠 Тщательно · ~7 мин'], ['быстро', '⚡ Быстро · ~4 мин']], н.режим)
+      + '<div class="note">Можно и словами в теме: «быстро: …».</div>'
+      + '<div class="lbl2">Глубина — страниц товаров</div><div class="card2"><b id="p2g">' + н.глубина + ' страниц</b> · ~' + Math.max(1, Math.round(н.глубина * 12 / 60 / 2)) + ' мин на двух телефонах'
+      + '<input type="range" min="5" max="60" step="5" value="' + н.глубина + '" id="p2depth"><div class="meta" style="display:flex;justify-content:space-between"><span>5</span><span>30 — обычно</span><span>60</span></div></div>'
+      + '<div class="lbl2">Город доставки</div><input class="city" id="p2city" value="' + э(н.город || '') + '" placeholder="Казань">'
+      + '<div class="lbl2">Магазины · ' + вкл + ' из ' + м.length + ' · кто открывает</div>'
+      + '<div class="note">📱 — основной телефон, 🚗 — телефон в машине, «любой» — кто свободен (страницы товаров — тот, кто открывал выдачу), «выкл» — не искать там.</div>'
+      + '<div class="card2">' + м.map(function (x) {
+        return '<div class="setshop"><div class="nm">' + (x.значок || '🛍') + ' <b>' + э(x.имя) + '</b> <small class="meta">' + э(x.что || '') + '</small></div>'
+          + п2Сегменты('кто:' + x.код, П2_КТО, x.кто || 'любой', 's4') + '</div>';
+      }).join('') + '</div>'
+      + '<div class="note">Изменения — сразу для следующего поиска (идущий доделает как начал).' + (н.когда ? ' Сохранено ' + э(н.когда) + '.' : '') + '</div>'
+      + '<div class="note"><button type="button" class="link" data-ck="открыть">🧪 Проверка магазинов</button> — какой телефон где пускают.</div>';
+    $('p2set').innerHTML = h;
+    var r = $('p2depth');
+    if (r) {
+      r.oninput = function () { $('p2g').textContent = r.value + ' страниц'; };
+      r.onchange = function () { п2Сохранить({ глубина: Number(r.value) }); };
+    }
+    var c = $('p2city');
+    if (c) c.onchange = function () { п2Сохранить({ город: c.value.trim() }); };
+  }
+  function п2Настройки(открыть) {
+    document.body.classList.toggle('st', открыть);
+    if (!открыть) { п2Вид(); рисоватьП2(); рисовать(); return; }
+    window.scrollTo(0, 0);
+    рисоватьНастройки();
+    позвать({ что: 'настройки' }).then(function (r) {
+      if (r && r.ок) {
+        п2.настройки = r.настройки; п2.магазины = r.магазины || п2.магазины;
+        хранить('п2: настройки', п2.настройки); хранить('п2: магазины', п2.магазины);
+      }
+      if (document.body.classList.contains('st')) рисоватьНастройки();
+      рисоватьРежим();
+    });
+  }
+  function п2Нажатие(t, e) {
+    if (t.id === 'gear') { п2Настройки(true); return; }
+    var что = t.dataset.p2, v = t.dataset.v;
+    if (что === 'закрыть') { п2Настройки(false); return; }
+    if (что === 'где') {
+      п2.где = v; хранить('п2: где', v);
+      if (v === 'claude') п2Опрос(); else { clearTimeout(п2.опрос); поколение++; }
+      рисоватьНастройки(); return;
+    }
+    if (что === 'устройство') { п2.устройство = v; хранить('п2: устройство', v); рисоватьНастройки(); return; }
+    if (что === 'режим-н') { п2.режим = ''; хранить('п2: режим', ''); if (п2.настройки) п2.настройки.режим = v; п2Сохранить({ режим: v }); рисоватьНастройки(); return; }
+    if (что.indexOf('кто:') === 0) {
+      var код = что.slice(4), ч = {}; ч[код] = v;
+      п2.магазины.forEach(function (x) { if (x.код === код) x.кто = v; });
+      п2Сохранить({ магазины: ч }); рисоватьНастройки(); return;
+    }
+    if (что === 'режим') { п2.режим = v === ((п2.настройки && п2.настройки.режим) || 'тщательно') ? '' : v; хранить('п2: режим', п2.режим); рисоватьРежим(); return; }
+    if (что === 'стоп') { п2Стоп(); return; }
+    if (что === 'ответ') { п2Ответить(); return; }
+    if (что === 'заново') { п2Начать((п2.ход && п2.ход.запрос) || $('q').value); return; }
+    if (что === 'новый') { п2.sid = ''; п2.ход = null; $('q').value = ''; рисоватьП2(); $('q').focus(); return; }
+    if (что === 'открыть') { п2Открыть(v); window.scrollTo(0, 0); return; }
+    if (что === 'как') { п2.свернуть.ход = true; рисоватьП2(); return; }
+    if (что === 'почему') { п2.свернуть.почему = !п2.свернуть.почему; рисоватьП2(); return; }
+    if (что === 'корзина') { $('tCart').click(); return; }
+    if (что === 'в корзину') {
+      var т = п2.ход && п2.ход.итог && п2Товар(п2.ход.итог, { к: v });
+      if (!т) return;
+      t.disabled = true; t.textContent = '…';
+      правка({ что: 'в корзину', товар: { магазин: т.магазин, название: т.название, цена: т.цена, старая: т.старая, объём: т.объём, ед: т.ед, заЕд: т.заЕд,
+        url: т.url, img: т.img, рейтинг: т.рейтинг, отзывы: т.отзывов, доставка: т.доставка }, запрос: п2.ход.запрос, кол: 1 })
+        .then(function () { тост('🧺 В корзине: ' + т.название.slice(0, 40)); рисоватьП2(); });
+      if (e) e.stopPropagation();
+      return;
+    }
+    if (что === 'магазин') {   // «я не робот» у магазина — его страницу наверх: пройти проверку, дальше страницы пойдут
+      var s = ((п2.ход && п2.ход.магазины) || []).filter(function (x) { return x.код === v; })[0], м = п2Маг(v);
+      if (s && /робот/.test(s.сбой || '') && Pomo && Pomo.show) {
+        наПроверке = v; показов++;
+        Pomo.show(v, м.дом, 'Пройдите проверку «' + м.имя + '», потом «✓ Готово» — следующие страницы пойдут без неё.');
+      } else тост(м.значок + ' ' + м.имя + (s && s.сбой ? ': ' + s.сбой : s ? ': выдача ' + s.выдачаГотово + '/' + s.выдача + (s.товары ? ', товары ' + s.товарыГотово + '/' + s.товары : '') : ''));
+    }
+  }
+
   // ── старт: магазины, корзина, прошлый поиск; ?q=… из кнопки бота — искать сразу
   window.podborStart = function (q) {
     try { localStorage.removeItem('выключены'); } catch (e) { /* 2.19: долгое нажатие выключало магазины — больше нет */ }
     // Проверка магазинов n8n не нужна — сразу (телефону из машины без ключа n8n отвечает долго или никак).
     if (/^\s*(?:🧪\s*)?проверк[аиу]\s+магазин/i.test(q || '')) { прОткрыть(); q = ''; }
+    // Подбор 2: ?q=sid:<номер> — открыть поиск (ссылка из темы «🛍 Подбор»), ?q=… — искать с Claude; «📱 как раньше» в ⚙️ — прежний
+    var sidq = /^\s*sid:(p[\w-]+)/.exec(q || '');
+    if (sidq) { q = ''; п2.где = 'claude'; хранить('п2: где', 'claude'); }
+    п2Вид();
+    if (п2.где === 'claude') {
+      рисоватьП2();
+      позвать({ что: 'настройки' }).then(function (r) {
+        if (r && r.ок) {
+          п2.настройки = r.настройки; п2.магазины = r.магазины || п2.магазины;
+          хранить('п2: настройки', п2.настройки); хранить('п2: магазины', п2.магазины);
+        }
+        рисоватьРежим(); рисоватьП2();
+      });
+      if (sidq) п2Открыть(sidq[1]); else if (q) п2Начать(q); else п2Опрос();
+      q = '';
+    }
     позвать({ что: 'магазины' }).then(function (r) {
       магазины = (r && r.ок && r.магазины) || взять('магазины', []);
       if (r && r.ок) хранить('магазины', магазины);
       поМагазину = {}; магазины.forEach(function (м) { поМагазину[м.код] = м; });
       var прошлый = взять('поиск', null);
-      if (прошлый && Date.now() - прошлый.когда < 3 * 24 * 3600 * 1000 && !q) {
+      if (прошлый && Date.now() - прошлый.когда < 3 * 24 * 3600 * 1000 && !q && п2.где !== 'claude') {
         запрос = прошлый.запрос; понято = прошлый.понято || { поиск: запрос, условия: '', сортировка: '' };
         товары = прошлый.товары || {}; статус = прошлый.статус || {}; адреса = прошлый.адреса || {};
         Object.keys(статус).forEach(function (к) { if (['жду', 'ищу', 'разбираю'].indexOf(статус[к].что) >= 0) статус[к] = { что: 'стоп' }; });
