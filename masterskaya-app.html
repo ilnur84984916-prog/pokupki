@@ -177,6 +177,52 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   font-size:13.5px;line-height:1.3}
 .wbar .sp{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .9s linear infinite;flex:none}
 .wbar span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* ход работы: этапы с галками, кружок, время (06.12) */
+.tnum{font-variant-numeric:tabular-nums}
+.prog{margin:0 8px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden;--tone:var(--accent);--tbg:var(--tonal)}
+.prog.t-quiet,.prog.t-limit,.prog.t-plan,.prog.t-stop{--tone:var(--warn);--tbg:var(--warnbg)}
+.prog.t-done{--tone:var(--ok);--tbg:var(--okbg)}
+.prog.t-err{--tone:var(--red);--tbg:var(--redbg)}
+.pg-hd{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px 8px 12px;background:var(--tbg);color:var(--text);text-align:left}
+.pg-hd:active{opacity:.8}
+.pg-ic{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1;color:var(--card);background:var(--tone)}
+.pg-ic.run{background:none;border:3px solid var(--tone);border-right-color:transparent;animation:spin .9s linear infinite}
+.pg-tt{flex:1;min-width:0;display:block}
+.pg-tt small{display:block;font-size:12.5px;font-weight:700;color:var(--tone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-tt b{display:block;font-size:14.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog.open .pg-tt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pg-tt .full,.prog.open .pg-tt .one{display:none}
+.prog.open .pg-tt .full{display:-webkit-box}
+.pg-tm{flex:none;font-size:16px;font-weight:700;color:var(--tone);font-variant-numeric:tabular-nums}
+.pg-ch{flex:none;width:18px;height:18px;color:var(--dim);transition:transform .2s;transform:rotate(180deg)}
+.prog.open .pg-ch{transform:none}
+.pg-segs{display:flex;gap:3px;padding:0 12px 9px;background:var(--tbg)}
+.pg-segs i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.pg-segs i.d{background:var(--tone)}
+.pg-segs i.c{background:var(--tone);animation:blink 1.4s infinite}
+.pg-body{display:none;padding:6px 12px 10px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
+.prog.open .pg-body{display:block}
+.pg-steps{list-style:none;margin:0;padding:0}
+.pg-steps li{display:grid;grid-template-columns:20px 1fr auto;column-gap:9px;align-items:center;padding:5px 0;font-size:14.5px;line-height:1.25}
+.pg-steps .pgk{box-sizing:border-box;width:18px;height:18px;justify-self:center;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;color:var(--card)}
+.pg-steps li.d .pgk{background:var(--ok)}
+.pg-steps li.c .pgk{border:2.5px solid var(--tone);border-right-color:transparent;animation:spin .9s linear infinite}
+.pg-steps li.p .pgk{border:2px solid var(--line)}
+.pg-steps li.h .pgk{border:2.5px solid var(--tone)}
+.pg-steps li.d .tx{color:var(--muted)}
+.pg-steps li.c .tx,.pg-steps li.h .tx{font-weight:700}
+.pg-steps li.p .tx{color:var(--dim)}
+.pg-steps .ti{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.pg-steps li.c .ti{color:var(--tone);font-weight:700}
+.pg-steps .pgsub{grid-column:2/4;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:1px}
+.pg-note{padding:6px 0 2px;font-size:13.5px;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+.pg-btns{display:flex;gap:8px;padding-top:8px}
+.pg-btns button{flex:1;min-height:42px;padding:0 10px;text-align:center;border-radius:13px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:14px}
+.pg-btns button.main{background:var(--tone);border-color:var(--tone);color:var(--card)}
+.pg-btns button:active{opacity:.7}
+.pg-more{display:flex;justify-content:space-between;gap:10px;padding-top:7px;font-size:12px;color:var(--dim)}
+@media (max-height:520px){.prog.open .pg-body{display:none}}
+@media (prefers-reduced-motion:reduce){.pg-ic.run,.pg-steps li.c .pgk{animation-duration:2.6s}.pg-segs i.c{animation:none;opacity:.5}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 8px 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;
@@ -257,6 +303,7 @@ textarea::placeholder{color:var(--dim)}
     </div>
     <div class="mwrap"><div class="msgs" id="msgs"></div><button class="down" id="down" hidden>↓ Новые</button></div>
     <div class="composer">
+      <div class="prog" id="prog" hidden></div>
       <div class="wbar" id="work" hidden><i class="sp"></i><span id="workText"></span></div>
       <div class="chips" id="chips"></div>
       <div class="cbar">
@@ -303,7 +350,7 @@ function тема(key) {
   if (!С.темы[key]) {
     const с = снимки.темы[key] || {};
     С.темы[key] = { key, строки: с.строки || [], ещё: !!с.ещё, занята: false, статус: '', ждут: 0, ссылка: '', title: '', kind: '', загружена: false,
-      спрошено: 0, шлём: [], жмём: {}, вниз: true, раньше: false };
+      спрошено: 0, шлём: [], жмём: {}, вниз: true, раньше: false, ход: null, убран: 0 };
   }
   return С.темы[key];
 }
@@ -403,6 +450,8 @@ function грузитьСписок() {
   return разом('список', () => звать({ действие: 'список' })).then((o) => {
     if (!o.ок) { беда(o.ошибка || 'сервер не ответил', грузитьСписок, 'опрос'); рисоватьСписок(); return o; }
     безБеды('опрос');
+    if (+o.сейчас) С.часы = Date.now() - +o.сейчас;
+    (o.темы || []).forEach((x) => { const у = С.темы[x.key]; if (у && у.убран && x.ход && +x.ход.к === у.убран) delete x.ход; });
     if (С.открыта) (o.темы || []).forEach((x) => { if (x.key === С.открыта) x.новых = 0; });
     С.список = o; С.свежий = true;
     хран.класть('мс:список', o);
@@ -423,6 +472,7 @@ function слить(т, o, до) {
     if (!старые.length) т.ещё = !!o.ещё;
     т.строки = старые.concat(новые);
     т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0;
+    т.ход = o.ход && !(т.убран && +o.ход.к === т.убран) ? o.ход : null;       // итог, с которого сняли «Ок», запоздавший ответ не вернёт
     ['ссылка', 'title', 'kind', 'icon'].forEach((k) => { if (o[k]) т[k] = o[k]; });
     т.загружена = true;
   }
@@ -436,7 +486,7 @@ function слить(т, o, до) {
 function вСписок(т) {
   const л = ((С.список && С.список.темы) || []).find((x) => x.key === т.key);
   if (!л) return;
-  л.занята = т.занята; л.статус = т.статус; л.ждут = т.ждут; л.новых = 0;
+  л.занята = т.занята; л.статус = т.статус; л.ждут = т.ждут; л.новых = 0; л.ход = т.ход;
   л.план = т.строки.some((x) => x.kind === 'план' && Array.isArray(x.кнопки) && x.кнопки.length && !x.нажато);
   const п = т.строки.filter((x) => x.who !== 'бот').slice(-1)[0];
   if (п) л.последнее = { who: п.who, kind: п.kind, text: String(п.text || '').slice(0, 160), at: п.at };
@@ -449,6 +499,7 @@ function грузитьТему(key, до) {
   return разом('тема:' + key + (до ? ':до' : ''), () => звать(действие)).then((o) => {
     if (!o.ок) { беда(o.ошибка || 'сервер не ответил', () => грузитьТему(key, до), 'опрос'); if (С.открыта === key) рисоватьТему(); return o; }
     безБеды('опрос');
+    if (+o.сейчас) С.часы = Date.now() - +o.сейчас;
     слить(т, o, до);
     if (С.открыта === key) рисоватьТему();
     return o;
@@ -508,7 +559,13 @@ function строкаТемы(t) {
   const п = t.последнее || {};
   let низ, кл = '';
   if (t.план) { низ = '📋 План — ждёт вашего ✅'; кл = ' c-wait'; }
-  else if (t.занята) { низ = esc(t.статус || '💻 Работает') + '<span class="typing"><i></i><i></i><i></i></span>'; кл = ' c-work'; }
+  else if (t.занята) {
+    const в = видХода(t), ш = в ? в.х.ш || [] : [], тек = ш.findIndex((x) => x.с === 'и');
+    низ = (в ? (в.сост === 'тихо' ? '⚠️ тихо · ' : '💻 ') + '<span class="tnum" data-tm="total" data-s="' + (+в.х.с || 0) + '"></span> · '
+      + esc([шагСлово(в.х), тек >= 0 ? ш[тек].т : в.х.сейчас].filter(Boolean).join(' · ') || 'работает') : esc(t.статус || '💻 Работает'))
+      + '<span class="typing"><i></i><i></i><i></i></span>';
+    кл = в && в.сост === 'тихо' ? ' c-wait' : ' c-work';
+  }
   else if (t.ждут > 0) низ = '⏳ В очереди: ' + (+t.ждут);
   else if (п.text) низ = (п.who === 'я' ? '<span class="you">Вы: </span>' : '') + esc(String(п.text).slice(0, 160));
   else низ = 'Пока пусто — напишите или скажите';
@@ -560,6 +617,88 @@ function рисоватьСписок() {
   const html = группа('Сейчас', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код')) + группа('Чаты', прочие.filter((t) => t.kind !== 'код'))
     || '<div class="empty">Тем пока нет.</div>';
   if (srv + html !== былСписок) { $('srv').innerHTML = srv; $('list').innerHTML = html; былСписок = srv + html; }
+  тик();
+}
+
+// ——— ход работы: этапы с галками, кружок, время (06.12; Ильнур: «все этапы с галками… кружок крутится… со счётчиком
+// времени… а то закинешь задачу на код, и непонятно, что и на каком этапе происходит») ———
+// Данные — поле «ход» темы (task-control/masterskaya/приложение.js, мсХод). Времена — по часам сервера: С.часы — разница.
+const ТИХО = 5 * 60000;
+const часы = () => Date.now() - (С.часы || 0);
+function длилось(мс) {
+  const s = Math.max(0, Math.floor(мс / 1000)), ч = Math.floor(s / 3600), м = Math.floor((s % 3600) / 60);
+  return (ч ? ч + ':' + два(м) : м) + ':' + два(s % 60);
+}
+// Что показывать: идёт работа — «работает» или «тихо» (пять минут ни одного действия); кончилась — её итог, пока не «Ок».
+function видХода(т) {
+  const х = т && т.ход;
+  if (!х || typeof х !== 'object') return null;
+  if (т.занята) return х.сост === 'работает' ? { х, сост: часы() - (+х.в || 0) > ТИХО ? 'тихо' : 'работает' } : null;
+  return х.сост && х.сост !== 'работает' && !(т.ждут > 0) ? { х, сост: х.сост } : null;
+}
+function шагСлово(х) {
+  const ш = х.ш || [], тек = ш.findIndex((x) => x.с === 'и'), сделано = ш.filter((x) => x.с === 'д').length;
+  if (!ш.length) return '';
+  return тек < 0 && сделано >= ш.length ? ш.length + ' из ' + ш.length : 'шаг ' + ((тек >= 0 ? тек : сделано) + 1) + ' из ' + ш.length;
+}
+const ХОД_ТОН = { работает: 'run', тихо: 'quiet', готово: 'done', план: 'plan', стоп: 'stop', ошибка: 'err', лимит: 'limit' };
+const ХОД_ЗНАК = { тихо: '!', готово: '✓', план: '?', стоп: '■', ошибка: '!', лимит: 'Ⅱ' };
+function рисоватьХод() {
+  const бокс = $('prog'), т = С.открыта ? тема(С.открыта) : null, в = т && видХода(т);
+  С.состХода = в ? в.сост : '';
+  if (!в) { if (!бокс.hidden) { бокс.hidden = true; бокс.innerHTML = ''; бокс._h = ''; } return false; }
+  const х = в.х, сост = в.сост, идёт = сост === 'работает' || сост === 'тихо', ш = х.ш || [];
+  const тек = ш.findIndex((x) => x.с === 'и'), счёт = шагСлово(х);
+  const слово = { работает: 'Работает', тихо: 'Тихо <span data-tm="quiet" data-s="' + (+х.в || 0) + '"></span>', готово: 'Готово',
+    план: 'План готов — ждёт вашего ✅', стоп: 'Остановлено', ошибка: 'Не вышло', лимит: 'Лимит Claude — пауза' }[сост] + (счёт ? ' · ' + счёт : '');
+  const коротко = идёт ? ((тек >= 0 && ш[тек].т) || х.сейчас || х.з || 'думает…') : сост === 'лимит' && х.до ? 'продолжит в ' + чм(х.до) : (х.итог || х.з || '');
+  const время = идёт ? '<span data-tm="total" data-s="' + (+х.с || 0) + '"></span>' : esc(длилось((+х.к || +х.с || 0) - (+х.с || 0)));
+  let тело = '';
+  if (ш.length) {
+    тело += '<ol class="pg-steps">' + ш.map((x, k) => {
+      const кл = x.с === 'д' ? 'd' : x.с === 'и' ? (идёт ? 'c' : 'h') : 'p';
+      const вр = x.с === 'и' && идёт && x.от ? '<span data-tm="step" data-s="' + (+x.от) + '" data-sek="' + (+x.сек || 0) + '"></span>'
+        : (+x.сек >= 1 ? esc(длилось(x.сек * 1000)) : '');
+      return '<li class="' + кл + '"><span class="pgk">' + (x.с === 'д' ? '✓' : '') + '</span><span class="tx">' + esc(x.т) + '</span><span class="ti">' + вр + '</span>'
+        + (k === тек && идёт && х.сейчас ? '<span class="pgsub">' + esc(х.сейчас) + '</span>' : '') + '</li>';
+    }).join('') + '</ol>';
+  } else if (идёт && (х.л || []).length) {       // шагов нет (короткая задача, ChatGPT) — последние действия
+    const л = х.л.slice(-4);
+    тело += '<ol class="pg-steps">' + л.map((x, k) => '<li class="' + (k === л.length - 1 ? 'c' : 'd') + '"><span class="pgk">' + (k === л.length - 1 ? '' : '✓')
+      + '</span><span class="tx">' + esc(x.т) + '</span><span class="ti"></span></li>').join('') + '</ol>';
+  }
+  const заметка = сост === 'тихо' ? '<span data-tm="quiet" data-s="' + (+х.в || 0) + '"></span> ни одного действия'
+      + (х.сейчас ? '. Последнее — «' + esc(х.сейчас) + '»' : '') + '. Долгая команда или завис.'
+    : сост === 'готово' || сост === 'ошибка' ? (ш.length || х.з ? esc(х.итог || '') : '')
+      : сост === 'план' ? 'Кнопки «✅ Делай · ✏️ Поправить · ✖️» — под планом выше.'
+        : сост === 'лимит' ? 'Кому продолжить — кнопки в сообщении выше.' + (х.до ? ' Claude вернётся в ' + esc(чм(х.до)) + '.' : '')
+          : сост === 'стоп' && !ш.length ? 'Остановлено по «стоп».' : '';
+  const кнопки = идёт ? '<button data-pg="more">➕ Дослать</button><button data-pg="stop"' + (сост === 'тихо' ? ' class="main"' : '') + '>⏹ Остановить</button>'
+    : '<button class="main" data-pg="ok">👌 Ок</button>';
+  const низ = [+х.д ? 'Действий: ' + (+х.д) : '', т.занята && т.ждут > 0 ? 'в очереди ещё ' + (+т.ждут) : ''].filter(Boolean);
+  const h = '<button class="pg-hd" data-pg="toggle" aria-label="Ход работы: развернуть или свернуть">'
+    + '<span class="pg-ic' + (сост === 'работает' ? ' run' : '') + '">' + (ХОД_ЗНАК[сост] || '') + '</span>'
+    + '<span class="pg-tt"><small>' + слово + '</small><b class="one">' + esc(коротко) + '</b><b class="full">' + esc(х.з || коротко) + '</b></span>'
+    + '<span class="pg-tm">' + время + '</span>'
+    + '<svg class="pg-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>'
+    + (ш.length ? '<div class="pg-segs">' + ш.map((x) => '<i class="' + (x.с === 'д' ? 'd' : x.с === 'и' && идёт ? 'c' : '') + '"></i>').join('') + '</div>' : '')
+    + '<div class="pg-body">' + тело + (заметка ? '<div class="pg-note">' + заметка + '</div>' : '') + '<div class="pg-btns">' + кнопки + '</div>'
+    + (низ.length ? '<div class="pg-more"><span>' + низ.join('</span><span>') + '</span></div>' : '') + '</div>';
+  бокс.className = 'prog t-' + ХОД_ТОН[сост] + ((хран.взять('мс:ход') || {}).свёрнут ? '' : ' open');
+  if (бокс._h !== h) { бокс.innerHTML = h; бокс._h = h; }
+  бокс.hidden = false;
+  тик();
+  return true;
+}
+// Секунды считает сама страница — без запросов к серверу; «тихо» тоже наступает само.
+function тик() {
+  const н = часы();
+  document.querySelectorAll('[data-tm]').forEach((el) => {
+    const s = +el.getAttribute('data-s') || н, k = el.getAttribute('data-tm');
+    const v = k === 'quiet' ? Math.max(0, Math.floor((н - s) / 60000)) + ' мин' : длилось((k === 'step' ? (+el.getAttribute('data-sek') || 0) * 1000 : 0) + (н - s));
+    if (el.textContent !== v) el.textContent = v;
+  });
+  if (С.открыта) { const в = видХода(тема(С.открыта)); if ((в ? в.сост : '') !== (С.состХода || '')) шапкаТемы(); }
 }
 
 // ——— разметка сообщений: только белый список ———
@@ -691,7 +830,7 @@ function шапкаТемы() {
   const чипы = КОМАНДЫ[род].map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
   if ($('chips')._h !== чипы) { $('chips').innerHTML = чипы; $('chips')._h = чипы; }
   const занята = т.занята || т.ждут > 0;
-  $('work').hidden = !занята;
+  $('work').hidden = рисоватьХод() || !занята;
   $('workText').textContent = т.занята ? (т.статус || '💻 Работает…') + (т.ждут > 0 ? ' · в очереди ещё ' + т.ждут : '') : 'В очереди: ' + т.ждут + ' — возьмёт, как освободится';
 }
 function рисоватьТему() {
@@ -725,7 +864,7 @@ function открытьТему(key) {
   const л = изСписка(key);
   if (л.новых) { л.новых = 0; хран.класть('мс:список', С.список); рисоватьСписок(); }
   ['title', 'kind', 'ссылка'].forEach((k) => { if (!т[k] && л[k]) т[k] = л[k]; });
-  if (!т.загружена) { т.занята = !!л.занята; т.статус = л.статус || ''; т.ждут = +л.ждут || 0; }
+  if (!т.загружена) { т.занята = !!л.занята; т.статус = л.статус || ''; т.ждут = +л.ждут || 0; т.ход = л.ход || null; }
   $('inp').value = ''; подсказка(''); высота();
   $('down').hidden = true;
   $('msgs').innerHTML = '';
@@ -816,6 +955,19 @@ document.addEventListener('click', (e) => {
     нажать(С.открыта, isNaN(+id) ? id : +id, д, надпись);
     return;
   }
+  if ((el = за('[data-pg]'))) {
+    const что = el.getAttribute('data-pg'), key = С.открыта;
+    if (что === 'toggle') { const откр = !$('prog').classList.contains('open'); $('prog').classList.toggle('open', откр); хран.класть('мс:ход', { свёрнут: !откр }); }
+    else if (что === 'more') { подсказка('Дополнение к идущей работе…'); $('inp').focus(); }
+    else if (что === 'stop') сказать(key, 'стоп');
+    else if (что === 'ok' && key) {          // итог принят — убрать его здесь, в списке и на виджете
+      const т = тема(key);
+      т.убран = +((т.ход || {}).к) || 1; т.ход = null;
+      вСписок(т); шапкаТемы();
+      звать({ действие: 'ок', key }).then((o) => { if (!o.ок) тост('Не убралось: ' + (o.ошибка || 'нет связи')); });
+    }
+    return;
+  }
   if ((el = за('[data-again]'))) {
     const т = тема(С.открыта), ш = т.шлём.find((x) => String(x.n) === el.getAttribute('data-again'));
     if (ш) сказать(С.открыта, ш.текст, ш);
@@ -897,6 +1049,22 @@ function демо() {
   стр('pomoshnik', 'я', 'текст', 'Сделай, чтобы строка состояния показывала заряд телефона в машине', 9);
   стр('pomoshnik', 'бот', 'принял', '⏳ Принял · отвечает Claude-1', 9);
   Д.pomoshnik.занята = true; Д.pomoshnik.статус = '💻 Работаю 3 мин: читаю Health.java';
+  // Ход работы для примера: ?hod=run (по умолчанию) · quiet · done · plan · stop · err · limit · flat (без шагов) · none
+  const какойХод = (/(?:^|[?&])hod=([a-z]+)/.exec(location.search) || [])[1] || 'run', сек = 1000;
+  const шаги = (сколькоГотово, идёт) => ['Понять, где берётся заряд', 'Передать заряд в «пульс» машины', 'Показать в строке состояния', 'Тесты и снимок экрана', 'Собрать и выложить']
+    .map((ш, k) => k < сколькоГотово ? { т: ш, с: 'д', сек: [70, 95, 140, 60, 80][k] } : k === сколькоГотово && идёт ? { т: ш, с: 'и', сек: 0, от: т0 - 38 * сек } : { т: ш, с: 'ж', сек: 0 });
+  const ход = (сост, ещё) => Object.assign({ с: т0 - 6 * мин - 2 * сек, в: т0 - 4 * сек, т: т0, сост, з: 'Сделай, чтобы строка состояния показывала заряд телефона в машине',
+    д: 47, сейчас: 'читаю Health.java', ш: шаги(2, true), л: [{ т: 'ищу «pulse» в коде', в: т0 - 50 * сек }, { т: 'читаю Car.java', в: т0 - 30 * сек }, { т: 'правлю Health.java', в: т0 - 12 * сек }, { т: 'читаю Health.java', в: т0 - 4 * сек }] }, ещё || {});
+  const конец = (сост, готово, итог, ещё) => { Д.pomoshnik.занята = false; Д.pomoshnik.статус = '';
+    Д.pomoshnik.ход = ход(сост, Object.assign({ ш: шаги(готово, false).map((x, k) => (k === готово && сост !== 'готово' ? Object.assign(x, { с: 'и', сек: 38 }) : x)), к: т0 - 20 * сек, в: т0 - 20 * сек, итог }, ещё || {})); };
+  if (какойХод === 'run') Д.pomoshnik.ход = ход('работает');
+  else if (какойХод === 'flat') Д.pomoshnik.ход = ход('работает', { ш: [], с: т0 - 48 * сек, д: 6 });
+  else if (какойХод === 'quiet') Д.pomoshnik.ход = ход('работает', { в: т0 - 7 * мин, с: т0 - 19 * мин, сейчас: 'запускаю ./gradlew assembleRelease', ш: шаги(4, true).map((x) => (x.от ? Object.assign(x, { от: т0 - 8 * мин }) : x)) });
+  else if (какойХод === 'done') конец('готово', 5, 'Заряд телефона в машине виден в строке состояния; сборка 2.98 на странице.');
+  else if (какойХод === 'plan') конец('план', 1, 'План из четырёх шагов — посмотрите и нажмите «Делай».');
+  else if (какойХод === 'stop') конец('стоп', 2, '');
+  else if (какойХод === 'err') конец('ошибка', 3, 'Сборка упала: не найден ключ подписи.');
+  else if (какойХод === 'limit') конец('лимит', 2, '', { до: т0 + 95 * мин });
   стр('stranicy', 'ии', 'ответ', 'Страница подбора берётся с GitHub Pages — чинится без новой сборки приложения.', 114);
   стр('obshiy', 'я', 'текст', 'Сколько останется, если скидка 15 % с 239 тысяч?', 62);
   стр('obshiy', 'ии', 'ответ', 'Если это скидка — останется 203 150 ₽.', 61, { html: 'Если это скидка — останется <b>203 150 ₽</b>.\n<blockquote expandable>Расчёт: 239 000 × 0,85 = 203 150. Если же 15 % — наценка, будет 274 850.\nПроверено на калькуляторе.</blockquote>' });
@@ -912,8 +1080,10 @@ function демо() {
     темы: ТЕМЫ.map(([key]) => { const д = Д[key], п = д.строки.filter((x) => x.who !== 'бот').slice(-1)[0];
       return { key, icon: д.icon, title: д.title, kind: д.kind, thread: д.thread, ссылка: 'https://t.me/c/0000000000/' + д.thread, занята: д.занята, статус: д.статус,
         ждут: д.ждут, план: д.строки.some((x) => x.kind === 'план' && x.кнопки && !x.нажато), новых: д.новых, модель: д.kind === 'код' ? 'Opus · очень глубоко' : 'Opus · глубоко',
+        ...(д.ход ? { ход: д.ход } : {}),
         кто: 'Claude-1', последнее: п ? { who: п.who, kind: п.kind, text: String(п.text).slice(0, 140), at: п.at } : null }; }) });
-  const ответить = (key, текст, html) => { const д = Д[key]; д.занята = false; д.статус = ''; стр(key, 'ии', 'ответ', текст, 0, html ? { html } : null); };
+  const ответить = (key, текст, html) => { const д = Д[key]; д.занята = false; д.статус = ''; стр(key, 'ии', 'ответ', текст, 0, html ? { html } : null);
+    if (д.ход && д.ход.сост === 'работает') д.ход = Object.assign({}, д.ход, { сост: 'готово', к: Date.now(), в: Date.now(), итог: текст.slice(0, 160), ш: (д.ход.ш || []).map((x) => Object.assign({}, x, { с: 'д' })) }); };
   const pomo = {
     app: () => JSON.stringify({ версия: '2.97', код: 104, страница: 'пример' }),
     open: (u) => тост('Откроется снаружи: ' + u), say: (key, title) => тост('Запись голоса в тему «' + title + '» — в приложении'),
@@ -923,11 +1093,13 @@ function демо() {
       let r = { ок: false, ошибка: 'нет такого действия' };
       if (к.действие === 'список') r = список();
       else if (!д) r = { ок: false, ошибка: 'нет такой темы' };
-      else if (к.действие === 'тема') { д.новых = 0; r = { ок: true, key: д.key, title: д.title, icon: д.icon, kind: д.kind, занята: д.занята, статус: д.статус, ждут: д.ждут,
-        ссылка: 'https://t.me/c/0000000000/' + д.thread, строки: д.строки.slice(), ещё: false }; }
+      else if (к.действие === 'тема') { д.новых = 0; r = { ок: true, сейчас: Date.now(), key: д.key, title: д.title, icon: д.icon, kind: д.kind, занята: д.занята, статус: д.статус, ждут: д.ждут,
+        ...(д.ход ? { ход: д.ход } : {}), ссылка: 'https://t.me/c/0000000000/' + д.thread, строки: д.строки.slice(), ещё: false }; }
+      else if (к.действие === 'ок') { if (!д.занята) д.ход = null; r = { ок: true }; }
       else if (к.действие === 'сказать') {
         стр(к.key, 'я', 'текст', к.текст, 0);
-        setTimeout(() => { стр(к.key, 'бот', 'принял', '⏳ Принял · отвечает Claude-1', 0); д.занята = true; д.статус = '💻 Работаю: думаю над ответом'; }, 900);
+        setTimeout(() => { стр(к.key, 'бот', 'принял', '⏳ Принял · отвечает Claude-1', 0); if (!д.занята) д.ход = { с: Date.now(), в: Date.now(), т: Date.now(), сост: 'работает', з: String(к.текст).slice(0, 70), д: 1, сейчас: 'думаю над ответом', ш: [], л: [{ т: 'думаю над ответом', в: Date.now() }] };
+          д.занята = true; д.статус = '💻 Работаю: думаю над ответом'; }, 900);
         setTimeout(() => ответить(к.key, 'Это пример: в приложении здесь будет ответ темы «' + д.title + '».'), 9000);
         r = { ок: true };
       } else if (к.действие === 'нажать') {
@@ -950,6 +1122,7 @@ if (!P) { $('noapp').hidden = false; return; }
 рисоватьСписок();
 грузитьСписок();
 setInterval(такт, 1000);
+setInterval(тик, 1000);
 })();
 </script>
 </body>
