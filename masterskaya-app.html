@@ -239,6 +239,9 @@ textarea::placeholder{color:var(--dim)}
   background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 6px 16px rgba(37,99,235,.35)}
 .rb:active{transform:scale(.94)}
 .rb svg{width:24px;height:24px}
+.ab{width:42px;height:50px;flex:0 0 42px;display:grid;place-items:center;color:var(--dim);border-radius:50%}
+.ab:active{background:var(--press)}
+.ab svg{width:25px;height:25px}
 
 /* ——— полоса ошибки, листок снизу, всплывашка ——— */
 .err{position:absolute;top:calc(8px + var(--st));left:8px;right:8px;z-index:70;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;
@@ -307,6 +310,7 @@ textarea::placeholder{color:var(--dim)}
       <div class="wbar" id="work" hidden><i class="sp"></i><span id="workText"></span></div>
       <div class="chips" id="chips"></div>
       <div class="cbar">
+        <button class="ab" id="att" aria-label="Приложить фото или файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6L15 7"/></svg></button>
         <div class="field"><textarea id="inp" rows="1" placeholder="Сообщение" autocomplete="off"></textarea></div>
         <button class="rb" id="mic" aria-label="Сказать голосом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="rb" id="send" aria-label="Отправить" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.5-7.5a1 1 0 0 0 0-1.8L3.4 3.6a1 1 0 0 0-1.4 1.2L4.5 11l9 1-9 1-2.5 6.2a1 1 0 0 0 1.4 1.2z"/></svg></button>
@@ -529,6 +533,55 @@ function сказать(key, текст, прежнее) {
     if (С.открыта === key) рисоватьТему();
     return свежо(key);
   });
+}
+// 📎 Фото или файл в тему (07.12, Ильнур: «надо еще добавить в приложении приложить фото или файл. там этого нет»). Выбирает
+// и отправляет приложение (P.attach: снять, галерея, файл — до 10 МБ, фото ужимает): выбрал — onPomoPicked (здесь пузырь
+// «📎 имя»), отправил — onPomo(id, ответ сервера), передумал — onPomo(id, {отмена}). Подпись — что набрано в строке.
+const ждёмФайл = {};
+function приложить(key) {
+  if (!key) return;
+  if (!P || typeof P.attach !== 'function') { тост('📎 Фото и файлы — в новой версии «Помощника» (3.01). Пока — через Telegram'); return; }
+  const подпись = $('inp').value.trim().slice(0, 900);
+  const id = 'f' + (++счёт);
+  ждёмФайл[id] = { key, подпись, ш: null };
+  ждём[id] = { r: (o) => файлУшёл(id, o), t: setTimeout(() => { delete ждём[id]; файлУшёл(id, { ок: false, ошибка: 'нет ответа за 10 минут' }); }, 600000) };
+  try { P.attach(id, key, подпись); } catch (e) {
+    clearTimeout(ждём[id].t); delete ждём[id]; delete ждёмФайл[id];
+    тост('Приложение не открыло выбор файла');
+  }
+}
+function пузырьФайла(ф, имя) {
+  const т = тема(ф.key);
+  ф.ш = { n: ++счёт, текст: '📎 ' + String(имя || 'файл') + (ф.подпись ? '\n' + ф.подпись : ''), at: Date.now(), сост: 'идёт', файл: true };
+  т.шлём.push(ф.ш);
+  return т;
+}
+window.onPomoPicked = function (id, имя) {
+  const ф = ждёмФайл[id];
+  if (!ф || ф.ш) return;
+  const т = пузырьФайла(ф, имя);
+  т.вниз = true;
+  if (ф.подпись && С.открыта === ф.key && $('inp').value.trim() === ф.подпись) { $('inp').value = ''; подсказка(''); высота(); }
+  if (С.открыта === ф.key) рисоватьТему();
+};
+function файлУшёл(id, o) {
+  const ф = ждёмФайл[id];
+  delete ждёмФайл[id];
+  if (!ф) return;
+  const т = тема(ф.key);
+  if (o.отмена) { if (ф.ш) т.шлём = т.шлём.filter((x) => x !== ф.ш); if (С.открыта === ф.key) рисоватьТему(); return; }
+  if (!ф.ш) пузырьФайла(ф, o.имя);
+  if (!o.ок) {
+    if (ф.ш) ф.ш.сост = 'сбой';
+    беда('Файл не отправился: ' + (o.ошибка || 'сервер не ответил'), () => приложить(ф.key), 'дело');
+    if (С.открыта === ф.key) рисоватьТему();
+    return;
+  }
+  безБеды('дело');
+  if (ф.ш) { ф.ш.сост = 'ушло'; ф.ш.at = Date.now(); }
+  С.менялось = true;
+  if (С.открыта === ф.key) рисоватьТему();
+  свежо(ф.key);
 }
 function нажать(key, id, д, надпись) {
   const т = тема(key);
@@ -791,7 +844,8 @@ function пузырь(x, т) {
 function своё(ш) {
   const b = эл('div', 'msg me' + (ш.сост === 'идёт' ? ' pend' : ш.сост === 'сбой' ? ' fail' : ''));
   b.appendChild(эл('div', 'txt', ш.текст));
-  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'сбой' ? 'не отправлено — нажмите, чтобы повторить' : чм(ш.at) + ' ✓'));
+  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'сбой' ? (ш.файл ? 'не отправлено — нажмите, чтобы выбрать снова'
+    : 'не отправлено — нажмите, чтобы повторить') : чм(ш.at) + ' ✓'));
   if (ш.сост === 'сбой') b.setAttribute('data-again', ш.n);
   return b;
 }
@@ -978,7 +1032,8 @@ document.addEventListener('click', (e) => {
   }
   if ((el = за('[data-again]'))) {
     const т = тема(С.открыта), ш = т.шлём.find((x) => String(x.n) === el.getAttribute('data-again'));
-    if (ш) сказать(С.открыта, ш.текст, ш);
+    if (ш && ш.файл) { т.шлём = т.шлём.filter((x) => x !== ш); рисоватьТему(); приложить(С.открыта); }
+    else if (ш) сказать(С.открыта, ш.текст, ш);
     return;
   }
   if ((el = за('.row'))) { открытьТему(el.getAttribute('data-key')); return; }
@@ -999,6 +1054,7 @@ document.addEventListener('click', (e) => {
   if (за('#stop')) { сказать(С.открыта, 'стоп'); return; }
   if (за('#send')) { отправить(); return; }
   if (за('#mic')) { if (С.открыта) голосом(С.открыта); return; }
+  if (за('#att')) { приложить(С.открыта); return; }
   if ((el = за('[data-cmd]'))) { команда(el.getAttribute('data-cmd')); return; }
   if (за('#older')) { const т = тема(С.открыта); if (т.строки.length) { грузитьТему(С.открыта, т.строки[0].id); рисоватьТему(); } return; }
   if (за('#down')) { const b = $('msgs'); b.scrollTop = b.scrollHeight; $('down').hidden = true; return; }
