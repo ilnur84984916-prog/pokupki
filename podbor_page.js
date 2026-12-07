@@ -16,8 +16,14 @@
 // Claude — prepare() раскрывает спрятанное («Характеристики», «О товаре», «Показать все», «Все отзывы») и прокручивает к
 // отзывам, extract() — суть страницы JSON-строкой: цена, характеристики парами, рейтинг и отзывы, продавец, доставка,
 // наличие, урезанный текст. Тест — pokupki/widget/test_podbor_extract.js.
+// v5 (07.12, Ильнур: «в поиске ты тоже в сегодняшнем не смог увидеть все характеристики и отзывы на некоторых площадках»;
+// живой поиск: Озон — 0 отзывов из 134, ВИ и Ситилинк — 0, WB — 1 характеристика): extract() отдаёт ещё ссылки на свои
+// страницы отзывов и характеристик товара (…/reviews/, …/feedbacks, …/otzyvy/, …/properties/) — телефон их откроет и
+// допишет; reviews() жмёт вкладку «Отзывы» на этой же странице (prepare() из полосы вкладок жмёт одну — «Характеристики»);
+// у WB характеристики и отзывы — из файлов самой карточки (card.json с её же сервера картинок, отзывы — feedbacks*.wb.ru).
+// Отзывов до 15 по 400 знаков; характеристики и отзывы — своими полями, в «текст» не дублируются (место — остальному).
 (function () {
-  if (window.__podbor && window.__podbor.v === 4) return;
+  if (window.__podbor && window.__podbor.v === 5) return;
   var PRICE = /\d[\d\s  ]*(?:[.,]\d{1,2})?\s*(?:₽|руб\.?|р\.(?![а-яё]))/i;
   var МАКС = 40;
   function txt(el) { return String((el && (el.innerText || el.textContent)) || '').replace(/[\s  ]+/g, ' ').trim(); }
@@ -769,9 +775,120 @@
     var т = String(title || '').match(/(?:купить|цена)\s+(?:за|от)?\s*(\d[\d\s  ]{1,12})\s*(?:₽|руб)/i);
     return т && !/от\s*\d/i.test(т[0]) ? число(т[1]) : 0;
   }
-  var МАКС_ТЕКСТ = 4000;
+  // ── v5: свои страницы отзывов и характеристик ──
+  // Ссылка той же площадки, не «оставить отзыв» и не отзывы о магазине; от адреса товара (/product/x-123/reviews/) или с его
+  // номером (/catalog/123/feedbacks) — чтобы не взять отзывы «похожих товаров».
+  var ОТЗ_ССЫЛКА = /отзыв|review|feedback|otzyv|otziv|opinion/i;
+  var ХАР_ССЫЛКА = /характеристик|specification|propert|harakter|xarakter|(?:^|\/)specs?(?:\/|$)/i;
+  var НЕ_ССЫЛКА = /оставить|написать|добавить|оценить|ответить|о магазине|о компании|о продавце|вопрос|write|add[-_]|new[-_]|create|question|seller|shop[-_]?review/i;
+  function номерТовара(путь) { var m = String(путь).match(/\d{5,}/g); return m ? m[m.length - 1] : ''; }
+  function своиСтраницы(h1) {
+    var база = location.pathname.replace(/\/detail\.aspx$/i, '').replace(/\/+$/, ''), ид = номерТовара(location.pathname);
+    var лучшие = { отзывы: null, хар: null };
+    тихо(function () {
+      [].forEach.call(document.querySelectorAll('a[href]'), function (a) {
+        var h = String(a.getAttribute('href') || '').trim();
+        if (!h || h.charAt(0) === '#' || /^javascript:/i.test(h)) return;
+        var u; try { u = new URL(h, location.href); } catch (e) { return; }
+        if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search) || вШапке(a, h1)) return;
+        var т = норм(txt(a) || a.getAttribute('aria-label') || a.getAttribute('title') || '').slice(0, 80), п = u.pathname + u.search;
+        if (т.length > 60 || НЕ_ССЫЛКА.test(т + ' ' + п)) return;
+        var свой = база.length > 1 && u.pathname.indexOf(база + '/') === 0, сНомером = !!ид && п.indexOf(ид) >= 0;
+        if (!свой && !сНомером) return;
+        var вид = ОТЗ_ССЫЛКА.test(т) || ОТЗ_ССЫЛКА.test(п) ? 'отзывы' : ХАР_ССЫЛКА.test(т) || ХАР_ССЫЛКА.test(п) ? 'хар' : '';
+        if (!вид) return;
+        var вес = (свой ? 2 : 0) + ((вид === 'отзывы' ? ОТЗ_ССЫЛКА : ХАР_ССЫЛКА).test(п) ? 1 : 0);
+        if (!лучшие[вид] || вес > лучшие[вид].в) лучшие[вид] = { u: u.href.split('#')[0], в: вес };
+      });
+    });
+    var out = { отзывы: лучшие.отзывы ? лучшие.отзывы.u : '', хар: лучшие.хар ? лучшие.хар.u : '' };
+    // ссылки на странице не нашлось (кнопка без адреса, ещё не дорисовано) — адрес, который площадка даёт этим страницам
+    var хост = location.hostname, m;
+    if (/(?:^|\.)ozon\.ru$/.test(хост) && (m = /^\/product\/[^\/]+/.exec(location.pathname))) out.отзывы = out.отзывы || location.origin + m[0] + '/reviews/';
+    else if (/(?:^|\.)wildberries\.ru$/.test(хост) && (m = /\/catalog\/(\d+)/.exec(location.pathname))) out.отзывы = out.отзывы || location.origin + '/catalog/' + m[1] + '/feedbacks';
+    else if (/(?:^|\.)citilink\.ru$/.test(хост) && (m = /^\/product\/[^\/]+/.exec(location.pathname))) {
+      out.отзывы = out.отзывы || location.origin + m[0] + '/otzyvy/';
+      out.хар = out.хар || location.origin + m[0] + '/properties/';
+    }
+    if (out.отзывы === location.href.split('#')[0]) out.отзывы = '';
+    if (out.хар === location.href.split('#')[0]) out.хар = '';
+    return out;
+  }
+  // Вкладка или кнопка «Отзывы» на этой же странице (ссылки на другую страницу — своиСтраницы()). Уже открыта — к ней прокрутить.
+  function reviews() {
+    if (!document.body) return '';
+    var h1 = тихо(главныйH1, null), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    for (var n = w.nextNode(); n; n = w.nextNode()) {
+      var t = норм(n.nodeValue), el = n.parentElement;
+      if (!t || t.length > 50 || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/.test(el.tagName)) continue;
+      var весь = норм(el.textContent);
+      if (весь.length > 60) весь = t;
+      if (!(РАСКРЫТЬ[4].test(весь) || РАСКРЫТЬ[4].test(t))) continue;
+      var c = кнопкаДля(el);
+      if (!c || вШапке(c, h1)) continue;
+      if (c.getAttribute('aria-selected') === 'true' || c.getAttribute('aria-expanded') === 'true') { тихо(function () { c.scrollIntoView(); }); return 'открыто'; }
+      if (!можноЖать(c, h1)) continue;
+      нажатые.push(c);
+      try { нажать(c); } catch (e) { continue; }
+      тихо(function () { c.scrollIntoView(); });
+      return 'нажал';
+    }
+    return '';
+  }
+
+  // ── v5: WB — характеристики и отзывы из файлов карточки. Страница WB дорисовывает их окном и по прокрутке, а карточку
+  // (card.json) берёт с того же сервера, что и картинки товара: basket-NN.wbbasket.ru/volV/partP/<номер>/… Отзывы —
+  // feedbacks1/2.wb.ru по общему номеру карточки (imt_id). Запросы — в фоне, extract() берёт, что успело прийти.
+  var вб = { номер: '', хар: [], описание: '', отзывы: [], рейтинг: 0, отзывов: 0 };
+  function вбНомер() { var m = /(?:^|\.)wildberries\.ru$/.test(location.hostname) && /\/catalog\/(\d+)/.exec(location.pathname); return m ? m[1] : ''; }
+  function вбJson(u) {
+    try { return fetch(u, { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    catch (e) { return { then: function (f) { f(null); } }; }
+  }
+  function вбАдреса(nm) {
+    var все = тихо(function () { return performance.getEntriesByType('resource').map(function (e) { return e.name; }); }, []) || [];
+    [].forEach.call(document.querySelectorAll('img[src], img[srcset], source[srcset]'), function (i) { все.push(i.getAttribute('src') || '', i.getAttribute('srcset') || ''); });
+    var карта = все.filter(function (u) { return /\/info\/ru\/card\.json/.test(u) && u.indexOf('/' + nm + '/') >= 0; })[0];
+    if (!карта) {
+      var re = new RegExp('(https?:)?//[^\\s"\',]+?/vol\\d+/part\\d+/' + nm + '/');
+      for (var i = 0; i < все.length && !карта; i++) { var m = re.exec(все[i]); if (m) карта = (m[1] ? '' : 'https:') + m[0] + 'info/ru/card.json'; }
+    }
+    return { карта: карта || '', отзывы: все.filter(function (u) { return /feedbacks\d*\.wb\.ru\/feedbacks\/v\d+\/\d+/.test(u); })[0] || '' };
+  }
+  function вбЗагрузить() {
+    var nm = вбНомер();
+    if (!nm || вб.номер === nm) return;
+    var а = вбАдреса(nm);
+    if (!а.карта) return;          // картинки ещё не пришли — попробуем при следующем extract()
+    вб.номер = nm;
+    вбJson(а.карта).then(function (к) {
+      if (!к || typeof к !== 'object') return;
+      var хар = [];
+      (к.grouped_options || []).forEach(function (г) { (г && г.options || []).forEach(function (о) { if (о) хар.push([норм(о.name), норм(о.value)]); }); });
+      if (!хар.length) (к.options || []).forEach(function (о) { if (о) хар.push([норм(о.name), норм(о.value)]); });
+      вб.хар = хар.filter(function (п) { return п[0] && п[1]; });
+      вб.описание = норм(к.description || '');
+      var imt = к.imt_id || к.imtId;
+      var список = (а.отзывы ? [а.отзывы] : []).concat(imt ? ['https://feedbacks1.wb.ru/feedbacks/v1/' + imt, 'https://feedbacks2.wb.ru/feedbacks/v1/' + imt] : []);
+      (function следующий(i) {
+        if (i >= список.length) return;
+        вбJson(список[i]).then(function (ф) {
+          var все = ф && Array.isArray(ф.feedbacks) ? ф.feedbacks : [];
+          if (!все.length) { следующий(i + 1); return; }
+          вб.рейтинг = число(ф.valuation);
+          вб.отзывов = Number(ф.feedbackCount) || все.length;
+          вб.отзывы = все.map(function (x) {
+            var т = [x.text, x.pros ? 'Достоинства: ' + x.pros : '', x.cons ? 'Недостатки: ' + x.cons : ''].map(норм).filter(Boolean).join(' ');
+            return { звёзды: Number(x.productValuation) || 0, текст: т.slice(0, МАКС_ОТЗЫВ), к: Date.parse(x.createdDate || '') || 0 };
+          }).filter(function (о) { return о.текст.length >= 15; }).sort(function (a, b) { return b.к - a.к; }).slice(0, МАКС_ОТЗЫВОВ);
+        });
+      })(0);
+    });
+  }
+
+  var МАКС_ТЕКСТ = 4000, МАКС_ОТЗЫВОВ = 15, МАКС_ОТЗЫВ = 400;
   function extract() {
-    if (!document.body) return JSON.stringify({ v: 4, адрес: location.href.slice(0, 500), заголовок: document.title || '', проверка: false, текст: '', длина: 0 });
+    if (!document.body) return JSON.stringify({ v: 5, адрес: location.href.slice(0, 500), заголовок: document.title || '', проверка: false, текст: '', длина: 0 });
     var h1 = тихо(главныйH1, null), всё = txt(document.body), t = document.title || '';
     var ld = тихо(лд, null);
     var заголовок = норм(h1 ? txt(h1) || плоско(h1) : '') || ldСтрока(ld && ld.name) || норм(t);
@@ -784,7 +901,9 @@
       ц.цена = оп;
       if (ц.старая && ц.старая <= ц.цена) ц.старая = 0;
     }
+    тихо(вбЗагрузить);
     var пары = сборщикПар();
+    if (вб.хар.length) вб.хар.forEach(function (п) { пары.add(п[0], п[1]); });
     [парыDl, парыТаблиц, парыПодЗаголовком, парыМикро].forEach(function (f) { тихо(function () { f(пары.add, h1); }); });
     тихо(function () { ((ld && ld.additionalProperty) || []).forEach(function (p) { if (p) пары.add(ldСтрока(p.name), значениеJson(p.value)); }); });
     тихо(function () { парыJson(пары.add); });
@@ -796,16 +915,21 @@
     var отзывы = тихо(function () { return отзывыDOM(h1); }, []);
     if (!отзывы.length && ld && ld.review) отзывы = тихо(function () {
       return [].concat(ld.review).map(function (о) {
-        return о && { звёзды: число(о.reviewRating && первый(о.reviewRating).ratingValue), текст: норм(о.reviewBody || о.description || '').slice(0, 300), к: Date.parse(о.datePublished || '') || 0 };
+        return о && { звёзды: число(о.reviewRating && первый(о.reviewRating).ratingValue), текст: норм(о.reviewBody || о.description || '').slice(0, МАКС_ОТЗЫВ), к: Date.parse(о.datePublished || '') || 0 };
       }).filter(function (о) { return о && о.текст; }).sort(function (a, b) { return b.к - a.к; });
     }, []);
-    отзывы = отзывы.slice(0, 10).map(function (о) { return { звёзды: Math.min(5, Math.max(0, о.звёзды || 0)), текст: о.текст }; });
+    if (вб.отзывы.length > отзывы.length) отзывы = вб.отзывы;
+    if (!р.рейтинг && вб.рейтинг) р.рейтинг = вб.рейтинг;
+    if (!р.отзывов && вб.отзывов) р.отзывов = вб.отзывов;
+    отзывы = отзывы.slice(0, МАКС_ОТЗЫВОВ).map(function (о) { return { звёзды: Math.min(5, Math.max(0, о.звёзды || 0)), текст: о.текст }; });
     var пр = тихо(function () { return продавецТовара(строкиТекста, ld); }, { имя: '', рейтинг: 0 });
     var доставка = тихо(function () { return доставкаТовара(строкиТекста); }, '');
     var наличие = тихо(function () { return наличиеТовара(строкиТекста, ld); }, '');
-    var описание = тихо(function () { return описаниеТовара(h1, ld); }, '');
+    var описание = тихо(function () { return описаниеТовара(h1, ld); }, '') || вб.описание;
+    var ссылки = своиСтраницы(h1);
 
-    // Текст для Claude: название, цена, характеристики, описание, отзывы — потом остальное со страницы, без повторов.
+    // Текст для Claude: название, цена, описание — потом остальное со страницы, без повторов. Характеристики и отзывы —
+    // своими полями (v5): в тексте их нет, место — остальному.
     var части = [], было = {};
     function ключ(l) { return l.toLowerCase().replace(/[.…·_:]+/g, ' ').replace(/\s+/g, ' ').trim(); }
     function доб(l) { l = норм(l); var к = ключ(l); if (!к || было[к]) return; было[к] = 1; части.push(l); }
@@ -815,25 +939,27 @@
     if (наличие) доб('Наличие: ' + наличие);
     if (доставка) доб('Доставка: ' + доставка);
     if (пр.имя) доб('Продавец: ' + пр.имя + (пр.рейтинг ? ' (рейтинг ' + String(пр.рейтинг).replace('.', ',') + ')' : ''));
-    if (хар.length) { доб('Характеристики:'); хар.forEach(function (п) { доб(п[0] + ': ' + п[1]); }); }
+    if (хар.length) доб('Характеристики: ' + хар.length + ' — полем «хар»');
     if (описание) { доб('Описание:'); доб(описание.replace(/\n/g, ' ').slice(0, 1500)); }
-    if (отзывы.length) { доб('Отзывы:'); отзывы.forEach(function (о) { доб((о.звёзды ? '★' + о.звёзды + ' ' : '') + о.текст); }); }
-    var уже = части.join('\n').toLowerCase() + '\n' + хар.map(function (п) { return п[0] + ' ' + п[1]; }).join('\n').toLowerCase() + '\n' + описание.toLowerCase();
+    if (отзывы.length) доб('Отзывы: ' + отзывы.length + ' — полем «отзывы»');
+    var уже = части.join('\n').toLowerCase() + '\n' + хар.map(function (п) { return п[0] + ' ' + п[1]; }).join('\n').toLowerCase() + '\n' + описание.toLowerCase()
+      + '\n' + отзывы.map(function (о) { return о.текст; }).join('\n').toLowerCase();
     var остальное = строкиТекста.filter(function (l) { return !(l.length >= 3 && уже.indexOf(l.toLowerCase()) >= 0) && !было[ключ(l)]; });
     if (остальное.length) { доб('Со страницы:'); остальное.forEach(доб); }
     var полный = части.join('\n');
     return JSON.stringify({
-      v: 4, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
+      v: 5, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
       хар: хар, рейтинг: р.рейтинг, отзывов: р.отзывов, отзывы: отзывы, продавец: пр.имя, рейтингПродавца: пр.рейтинг,
       доставка: доставка, наличие: наличие, город: городНа(всё), проверка: этоПроверка(всё, h1, t),
-      текст: полный.slice(0, МАКС_ТЕКСТ), длина: полный.length
+      текст: полный.slice(0, МАКС_ТЕКСТ), длина: полный.length, ссылки: ссылки
     });
   }
 
   window.__podbor = {
-    v: 4,
-    prepare: prepare,
+    v: 5,
+    prepare: function () { тихо(вбЗагрузить); return prepare(); },
     extract: extract,
+    reviews: reviews,
     product: product,
     state: function () {
       var b = body(), list = cards();
