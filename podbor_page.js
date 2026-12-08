@@ -23,7 +23,7 @@
 // у WB характеристики и отзывы — из файлов самой карточки (card.json с её же сервера картинок, отзывы — feedbacks*.wb.ru).
 // Отзывов до 15 по 400 знаков; характеристики и отзывы — своими полями, в «текст» не дублируются (место — остальному).
 (function () {
-  if (window.__podbor && window.__podbor.v === 6) return;
+  if (window.__podbor && window.__podbor.v === 7) return;
   var PRICE = /\d[\d\s  ]*(?:[.,]\d{1,2})?\s*(?:₽|руб\.?|р\.(?![а-яё]))/i;
   var МАКС = 40;
   function txt(el) { return String((el && (el.innerText || el.textContent)) || '').replace(/[\s  ]+/g, ' ').trim(); }
@@ -966,7 +966,7 @@
 
   var МАКС_ТЕКСТ = 4000, МАКС_ОТЗЫВОВ = 15, МАКС_ОТЗЫВ = 400;
   function extract() {
-    if (!document.body) return JSON.stringify({ v: 6, адрес: location.href.slice(0, 500), заголовок: document.title || '', проверка: false, текст: '', длина: 0 });
+    if (!document.body) return JSON.stringify({ v: 7, адрес: location.href.slice(0, 500), заголовок: document.title || '', проверка: false, текст: '', длина: 0 });
     var h1 = тихо(главныйH1, null), всё = txt(document.body), t = document.title || '';
     var ld = тихо(лд, null);
     var заголовок = норм(h1 ? txt(h1) || плоско(h1) : '') || ldСтрока(ld && ld.name) || норм(t);
@@ -1043,15 +1043,64 @@
     if (остальное.length) { доб('Со страницы:'); остальное.forEach(доб); }
     var полный = части.join('\n');
     return JSON.stringify({
-      v: 6, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
+      v: 7, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
       хар: хар, рейтинг: р.рейтинг, отзывов: р.отзывов, отзывы: отзывы, продавец: пр.имя, рейтингПродавца: пр.рейтинг,
       доставка: доставка, наличие: наличие, город: городНа(всё), проверка: этоПроверка(всё, h1, t),
       текст: полный.slice(0, МАКС_ТЕКСТ), длина: полный.length, ссылки: ссылки
     });
   }
 
+  // v7 (08.12, 🔎 «Найти»): страница поисковика или каталога — видимый текст и ссылки на другие страницы с текстом вокруг. Без меню,
+  // шапки и подвала, без рекламы и служебных ссылок поисковика (у Яндекса карточки организаций — оставляем). Сначала ссылки
+  // содержания (длинный текст или текст вокруг), потом прочие — до 40.
+  var ПОИСКОВИК = /(^|\.)(ya|yandex)\.(ru|com|by|kz|com\.tr)$|(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$|(^|\.)duckduckgo\.com$/i;
+  var МУСОР_ССЫЛКИ = /^(войти|вход|регистрация|корзина|меню|ещё|еще|далее|назад|вперёд|вперед|показать ещё|показать еще|все|наверх|закрыть|настройки|помощь|\d{1,3}|[<>«»←→]+)$/i;
+  function ссылкаПоисковика(u) {
+    var h = u.hostname.toLowerCase();
+    if (/(^|\.)google\./.test(h) && u.pathname === '/url') {
+      var q = u.searchParams.get('q') || u.searchParams.get('url');
+      try { return q && /^https?:/.test(q) ? new URL(q) : null; } catch (e) { return null; }
+    }
+    if (!ПОИСКОВИК.test(h)) return u;
+    if (/(^|\.)(ya|yandex)\./.test(h) && /\/(maps\/org|profile)\//.test(u.pathname)) return u;   // карточка организации: адрес, отзывы
+    return null;
+  }
+  function links() {
+    var здесь = location.href.split('#')[0], наПоиске = ПОИСКОВИК.test(location.hostname);
+    var было = {}, содерж = [], прочие = [];
+    [].forEach.call(document.querySelectorAll('a[href]'), function (a) {
+      if (содерж.length >= 60) return;
+      var u;
+      try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
+      if (!/^https?:$/.test(u.protocol)) return;
+      if (наПоиске) { u = ссылкаПоисковика(u); if (!u) return; }
+      var href = u.href.split('#')[0];
+      if (href === здесь || было[href]) return;
+      if (ближ(a, 'nav, header, footer, [role="navigation"], [role="banner"], [role="contentinfo"]', 12)) return;
+      if (разметка() && !visible(a)) return;
+      var т = норм(txt(a) || a.getAttribute('aria-label') || a.getAttribute('title') || '');
+      if (т.length < 3 || т.length > 200 || МУСОР_ССЫЛКИ.test(т)) return;
+      if (/yabs\.|\/\/an\.yandex|doubleclick|googleadservices|adfox|\/aclk\?/i.test(href)) return;   // реклама
+      было[href] = 1;
+      var рядом = '';
+      for (var k = 0, e = a.parentElement; e && k < 6; k++, e = e.parentElement) {
+        var t = txt(e);
+        if (t.length > 400) break;
+        if (t.length > т.length + 15) рядом = t;
+      }
+      var с = { т: т, href: href.slice(0, 600), рядом: рядом.slice(0, 300) };
+      (т.length >= 25 || рядом.length >= 40 ? содерж : прочие).push(с);
+    });
+    var текст = строки(видТекст(document.body)).join('\n');
+    var t = txt(document.body);
+    return JSON.stringify({ v: 7, адрес: location.href.slice(0, 500), заголовок: норм(document.title || txt(document.querySelector('h1'))).slice(0, 200),
+      текст: текст.slice(0, 5000), длина: текст.length, ссылки: содерж.concat(прочие).slice(0, 40),
+      проверка: этоПроверка(t, txt(document.querySelector('h1')), document.title) || /showcaptcha|captcha|challenge/i.test(location.href) });
+  }
+
   window.__podbor = {
-    v: 6,
+    v: 7,
+    links: function () { return тихо(links, JSON.stringify({ v: 7, нет: 0, ссылки: [], текст: '' })); },
     prepare: function () { тихо(вбЗагрузить); тихо(озЗагрузить); return prepare(); },
     extract: extract,
     reviews: reviews,
