@@ -74,6 +74,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .sec{display:flex;align-items:center;gap:8px;margin:18px 22px 8px;font-size:12.5px;font-weight:700;letter-spacing:1px;
   text-transform:uppercase;color:var(--dim)}
 .sec span{background:var(--line);padding:1px 8px;border-radius:999px;letter-spacing:0;color:var(--muted)}
+.sec.pap{width:calc(100% - 44px);min-height:30px}
+.sec.pap .ch{margin-left:auto;font-style:normal;font-size:15px;transition:transform .2s var(--ease)}
+.sec.pap.shut .ch{transform:rotate(-90deg)}
 .list{margin:0 12px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center;gap:13px;width:100%;padding:10px 14px;min-height:76px;position:relative}
 .row:active{background:var(--press)}
@@ -652,6 +655,7 @@ function строкаТемы(t) {
     + (t.новых > 0 ? '<span class="badge">' + (+t.новых) + '</span>' : '') + '</div></div></button>';
 }
 let былСписок = '';
+const ПАПКИ_ОСН = ['🏠 Дом', '💼 Работа', '💬 Общие', '🔎 Поиск'];
 function рисоватьСписок() {
   const o = С.список;
   const темы = (o && o.темы) || [];
@@ -686,7 +690,16 @@ function рисоватьСписок() {
   const сейчас = темы.filter((t) => вес(t) < 9).sort((a, b) => (вес(a) - вес(b)) || ((+(b.последнее || {}).at || 0) - (+(a.последнее || {}).at || 0)));
   const прочие = темы.filter((t) => вес(t) === 9);
   const группа = (имя, л) => (л.length ? '<div class="sec">' + имя + ' <span>' + л.length + '</span></div><div class="list">' + л.map(строкаТемы).join('') + '</div>' : '');
-  const html = группа('Сейчас', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код')) + группа('Чаты', прочие.filter((t) => t.kind !== 'код'))
+  // 📁 Папки чатов (08.12, Ильнур: «чтоб я имел возможность создавать сам папки внутри которых были бы чаты»): чаты — по папкам
+  // (основные, затем свои), папку можно свернуть — запоминается. Чаты без папки (и всё от старого сервера) — «Чаты», как было.
+  const чаты = прочие.filter((t) => t.kind !== 'код');
+  const папки = ПАПКИ_ОСН.slice();
+  чаты.forEach((t) => { if (t.папка && !папки.includes(t.папка)) папки.push(t.папка); });
+  const свёрнуто = хран.взять('мс:папки') || {};
+  const папка = (имя, л) => (!л.length ? '' : '<button class="sec pap' + (свёрнуто[имя] ? ' shut' : '') + '" data-pap="' + esc(имя) + '">' + esc(имя)
+    + ' <span>' + л.length + '</span><i class="ch">▾</i></button>' + (свёрнуто[имя] ? '' : '<div class="list">' + л.map(строкаТемы).join('') + '</div>'));
+  const html = группа('Сейчас', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код'))
+    + папки.map((п) => папка(п, чаты.filter((t) => t.папка === п))).join('') + группа('Чаты', чаты.filter((t) => !t.папка))
     || '<div class="empty">Тем пока нет.</div>';
   if (srv + html !== былСписок) { $('srv').innerHTML = srv; $('list').innerHTML = html; былСписок = srv + html; }
   тик();
@@ -1049,6 +1062,13 @@ document.addEventListener('click', (e) => {
   const за = (с) => (t.closest ? t.closest(с) : null);
   let el;
   if ((el = за('[data-u]'))) { e.preventDefault(); мост('open', el.getAttribute('data-u')); return; }
+  if ((el = за('[data-pap]'))) {             // свернуть / развернуть папку чатов
+    const к = el.getAttribute('data-pap'), св = хран.взять('мс:папки') || {};
+    if (св[к]) delete св[к]; else св[к] = 1;
+    хран.класть('мс:папки', св);
+    рисоватьСписок();
+    return;
+  }
   if ((el = за('.spoiler,.fold'))) { el.classList.toggle('all'); return; }
   if ((el = за('.kbb'))) {
     if (el.disabled || !С.открыта) return;
@@ -1141,9 +1161,14 @@ function демо() {
   let ид = 100;
   const ТЕМЫ = [['pomoshnik', 'Помощник', 'код', 4], ['n8n', 'n8n', 'код', 6], ['stranicy', 'Страницы', 'код', 8], ['obshiy', 'Общий', 'чат', 10],
     ['dengi', 'Деньги', 'чат', 12], ['mashina', 'Машина', 'чат', 14], ['dom', 'Дом', 'чат', 16], ['dokumenty', 'Документы', 'чат', 18],
-    ['uchet', 'Учёт', 'чат', 49], ['biblioteka', 'Библиотека', 'чат', 159]];
+    ['uchet', 'Учёт', 'чат', 49], ['biblioteka', 'Библиотека', 'чат', 159], ['stroyka', 'Стройка', 'чат', 201], ['nalogi', 'Налоги', 'чат', 203],
+    ['t205', 'Кошки', 'чат', 205]];
+  const ПАПКА = { obshiy: '💬 Общие', dengi: '💬 Общие', mashina: '💬 Общие', dokumenty: '💬 Общие', dom: '🏠 Дом', stroyka: '🏠 Дом',
+    uchet: '💼 Работа', nalogi: '💼 Работа', biblioteka: '🔎 Поиск', t205: '🐾 Звери' };
+  const ЗНАЧОК = { stroyka: '🏗', nalogi: '🧾', t205: '🐈', uchet: '📊', biblioteka: '📚' };
   const Д = {};
-  ТЕМЫ.forEach(([key, title, kind, thread]) => { Д[key] = { key, title, kind, thread, icon: kind === 'код' ? '💻' : '💬', строки: [], занята: false, статус: '', ждут: 0, новых: 0, видел: 0 }; });
+  ТЕМЫ.forEach(([key, title, kind, thread]) => { Д[key] = { key, title, kind, thread, icon: ЗНАЧОК[key] || (kind === 'код' ? '💻' : '💬'), папка: ПАПКА[key] || '',
+    строки: [], занята: false, статус: '', ждут: 0, новых: 0, видел: 0 }; });
   const стр = (key, who, kind, text, назад, ещё) => { const x = Object.assign({ id: ++ид, who, kind, text, at: т0 - назад * мин }, ещё || {}); Д[key].строки.push(x); return x; };
   стр('n8n', 'я', 'голос', 'Добавь в сводку почты письма от хостинга — счета и предупреждения', 42);
   стр('n8n', 'бот', 'принял', '⏳ Принял · отвечает Claude-1', 42);
@@ -1182,7 +1207,7 @@ function демо() {
   const список = () => ({ ок: true, сейчас: Date.now(), сервер: { насвязи: true, видели: Date.now() - 4000, версия: '1.13', где: 'сервер' },
     день: { код: 12, чат: 34, пределКод: 50, пределЧат: 150 },
     темы: ТЕМЫ.map(([key]) => { const д = Д[key], п = д.строки.filter((x) => x.who !== 'бот').slice(-1)[0];
-      return { key, icon: д.icon, title: д.title, kind: д.kind, thread: д.thread, ссылка: 'https://t.me/c/0000000000/' + д.thread, занята: д.занята, статус: д.статус,
+      return { key, icon: д.icon, title: д.title, kind: д.kind, папка: д.папка, thread: д.thread, ссылка: 'https://t.me/c/0000000000/' + д.thread, занята: д.занята, статус: д.статус,
         ждут: д.ждут, план: д.строки.some((x) => x.kind === 'план' && x.кнопки && !x.нажато), новых: д.новых, модель: д.kind === 'код' ? 'Opus · очень глубоко' : 'Opus · глубоко',
         ...(д.ход ? { ход: д.ход } : {}),
         кто: 'Claude-1', последнее: п ? { who: п.who, kind: п.kind, text: String(п.text).slice(0, 140), at: п.at } : null }; }) });
