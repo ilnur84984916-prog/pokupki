@@ -23,7 +23,7 @@
 // у WB характеристики и отзывы — из файлов самой карточки (card.json с её же сервера картинок, отзывы — feedbacks*.wb.ru).
 // Отзывов до 15 по 400 знаков; характеристики и отзывы — своими полями, в «текст» не дублируются (место — остальному).
 (function () {
-  if (window.__podbor && window.__podbor.v === 5) return;
+  if (window.__podbor && window.__podbor.v === 6) return;
   var PRICE = /\d[\d\s  ]*(?:[.,]\d{1,2})?\s*(?:₽|руб\.?|р\.(?![а-яё]))/i;
   var МАКС = 40;
   function txt(el) { return String((el && (el.innerText || el.textContent)) || '').replace(/[\s  ]+/g, ' ').trim(); }
@@ -839,7 +839,96 @@
   // ── v5: WB — характеристики и отзывы из файлов карточки. Страница WB дорисовывает их окном и по прокрутке, а карточку
   // (card.json) берёт с того же сервера, что и картинки товара: basket-NN.wbbasket.ru/volV/partP/<номер>/… Отзывы —
   // feedbacks1/2.wb.ru по общему номеру карточки (imt_id). Запросы — в фоне, extract() берёт, что успело прийти.
-  var вб = { номер: '', хар: [], описание: '', отзывы: [], рейтинг: 0, отзывов: 0 };
+  var вб = { номер: '', хар: [], описание: '', отзывы: [], рейтинг: 0, отзывов: 0, api: null, апиНомер: '', imt: 0 };
+  // v6 (08.12, живой поиск монитора: у всех WB — заголовок из окна, 0 характеристик, «отзывы» — соседние товары, продавец «11 декабря»,
+  // «нет в наличии»): страница товара не дорисовалась. Данные карточки WB отдаёт сам (card.wb.ru/cards/v…/detail) — тем, что
+  // запросила страница (там её регион), иначе — сами. Оттуда: название, цена, оценка и отзывы ЭТОГО варианта, продавец и его
+  // рейтинг, остаток; imt — для отзывов, если card.json не пришёл.
+  function вбДеталь(nm) {
+    if (вб.апиНомер === nm) return;
+    // другой товар в том же окне — прежние данные не его
+    if (вб.апиНомер) { вб.api = null; вб.imt = 0; вб.отзывы = []; вб.рейтинг = 0; вб.отзывов = 0; вб.хар = []; вб.описание = ''; }
+    вб.апиНомер = nm;
+    var все = тихо(function () { return performance.getEntriesByType('resource').map(function (e) { return e.name; }); }, []) || [];
+    var своя = все.filter(function (u) { return /card\.wb\.ru\/cards\/v\d+\/detail/.test(u) && u.indexOf(nm) >= 0; })[0];
+    var адреса = (своя ? [своя] : []).concat(['https://card.wb.ru/cards/v4/detail?appType=1&curr=rub&dest=-1257786&spp=30&hide_dtype=13&lang=ru&nm=' + nm,
+      'https://card.wb.ru/cards/v2/detail?appType=1&curr=rub&dest=-1257786&spp=30&nm=' + nm]);
+    (function следующий(i) {
+      if (i >= адреса.length) return;
+      вбJson(адреса[i]).then(function (д) {
+        var список = д && ((д.data && д.data.products) || д.products) || [];
+        var п = список.filter(function (x) { return x && String(x.id) === nm; })[0] || список[0];
+        if (!п) { следующий(i + 1); return; }
+        var цены = (п.sizes || []).map(function (с) { return с && с.price ? [Number(с.price.product || с.price.total) || 0, Number(с.price.basic) || 0] : null; })
+          .filter(function (x) { return x && x[0] > 0; });
+        var остаток = Number(п.totalQuantity);
+        if (!(остаток >= 0)) остаток = (п.sizes || []).reduce(function (s, с) { return s + ((с && с.stocks) || []).reduce(function (a, x) { return a + (Number(x && x.qty) || 0); }, 0); }, 0);
+        вб.api = { название: норм([п.brand, п.name].filter(Boolean).join(' ')),
+          цена: цены.length ? Math.round(Math.min.apply(null, цены.map(function (x) { return x[0]; })) / 100) : Math.round((Number(п.salePriceU) || 0) / 100),
+          старая: цены.length ? Math.round(Math.max.apply(null, цены.map(function (x) { return x[1]; })) / 100) : Math.round((Number(п.priceU) || 0) / 100),
+          рейтинг: число(п.nmReviewRating || п.reviewRating || п.rating), отзывов: Number(п.nmFeedbacks || п.feedbacks) || 0,
+          продавец: норм(п.supplier || ''), рейтингПродавца: число(п.supplierRating), остаток: остаток, свой: i === 0 && !!своя };
+        if (п.root && !вб.imt) { вб.imt = Number(п.root) || 0; вбОтзывы([]); }
+      });
+    })(0);
+  }
+  // отзывы по общему номеру карточки (imt); сначала — про этот вариант (nmId), потом свежие
+  function вбОтзывы(свои) {
+    var nm = вбНомер(), imt = вб.imt;
+    var список = свои.concat(imt ? ['https://feedbacks1.wb.ru/feedbacks/v1/' + imt, 'https://feedbacks2.wb.ru/feedbacks/v1/' + imt] : []);
+    (function следующий(i) {
+      if (i >= список.length || вб.отзывы.length) return;
+      вбJson(список[i]).then(function (ф) {
+        var все = ф && Array.isArray(ф.feedbacks) ? ф.feedbacks : [];
+        if (!все.length) { следующий(i + 1); return; }
+        вб.рейтинг = число(ф.valuation);
+        вб.отзывов = Number(ф.feedbackCount) || все.length;
+        вб.отзывы = все.map(function (x) {
+          var т = [x.text, x.pros ? 'Достоинства: ' + x.pros : '', x.cons ? 'Недостатки: ' + x.cons : ''].map(норм).filter(Boolean).join(' ');
+          return { звёзды: Number(x.productValuation) || 0, текст: т.slice(0, МАКС_ОТЗЫВ), к: Date.parse(x.createdDate || '') || 0, свой: String(x.nmId || '') === nm ? 1 : 0 };
+        }).filter(function (о) { return о.текст.length >= 15; }).sort(function (a, b) { return (b.свой - a.свой) || (b.к - a.к); }).slice(0, МАКС_ОТЗЫВОВ);
+      });
+    })(0);
+  }
+
+  // v6: Озон — отзывы из данных страницы (тот же запрос, каким Озон дорисовывает блок отзывов): /api/entrypoint-api.bx/page/json/v2
+  // ?url=/product/…/reviews/ → widgetStates; в них ищем отзывы по виду (текст, достоинства, недостатки, оценка), а не по названиям полей.
+  var оз = { путь: '', отзывы: [], рейтинг: 0, отзывов: 0 };
+  function озОтзывыИз(о, out, глубина) {
+    if (!о || typeof о !== 'object' || глубина > 12 || out.length >= 60) return;
+    if (Array.isArray(о)) { о.forEach(function (x) { озОтзывыИз(x, out, глубина + 1); }); return; }
+    var к = о.content && typeof о.content === 'object' ? о.content : о;
+    var т = [к.comment || к.text || к.reviewText || '', к.positive ? 'Достоинства: ' + к.positive : '', к.negative ? 'Недостатки: ' + к.negative : '']
+      .map(function (x) { return typeof x === 'string' ? норм(x) : ''; }).filter(Boolean).join(' ');
+    var звёзды = Number(к.score || к.rating || о.score || о.rating) || 0;
+    if (т.length >= 15 && звёзды >= 1 && звёзды <= 5) {
+      var когда = Number(о.publishedAt || о.createdAt) || Date.parse(о.publishedAt || о.createdAt || о.date || '') || 0;
+      out.push({ звёзды: звёзды, текст: т.slice(0, МАКС_ОТЗЫВ), к: когда < 1e11 ? когда * 1000 : когда });
+      return;
+    }
+    Object.keys(о).forEach(function (x) { озОтзывыИз(о[x], out, глубина + 1); });
+  }
+  function озЗагрузить() {
+    var m = /(?:^|\.)ozon\.ru$/.test(location.hostname) && /^\/product\/[^\/]+/.exec(location.pathname);
+    if (!m || оз.путь === m[0]) return;
+    оз.путь = m[0];
+    var u = '/api/entrypoint-api.bx/page/json/v2?url=' + encodeURIComponent(m[0] + '/reviews/');
+    try {
+      fetch(u, { credentials: 'include' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (д) {
+        var ст = (д && д.widgetStates) || {}, out = [];
+        Object.keys(ст).filter(function (к) { return /review/i.test(к); }).forEach(function (к) {
+          var о = ст[к];
+          if (typeof о === 'string') о = тихо(function () { return JSON.parse(о); }, null);
+          озОтзывыИз(о, out, 0);
+          var сч = о && (о.totalItems || (о.paging && о.paging.total) || о.reviewsCount);
+          if (Number(сч) > оз.отзывов) оз.отзывов = Number(сч);
+        });
+        var было = {};
+        оз.отзывы = out.filter(function (о) { var к = о.текст.slice(0, 80).toLowerCase(); if (было[к]) return false; было[к] = 1; return true; })
+          .sort(function (a, b) { return b.к - a.к; }).slice(0, МАКС_ОТЗЫВОВ);
+      }).catch(function () { /* нет — останется DOM и страница отзывов */ });
+    } catch (e) { /* fetch нет */ }
+  }
   function вбНомер() { var m = /(?:^|\.)wildberries\.ru$/.test(location.hostname) && /\/catalog\/(\d+)/.exec(location.pathname); return m ? m[1] : ''; }
   function вбJson(u) {
     try { return fetch(u, { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
@@ -858,6 +947,7 @@
   function вбЗагрузить() {
     var nm = вбНомер();
     if (!nm || вб.номер === nm) return;
+    вбДеталь(nm);
     var а = вбАдреса(nm);
     if (!а.карта) return;          // картинки ещё не пришли — попробуем при следующем extract()
     вб.номер = nm;
@@ -868,27 +958,15 @@
       if (!хар.length) (к.options || []).forEach(function (о) { if (о) хар.push([норм(о.name), норм(о.value)]); });
       вб.хар = хар.filter(function (п) { return п[0] && п[1]; });
       вб.описание = норм(к.description || '');
-      var imt = к.imt_id || к.imtId;
-      var список = (а.отзывы ? [а.отзывы] : []).concat(imt ? ['https://feedbacks1.wb.ru/feedbacks/v1/' + imt, 'https://feedbacks2.wb.ru/feedbacks/v1/' + imt] : []);
-      (function следующий(i) {
-        if (i >= список.length) return;
-        вбJson(список[i]).then(function (ф) {
-          var все = ф && Array.isArray(ф.feedbacks) ? ф.feedbacks : [];
-          if (!все.length) { следующий(i + 1); return; }
-          вб.рейтинг = число(ф.valuation);
-          вб.отзывов = Number(ф.feedbackCount) || все.length;
-          вб.отзывы = все.map(function (x) {
-            var т = [x.text, x.pros ? 'Достоинства: ' + x.pros : '', x.cons ? 'Недостатки: ' + x.cons : ''].map(норм).filter(Boolean).join(' ');
-            return { звёзды: Number(x.productValuation) || 0, текст: т.slice(0, МАКС_ОТЗЫВ), к: Date.parse(x.createdDate || '') || 0 };
-          }).filter(function (о) { return о.текст.length >= 15; }).sort(function (a, b) { return b.к - a.к; }).slice(0, МАКС_ОТЗЫВОВ);
-        });
-      })(0);
+      var imt = Number(к.imt_id || к.imtId) || 0;
+      if (imt && !вб.imt) вб.imt = imt;
+      вбОтзывы(а.отзывы ? [а.отзывы] : []);
     });
   }
 
   var МАКС_ТЕКСТ = 4000, МАКС_ОТЗЫВОВ = 15, МАКС_ОТЗЫВ = 400;
   function extract() {
-    if (!document.body) return JSON.stringify({ v: 5, адрес: location.href.slice(0, 500), заголовок: document.title || '', проверка: false, текст: '', длина: 0 });
+    if (!document.body) return JSON.stringify({ v: 6, адрес: location.href.slice(0, 500), заголовок: document.title || '', проверка: false, текст: '', длина: 0 });
     var h1 = тихо(главныйH1, null), всё = txt(document.body), t = document.title || '';
     var ld = тихо(лд, null);
     var заголовок = норм(h1 ? txt(h1) || плоско(h1) : '') || ldСтрока(ld && ld.name) || норм(t);
@@ -902,6 +980,10 @@
       if (ц.старая && ц.старая <= ц.цена) ц.старая = 0;
     }
     тихо(вбЗагрузить);
+    тихо(озЗагрузить);
+    var апи = вб.api && вбНомер() ? вб.api : null;
+    if (апи && апи.название && !h1) заголовок = апи.название;
+    if (апи && апи.цена > 0) { ц.цена = апи.цена; ц.старая = апи.старая > апи.цена ? апи.старая : 0; }
     var пары = сборщикПар();
     if (вб.хар.length) вб.хар.forEach(function (п) { пары.add(п[0], п[1]); });
     [парыDl, парыТаблиц, парыПодЗаголовком, парыМикро].forEach(function (f) { тихо(function () { f(пары.add, h1); }); });
@@ -918,13 +1000,26 @@
         return о && { звёзды: число(о.reviewRating && первый(о.reviewRating).ratingValue), текст: норм(о.reviewBody || о.description || '').slice(0, МАКС_ОТЗЫВ), к: Date.parse(о.datePublished || '') || 0 };
       }).filter(function (о) { return о && о.текст; }).sort(function (a, b) { return b.к - a.к; });
     }, []);
+    // v6: «отзывы», где у большинства цена в ₽ и «оценки», — это лента похожих товаров (WB 08.12), не отзывы
+    if (отзывы.length >= 2 && отзывы.filter(function (о) { return /\d\s?₽/.test(о.текст) && /оцен|отзыв|₽\s*\d/i.test(о.текст); }).length * 2 > отзывы.length) отзывы = [];
     if (вб.отзывы.length > отзывы.length) отзывы = вб.отзывы;
+    if (оз.отзывы.length > отзывы.length) отзывы = оз.отзывы;
     if (!р.рейтинг && вб.рейтинг) р.рейтинг = вб.рейтинг;
     if (!р.отзывов && вб.отзывов) р.отзывов = вб.отзывов;
+    if (!р.отзывов && оз.отзывов) р.отзывов = оз.отзывов;
+    if (апи && апи.рейтинг) р.рейтинг = апи.рейтинг;
+    if (апи && апи.отзывов) р.отзывов = апи.отзывов;
     отзывы = отзывы.slice(0, МАКС_ОТЗЫВОВ).map(function (о) { return { звёзды: Math.min(5, Math.max(0, о.звёзды || 0)), текст: о.текст }; });
     var пр = тихо(function () { return продавецТовара(строкиТекста, ld); }, { имя: '', рейтинг: 0 });
+    // v6: «продавец» — дата доставки или «1 M подписчиков» (WB, Озон 08.12) — не продавец
+    if (/^(\d{1,2}\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)|завтра|послезавтра|сегодня)|подписчик/i.test(пр.имя || '')) пр = { имя: '', рейтинг: 0 };
+    if (апи && апи.продавец) пр = { имя: апи.продавец, рейтинг: апи.рейтингПродавца || 0 };
     var доставка = тихо(function () { return доставкаТовара(строкиТекста); }, '');
     var наличие = тихо(function () { return наличиеТовара(строкиТекста, ld); }, '');
+    // остаток из данных WB: есть — в наличии; ноль — «нет», только если регион страницы (её собственный запрос), а не наш запасной
+    if (апи && апи.остаток > 0) наличие = 'в наличии';
+    else if (апи && апи.свой && апи.остаток === 0) наличие = 'нет в наличии';
+    else if (апи && /нет в наличии/i.test(наличие)) наличие = '';
     var описание = тихо(function () { return описаниеТовара(h1, ld); }, '') || вб.описание;
     var ссылки = своиСтраницы(h1);
 
@@ -948,7 +1043,7 @@
     if (остальное.length) { доб('Со страницы:'); остальное.forEach(доб); }
     var полный = части.join('\n');
     return JSON.stringify({
-      v: 5, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
+      v: 6, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
       хар: хар, рейтинг: р.рейтинг, отзывов: р.отзывов, отзывы: отзывы, продавец: пр.имя, рейтингПродавца: пр.рейтинг,
       доставка: доставка, наличие: наличие, город: городНа(всё), проверка: этоПроверка(всё, h1, t),
       текст: полный.slice(0, МАКС_ТЕКСТ), длина: полный.length, ссылки: ссылки
@@ -956,8 +1051,8 @@
   }
 
   window.__podbor = {
-    v: 5,
-    prepare: function () { тихо(вбЗагрузить); return prepare(); },
+    v: 6,
+    prepare: function () { тихо(вбЗагрузить); тихо(озЗагрузить); return prepare(); },
     extract: extract,
     reviews: reviews,
     product: product,
