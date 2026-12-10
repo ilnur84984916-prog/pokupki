@@ -147,7 +147,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .msg{max-width:88%;padding:9px 13px 7px;border-radius:20px;font-size:16px;line-height:1.42;overflow-wrap:anywhere;position:relative}
 .msg.me{align-self:flex-end;background:var(--me);color:var(--metext);border-bottom-right-radius:6px}
 .msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:var(--shadow)}
-.msg.plan{border-color:#f59e0b;max-width:94%}
+.msg.plan{border-color:#f59e0b}
+/* 10.12, Ильнур: «текст от тебя идёт не во весь размер экрана» — ответ ИИ во всю ширину, свои — справа, как были */
+.msg.ai{align-self:stretch;max-width:none}
 .msg.pend{opacity:.7}
 .msg.fail{background:var(--redbg);color:var(--red)}
 .lbl{font-size:12.5px;font-weight:700;color:var(--warn);margin-bottom:4px}
