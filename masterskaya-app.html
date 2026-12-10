@@ -235,6 +235,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .chip:active{background:var(--press)}
 .composer{padding:8px 0 calc(8px + var(--sb));background:var(--top);border-top:1px solid var(--line)}
 .cbar{display:flex;align-items:flex-end;gap:6px;padding:0 8px}
+/* 🎤 3.04: запись идёт в панели приложения под страницей — строку ввода прячем, тема видна целиком */
+.app.rec .chips,.app.rec .cbar{display:none}
+.app.rec .composer{padding:6px 0 0}
 .field{flex:1;min-height:50px;display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:25px;padding:0 16px}
 .field:focus-within{border-color:var(--accent)}
 textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16.5px;resize:none;max-height:130px;line-height:1.35;
@@ -504,9 +507,10 @@ function слить(т, o, до) {
     т.загружена = true;
   }
   т.строки.sort((a, b) => (+a.at - +b.at) || (+a.id - +b.id));
-  const ушло = (x) => String(x.text || '').replace(/^📱\s*/, '').replace(/\s+/g, ' ').trim();
+  const ровно = (t) => String(t || '').replace(/^📱\s*/, '').replace(/^🎤\s*/, '').replace(/\s+/g, ' ').trim();
   т.шлём = т.шлём.filter((ш) => !(ш.сост === 'ушло' && (Date.now() - ш.at > 90000
-    || т.строки.some((x) => x.who === 'я' && +x.at >= ш.at - 15000 && ушло(x) === ш.текст.replace(/\s+/g, ' ').trim()))));
+    || т.строки.some((x) => x.who === 'я' && +x.at >= ш.at - 15000 && ровно(x.text) === ровно(ш.текст))))
+    && !(ш.сост === 'очередь' && (Date.now() - ш.at > 6 * 3600000 || т.строки.some((x) => x.who === 'я' && x.kind === 'голос' && +x.at >= ш.at - 15000))));
   запомнитьТему(т);
   if (!до) вСписок(т);
 }
@@ -884,10 +888,11 @@ function пузырь(x, т) {
   return b;
 }
 function своё(ш) {
-  const b = эл('div', 'msg me' + (ш.сост === 'идёт' ? ' pend' : ш.сост === 'сбой' ? ' fail' : ''));
+  const b = эл('div', 'msg me' + (ш.сост === 'идёт' || ш.сост === 'очередь' ? ' pend' : ш.сост === 'сбой' ? ' fail' : ''));
   b.appendChild(эл('div', 'txt', ш.текст));
-  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'сбой' ? (ш.файл ? 'не отправлено — нажмите, чтобы выбрать снова'
-    : 'не отправлено — нажмите, чтобы повторить') : чм(ш.at) + ' ✓'));
+  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'очередь' ? '⏳ нет связи — уйдёт сама' : ш.сост === 'сбой'
+    ? (ш.файл ? 'не отправлено — нажмите, чтобы выбрать снова' : ш.голос ? (ш.ошибка || 'не расслышал') + ' — нажмите, чтобы сказать снова'
+      : 'не отправлено — нажмите, чтобы повторить') : чм(ш.at) + ' ✓'));
   if (ш.сост === 'сбой') b.setAttribute('data-again', ш.n);
   return b;
 }
@@ -1009,10 +1014,64 @@ function кудаСказать() {
     return '<button class="tile" data-say="' + esc(t.key) + '"><div class="ava sm" style="--g1:' + g1 + ';--g2:' + g2 + '">' + esc(знак) + '</div>' + esc(t.title || t.key) + '</button>';
   }).join('') + '</div>');
 }
+// 🎤 3.04 (10.12, Ильнур: «Мне неудобно, что при нажатии на микрофон в приложении он переключает на помощника и я не вижу, что
+// написано на экране. Сделай, чтоб не выкидывало»): приложение с P.rec пишет голос прямо здесь — панелью под страницей, тема
+// остаётся на экране (из листка «В какую тему сказать?» — сначала открываем тему). Итог — window.onPomoRec. Приложение старее
+// 3.04 — как раньше, окно записи (P.say).
 function голосом(key) {
-  const л = изСписка(key), т = тема(key);
-  мост('say', key, т.title || л.title || key);
+  const л = изСписка(key), т = тема(key), имя = т.title || л.title || key;
+  if (P && typeof P.rec === 'function') {
+    if (С.открыта !== key) { if (С.открыта) закрытьТему(); открытьТему(key); }
+    try { $('inp').blur(); P.rec(key, имя); return; } catch (e) { /* ниже — окно записи */ }
+  }
+  мост('say', key, имя);
 }
+const голоса = {};       // id записи → её пузырь внизу темы
+function безЗаписи() { $('app').classList.remove('rec'); }
+function вНизТемы() {
+  const к = () => { const b = $('msgs'); b.scrollTop = b.scrollHeight; $('down').hidden = true; };
+  к(); setTimeout(к, 120); setTimeout(к, 400);        // страница сжимается под панель не сразу
+}
+window.onPomoRec = function (e) {
+  if (typeof e === 'string') { try { e = JSON.parse(e); } catch (x) { return false; } }
+  if (!e || !e.key || !/^[a-z0-9_]{2,20}$/.test(String(e.key))) return false;
+  const т = тема(e.key);
+  if (e.state === 'rec') {                              // запись идёт: строку ввода прячем, тема — до последнего сообщения
+    $('app').classList.add('rec');
+    if (С.открыта === e.key) вНизТемы();
+    return true;
+  }
+  if (e.state === 'off') { безЗаписи(); return true; }  // отменили, не записалось, микрофон не дался
+  if (e.state === 'send') {
+    безЗаписи();
+    const ш = { n: ++счёт, текст: '🎤 …', at: Date.now(), сост: 'идёт', голос: true };
+    голоса[e.id] = ш; т.шлём.push(ш); т.вниз = true;
+    if (С.открыта === e.key) { рисоватьТему(); вНизТемы(); }
+    return true;
+  }
+  if (e.state !== 'done') return false;
+  безЗаписи();
+  let ш = голоса[e.id];
+  delete голоса[e.id];
+  if (!ш) { ш = { n: ++счёт, текст: '🎤 …', at: Date.now(), сост: 'идёт', голос: true }; т.шлём.push(ш); }
+  const слова = String(e.text || '').trim();
+  if (e.ok) {
+    ш.текст = '🎤 ' + (слова || 'голосовое'); ш.сост = 'ушло'; ш.at = Date.now();
+    безБеды('дело'); С.менялось = true; т.вниз = true;
+    свежо(e.key);
+  } else if (e.queued) {
+    ш.сост = 'очередь'; ш.at = Date.now();
+    тост('Нет связи — запись сохранена, отправлю сама');
+  } else if (слова) {                                   // расслышано, но в тему не легло — повтор уйдёт текстом
+    ш.текст = слова; ш.голос = false; ш.сост = 'сбой';
+    беда('Не отправилось: ' + (e.error || 'сервер не ответил'), () => сказать(e.key, слова, ш), 'дело');
+  } else {
+    ш.сост = 'сбой'; ш.ошибка = String(e.error || 'не расслышал').replace(/ — скажите ещё раз$/, '');
+    беда('🎤 ' + (e.error || 'Не расслышал — скажите ещё раз'), () => { т.шлём = т.шлём.filter((x) => x !== ш); голосом(e.key); }, 'дело');
+  }
+  if (С.открыта === e.key) рисоватьТему();
+  return true;
+};
 
 // ——— опрос ———
 function обновить() {
@@ -1046,7 +1105,7 @@ function такт() {
   const сейчас = Date.now();
   if (С.открыта) {
     const т = тема(С.открыта);
-    const шаг = (т.занята || т.ждут > 0 || т.шлём.some((ш) => ш.сост !== 'сбой') || Object.keys(т.жмём).length) ? ШАГ_РАБОТЫ : ШАГ_ТЕМЫ;
+    const шаг = (т.занята || т.ждут > 0 || т.шлём.some((ш) => ш.сост !== 'сбой' && ш.сост !== 'очередь') || Object.keys(т.жмём).length) ? ШАГ_РАБОТЫ : ШАГ_ТЕМЫ;
     if (сейчас - т.спрошено >= шаг) грузитьТему(С.открыта);
   } else if (сейчас - С.спрошено >= ШАГ_СПИСКА) грузитьСписок();
 }
@@ -1103,6 +1162,7 @@ document.addEventListener('click', (e) => {
   if ((el = за('[data-again]'))) {
     const т = тема(С.открыта), ш = т.шлём.find((x) => String(x.n) === el.getAttribute('data-again'));
     if (ш && ш.файл) { т.шлём = т.шлём.filter((x) => x !== ш); рисоватьТему(); приложить(С.открыта); }
+    else if (ш && ш.голос) { т.шлём = т.шлём.filter((x) => x !== ш); безБеды('дело'); рисоватьТему(); голосом(С.открыта); }
     else if (ш) сказать(С.открыта, ш.текст, ш);
     return;
   }
