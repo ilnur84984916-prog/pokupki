@@ -26,10 +26,10 @@
   --warnbg:#FFF4E5; --warn:#9A4A00; --ok:#137333; --okbg:#E8F6EC; --red:#C62828; --redbg:#FDECEC;
   --me:#F1F2F6; --metext:#14151A; --mebd:transparent; --aib:transparent; --aibd:transparent; --aif:var(--page);
   --plbg:#F7F6FF; --plbd:#C7C3FF; --pllbl:var(--accent); --b2bg:#fff;
-  --top:rgba(255,255,255,.94); --navbg:var(--top); --nbon:transparent; --shadow:none; --codebg:rgba(20,21,26,.06); --press:rgba(0,0,0,.05);
+  --top:rgba(255,255,255,.94); --navbg:var(--top); --nbon:var(--tonal); --shadow:none; --codebg:rgba(20,21,26,.06); --press:rgba(0,0,0,.05);
   --chipbg:var(--card2); --chipbd:transparent; --fieldbg:var(--card2); --fieldbd:transparent;
   --rbbg:var(--accbtn); --rbsh:0 8px 18px -6px rgba(79,70,229,.6); --fabbg:var(--accbtn); --fabsh:0 10px 24px -6px rgba(79,70,229,.55);
-  --logo:linear-gradient(135deg,#7C74FF,#4F46E5); --stopbg:var(--redbg); --stopfg:var(--red); --stopbd:transparent;
+  --logo:linear-gradient(135deg,#7C74FF,#4F46E5);
 }
 [data-theme=A]{
   --font:Inter,system-ui,Roboto,sans-serif; --rad:20px;
@@ -38,7 +38,7 @@
   --warn:#A14B05; --red:#C81E1E; --me:#2563EB; --metext:#fff; --plbg:#fff; --plbd:#E6E8EC; --b2bg:#EEF1F5;
   --top:rgba(244,245,247,.92); --navbg:#fff; --shadow:0 1px 2px rgba(16,24,40,.04); --codebg:rgba(17,19,24,.06);
   --chipbg:#fff; --fieldbg:#fff; --fieldbd:#E6E8EC; --rbsh:none; --fabsh:0 10px 24px -8px rgba(37,99,235,.55);
-  --logo:linear-gradient(135deg,#5B8CFF,#2563EB); --stopbg:#fff;
+  --logo:linear-gradient(135deg,#5B8CFF,#2563EB);
 }
 [data-theme=B]{
   color-scheme:dark; --font:Manrope,system-ui,Roboto,sans-serif; --rad:24px;
@@ -47,12 +47,12 @@
   --accent:#B3A9FF; --accbtn:#6D5CF0; --tonal:rgba(139,124,255,.18); --line:rgba(255,255,255,.09); --cardbd:rgba(255,255,255,.08);
   --warnbg:#3A2A17; --warn:#FFB86B; --ok:#5EE6A0; --okbg:#123326; --red:#FF9A9A; --redbg:#3A1B26;
   --me:#1C1F3D; --metext:#EEF0FF; --mebd:rgba(255,255,255,.1); --plbg:#15182F; --plbd:rgba(139,124,255,.3); --b2bg:rgba(255,255,255,.08);
-  --top:rgba(13,14,30,.78); --navbg:rgba(21,24,47,.9); --nbon:rgba(139,124,255,.2); --shadow:0 8px 24px rgba(0,0,0,.3);
+  --top:rgba(13,14,30,.78); --navbg:rgba(21,24,47,.9); --nbon:rgba(139,124,255,.24); --shadow:0 8px 24px rgba(0,0,0,.3);
   --codebg:rgba(255,255,255,.09); --press:rgba(255,255,255,.07); --chipbg:rgba(255,255,255,.06); --chipbd:rgba(255,255,255,.1);
   --fieldbg:#15182F; --fieldbd:rgba(255,255,255,.1);
   --rbbg:radial-gradient(circle at 36% 30%,#E4DEFF,#8B7CFF 45%,#4B3FD1); --rbsh:0 0 18px rgba(139,124,255,.6);
   --fabbg:linear-gradient(135deg,#6D5CF0,#4B3FD1); --fabsh:0 0 26px rgba(109,92,240,.55);
-  --logo:radial-gradient(circle at 36% 30%,#E4DEFF 0%,#8B7CFF 38%,#4B3FD1 80%); --stopbg:rgba(255,255,255,.06); --stopbd:rgba(255,255,255,.1);
+  --logo:radial-gradient(circle at 36% 30%,#E4DEFF 0%,#8B7CFF 38%,#4B3FD1 80%);
 }
 [data-theme=C]{
   --font:Onest,system-ui,Roboto,sans-serif; --rad:24px; --aipad:12px 15px 8px;
@@ -72,7 +72,7 @@
   --top:rgba(246,241,232,.94); --navbg:#F6F1E8; --codebg:rgba(42,38,34,.07); --press:rgba(42,38,34,.06);
   --chipbg:transparent; --chipbd:#D9CDBB; --fieldbg:transparent; --fieldbd:#D9CDBB;
   --rbbg:#2A2622; --rbsh:none; --fabbg:#2A2622; --fabsh:0 10px 22px -8px rgba(42,38,34,.5);
-  --logo:linear-gradient(135deg,#C7603F,#9B3A22); --stopbg:transparent; --stopbd:#D9CDBB;
+  --logo:linear-gradient(135deg,#C7603F,#9B3A22);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--page);color:var(--text);overscroll-behavior:none;
@@ -83,7 +83,23 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+/* ——— знак «Рассвет» (3.09, шаг 1; Ильнур, 11.12: «когда в работе — чтоб это как-то крутилось или что-то делалось»): пять лучей
+   загораются по очереди, внизу галка; «Готово» — горят все и одна вспышка. Движутся только opacity и transform. Фаза — по общим
+   часам: скрипт ставит --mk0 = −performance.now() перерисованному блоку, и перерисовка не дёргает лучи. Характер — у тем ниже ——— */
+:root{--mkT:1.6s;--mkS:.18s;--mkE:ease-in-out;--mkF:.7s;--mkFE:ease-out;--dpT:1.2s;--dpE:linear;--ckT:.25s}
+.zi{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mk{display:block;overflow:visible}
+.mk .r{fill:currentColor;opacity:.24;transform-box:fill-box;transform-origin:50% 100%}
+.mk .r:nth-child(2){--i:1}.mk .r:nth-child(3){--i:2}.mk .r:nth-child(4){--i:3}.mk .r:nth-child(5){--i:4}
+.mk .ck{fill:currentColor}
+.mk.run .r{animation:mkRay var(--mkT) var(--mkE) infinite;animation-delay:calc(var(--mk0,0ms) + var(--i,0) * var(--mkS))}
+.mk.done .r{opacity:1}
+.mk.idle .r{opacity:.42}
+.mk.flash{animation:mkFlash var(--mkF) var(--mkFE) 1}
+@keyframes mkRay{0%,100%{opacity:.24}35%{opacity:1}}
+@keyframes mkFlash{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes mkCover{to{transform:scaleX(0)}}
+@keyframes mkGlow{0%,100%{opacity:.35}50%{opacity:.9}}
 
 /* ——— список тем ——— */
 .page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(150px + var(--sb));scrollbar-width:none;
@@ -107,7 +123,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .srv .r1 small{font-weight:400;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srv .chev{margin-left:auto;color:var(--dim);transition:transform .2s}
 .srv.more .chev{transform:rotate(90deg)}
-.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;flex:0 0 10px;animation:pulse 2s infinite}
+.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;flex:0 0 10px}
 .srv.off{border-color:var(--red);background:var(--redbg)}
 .srv.off .dot{background:var(--red);animation:none}
 .det{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.4}
@@ -117,6 +133,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .bar{height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:3px;background:var(--accbtn);transition:width .4s var(--ease)}
 .bar.g i{background:linear-gradient(90deg,#4ade80,#16a34a)}
+.bar.hi i{background:var(--warn)}
+/* сервер и лимиты (3.09, шаг 2): наверху — только при беде или лимите от 80 %; иначе — по нажатию на подзаголовок */
+.top .ttl{cursor:pointer}
+.sub .sdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.sub .sdot.off{background:var(--red)}
 
 .sec{display:flex;align-items:center;gap:8px;margin:18px 22px 8px;font-size:12.5px;font-weight:700;letter-spacing:1px;
   text-transform:uppercase;color:var(--dim)}
@@ -131,10 +152,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .ava{width:54px;height:54px;border-radius:50%;flex:0 0 54px;display:grid;place-items:center;font-size:26px;position:relative;
   background:linear-gradient(135deg,var(--g1,#64748b),var(--g2,#475569));box-shadow:inset 0 -4px 10px rgba(0,0,0,.16),0 3px 10px rgba(0,0,0,.16)}
 .ava.sm{width:40px;height:40px;flex-basis:40px;font-size:20px}
-.ava.work::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid var(--accent);
-  border-right-color:transparent;border-bottom-color:transparent;animation:spin 1.1s linear infinite}
-.ava .pin{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;border:3px solid var(--card)}
-.pin.wait{background:#f59e0b}.pin.queue{background:#64748b}
+.ava .mk{width:34px;height:34px;color:#fff}
 .mid{flex:1;min-width:0}
 .l1{display:flex;align-items:baseline;gap:8px}
 .name{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -142,13 +160,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .time.hot{color:var(--accent);font-weight:600}
 .l2{display:flex;align-items:center;gap:8px;margin-top:4px}
 .prev{flex:1;min-width:0;font-size:14.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prev.c-work{color:var(--accent)}.prev.c-wait{color:var(--warn);font-weight:600}
+.prev.c-wait{color:var(--accent);font-weight:700}.prev.c-work{color:var(--text);font-weight:500}.prev.c-warn{color:var(--warn);font-weight:600}
 .prev .you{color:var(--text);opacity:.8}
 .badge{min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--accbtn);color:var(--onacc);font-size:13px;font-weight:700;
   display:grid;place-items:center;flex:none}
-.tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;flex:none;background:var(--line);color:var(--muted)}
-.typing i{display:inline-block;width:4px;height:4px;margin-left:2px;border-radius:50%;background:currentColor;vertical-align:middle;animation:blink 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 .hint{text-align:center;font-size:13px;color:var(--dim);margin:18px 16px 0}
 .empty{margin:40px 24px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
 
@@ -161,11 +176,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .nav{position:absolute;left:0;right:0;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
   padding:6px 6px calc(6px + var(--sb));background:var(--navbg);border-top:1px solid var(--line);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:opacity .2s}
-.nb{min-height:56px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+.nb{min-height:56px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   font-size:12px;font-weight:600;color:var(--muted)}
-.nb .e{font-size:21px;line-height:1.1}
-.nb:active{background:var(--press)}
-.nb.on{background:var(--nbon);color:var(--accent)}
+.nb .zw{width:56px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background-color .2s}
+.nb:active .zw{background:var(--press)}
+.nb.on{color:var(--accent);font-weight:700}
+.nb.on .zw{background:var(--nbon)}
 
 /* ——— тема ——— */
 .chat{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bgimg);transform:translateX(100%);
@@ -176,8 +192,6 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .ch-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 6px}
 .ch-ttl{min-width:0;flex:1}
 .ch-ttl .name{font-family:var(--hfont);font-size:17px;display:block}
-.stopb{height:40px;padding:0 14px;border-radius:20px;background:var(--stopbg);color:var(--stopfg);border:1px solid var(--stopbd);font-weight:700;font-size:14px;flex:none}
-.stopb:active{opacity:.7}
 .mwrap{flex:1;min-height:0;position:relative;display:flex}
 .msgs{flex:1;overflow-y:auto;padding:12px 10px 10px;display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain}
 .msgs>*{flex:none}
@@ -227,8 +241,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
 .wbar{display:flex;align-items:center;gap:9px;margin:0 8px 6px;padding:8px 12px;border-radius:14px;background:var(--tonal);color:var(--accent);
   font-size:13.5px;line-height:1.3}
-.wbar .sp{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .9s linear infinite;flex:none}
-.wbar span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wbar .mk{width:22px;height:22px;flex:none}
+.wbar #workText{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wbar .wst{flex:none;min-height:36px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:13.5px}
+.wbar .wst:active{opacity:.7}
+.wbar #workMk{display:flex;flex:none}
+.wbar:not(.busy) #workMk,.wbar:not(.busy) .wst{display:none}
 /* ход работы: этапы с галками, кружок, время (06.12) */
 .tnum{font-variant-numeric:tabular-nums}
 .prog{margin:0 8px 6px;border-radius:18px;background:var(--card);border:1px solid var(--cardbd);box-shadow:var(--shadow);overflow:hidden;--tone:var(--accent);--tbg:var(--tonal)}
@@ -237,8 +255,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .prog.t-err{--tone:var(--red);--tbg:var(--redbg)}
 .pg-hd{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px 8px 12px;background:var(--tbg);color:var(--text);text-align:left}
 .pg-hd:active{opacity:.8}
-.pg-ic{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1;color:var(--card);background:var(--tone)}
-.pg-ic.run{background:none;border:3px solid var(--tone);border-right-color:transparent;animation:spin .9s linear infinite}
+.pg-ic{position:relative;width:30px;height:30px;flex:none;display:grid;place-items:center;color:var(--tone)}
+.pg-ic .mk{position:relative;width:30px;height:30px}
+.pg-ic .gl{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal;line-height:1;color:var(--card);background:var(--tone)}
 .pg-tt{flex:1;min-width:0;display:block}
 .pg-tt small{display:block;font-size:12.5px;font-weight:700;color:var(--tone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-tt b{display:block;font-size:14.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -251,16 +270,21 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pg-segs{display:flex;gap:3px;padding:0 12px 9px;background:var(--tbg)}
 .pg-segs i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .pg-segs i.d{background:var(--tone)}
-.pg-segs i.c{background:var(--tone);animation:blink 1.4s infinite}
+.pg-segs i.c{background:var(--tone);opacity:.5}
 .pg-body{display:none;padding:6px 12px 10px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
 .prog.open .pg-body{display:block}
 .pg-steps{list-style:none;margin:0;padding:0}
 .pg-steps li{display:grid;grid-template-columns:20px 1fr auto;column-gap:9px;align-items:center;padding:5px 0;font-size:14.5px;line-height:1.25}
-.pg-steps .pgk{box-sizing:border-box;width:18px;height:18px;justify-self:center;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;color:var(--card)}
-.pg-steps li.d .pgk{background:var(--ok)}
-.pg-steps li.c .pgk{border:2.5px solid var(--tone);border-right-color:transparent;animation:spin .9s linear infinite}
-.pg-steps li.p .pgk{border:2px solid var(--line)}
-.pg-steps li.h .pgk{border:2.5px solid var(--tone)}
+.pg-steps .pgk{display:block;width:20px;height:20px;justify-self:center;overflow:visible}
+.pgk .o{fill:none;stroke:var(--line);stroke-width:2}
+.pg-steps li.c .pgk .o{stroke:var(--tone);opacity:.3}
+.pgk .dp{fill:var(--tone)}
+.pgk .dg{transform-origin:10px 10px;animation:spin var(--dpT) var(--dpE) infinite;animation-delay:var(--mk0,0ms)}
+.prog.t-quiet .pgk .dg{animation:none}   /* тихо / оборвалось — капля стоит: работа не идёт */
+.pg-steps li.h .pgk .o{stroke:var(--tone)}
+.pg-steps li.d .pgk .o{fill:var(--ok);stroke:none}
+.pgk .ck{fill:none;stroke:var(--card);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pgk .cv{fill:var(--ok);transform-box:fill-box;transform-origin:100% 50%;animation:mkCover var(--ckT) ease-out forwards}
 .pg-steps li.d .tx{color:var(--muted)}
 .pg-steps li.c .tx,.pg-steps li.h .tx{font-weight:700}
 .pg-steps li.p .tx{color:var(--dim)}
@@ -274,7 +298,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pg-btns button:active{opacity:.7}
 .pg-more{display:flex;justify-content:space-between;gap:10px;padding-top:7px;font-size:12px;color:var(--dim)}
 @media (max-height:520px){.prog.open .pg-body{display:none}}
-@media (prefers-reduced-motion:reduce){.pg-ic.run,.pg-steps li.c .pgk{animation-duration:2.6s}.pg-segs i.c{animation:none;opacity:.5}}
+/* «Уменьшить движение» в Android — ничего не движется, подписи и секундомеры остаются */
+@media (prefers-reduced-motion:reduce){.mk.run .r{animation:none!important;opacity:.75;transform:none!important}.mk.flash,.pgk .dg,.pg-ic::before{animation:none!important}.pgk .cv{display:none}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 8px 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 14px;border-radius:20px;background:var(--chipbg);border:1px solid var(--chipbd);font-size:14px;font-weight:600;
@@ -335,16 +360,24 @@ textarea::placeholder{color:var(--dim)}
 .prog.t-run{--tbg:transparent}
 /* A «Воздух»: белые карточки без рамок на сером, ответ — просто текстом */
 [data-theme=A] .msg.me{border-radius:20px 20px 6px 20px}
+[data-theme=A]{--mkT:1.8s;--mkS:.2s}
 /* B «Ночное стекло»: стекло, свечение, шар вместо кнопки */
 [data-theme=B] :is(.list,.srv,.prog,.msg.plan,.sheet,.field){background-image:linear-gradient(180deg,#191C38,#111326)}
 [data-theme=B] .srv.off{background:var(--redbg)}
 [data-theme=B] .logo{border-radius:50%;box-shadow:0 0 22px rgba(139,124,255,.6)}
 [data-theme=B] .prog.t-run,[data-theme=B] .msg.plan{border-color:rgba(139,124,255,.35);box-shadow:0 0 30px rgba(109,92,240,.22)}
-[data-theme=B] .pg-ic,[data-theme=B] .pg-segs i.d,[data-theme=B] .pg-segs i.c{box-shadow:0 0 9px var(--tone)}
+/* B: свечение — только у идущей работы и «Готово»; слой с радиальной заливкой, движется лишь его opacity (filter не трогаем) */
+[data-theme=B] .prog:is(.t-run,.t-done) .pg-segs i:is(.d,.c){box-shadow:0 0 9px var(--tone)}
+[data-theme=B] .pg-ic:is(.run,.ok)::before{content:"";position:absolute;inset:-8px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(179,169,255,.62),rgba(179,169,255,0));animation:mkGlow 2.4s ease-in-out infinite;animation-delay:var(--mk0,0ms)}
+[data-theme=B] .pg-ic.ok::before{background:radial-gradient(closest-side,rgba(94,230,160,.5),rgba(94,230,160,0));animation:none;opacity:.9}
+[data-theme=B] .ava.run{box-shadow:inset 0 -4px 10px rgba(0,0,0,.16),0 0 18px rgba(139,124,255,.6)}
+[data-theme=B] .nb.on .zw{box-shadow:0 0 16px rgba(139,124,255,.42)}
 [data-theme=B] .pg-tm{font-size:20px;font-weight:800}
 [data-theme=B] .msg.plan .kbb:first-child,[data-theme=B] .b1{box-shadow:0 0 18px rgba(109,92,240,.5)}
 [data-theme=B] .nav{left:12px;right:12px;bottom:calc(10px + var(--sb));padding:6px;border:1px solid var(--cardbd);border-radius:30px}
 [data-theme=B] .nb{border-radius:24px}
+[data-theme=B] .nb .zw{border-radius:16px}
 [data-theme=B] .fab{bottom:calc(92px + var(--sb))}
 [data-theme=B] .ch-top,[data-theme=B] .composer{border-color:rgba(255,255,255,.06)}
 /* C «Плитки»: каждая тема — плиткой, крупные числа, квадратные скругления */
@@ -357,7 +390,13 @@ textarea::placeholder{color:var(--dim)}
 [data-theme=C] .pg-tm{font-size:26px;font-weight:800;letter-spacing:-.02em}
 [data-theme=C] .mt b{font-size:15px;font-weight:800}
 [data-theme=C] :is(.rb,.field,.fab,.nb){border-radius:18px}
-[data-theme=C] :is(.chip,.stopb,.kbb,.pg-btns button,.logo){border-radius:14px}
+[data-theme=C] :is(.chip,.kbb,.pg-btns button,.logo){border-radius:14px}
+/* C: пружинисто, с лёгким перелётом; значки — линией потолще */
+[data-theme=C]{--mkT:1.35s;--mkS:.14s;--mkE:cubic-bezier(.34,1.56,.64,1);--mkF:.6s;--mkFE:cubic-bezier(.34,1.75,.5,1);--dpE:cubic-bezier(.45,.05,.35,1)}
+[data-theme=C] .mk.run .r{animation-name:mkRayC}
+@keyframes mkRayC{0%,100%{opacity:.24;transform:scale(.78)}35%{opacity:1;transform:scale(1)}}
+[data-theme=C] .zi{stroke-width:2.3}
+[data-theme=C] .nb .zw{border-radius:10px}
 [data-theme=C] .rb{width:52px;height:52px;flex-basis:52px}
 [data-theme=C] .msg{border-radius:20px}
 /* D «Одно главное»: белое, ход работы — тёмной карточкой сверху темы */
@@ -389,7 +428,9 @@ textarea::placeholder{color:var(--dim)}
 [data-theme=E] .msg.ai:not(.plan){border-width:1px 0 0;border-radius:0}
 [data-theme=E] .msg.plan .txt{font-family:var(--hfont);font-size:17px}
 [data-theme=E] .field{border-width:0 0 1px;border-radius:0;padding:0 4px}
-[data-theme=E] :is(.kbb,.pg-btns button,.chip,.stopb){border-radius:21px}
+[data-theme=E] :is(.kbb,.pg-btns button,.chip){border-radius:21px}
+/* E: на треть медленнее, как чернила */
+[data-theme=E]{--mkT:2.13s;--mkS:.24s;--mkF:.93s;--dpT:1.6s;--ckT:.33s}
 [data-theme=E] .pg-tt small{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 [data-theme=E] .logo{border-radius:50%}
 /* ——— 🖼 3.08: фото и файлы в листе (Ильнур, 11.12: «Надо чтоб было всё в мастерской внутри… фото сразу, а документы если
@@ -505,43 +546,43 @@ textarea::placeholder{color:var(--dim)}
 </script>
 </head>
 <body>
+<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol></defs></svg><!--⟦/значки⟧-->
 <div class="app" id="app">
   <div class="page" id="page">
     <header class="top">
       <div class="logo">🧠</div>
       <div class="ttl"><h1>Мастерская</h1><div class="sub" id="sub">загружаю…</div></div>
-      <button class="ib" id="set" aria-label="Настройки приложения">⚙️</button>
+      <button class="ib" id="set" aria-label="Настройки приложения"><svg class="zi" aria-hidden="true"><use href="#zn-nastroyki"/></svg></button>
     </header>
     <div id="srv"></div>
     <div id="list"></div>
     <div class="hint" id="hint">Проведите пальцем влево — 📅 «Сегодня»</div>
   </div>
   <button class="fab" id="fab" aria-label="Сказать в тему">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Сказать
+    <svg class="zi" aria-hidden="true"><use href="#zn-skazat"/></svg>Сказать
   </button>
   <nav class="nav" id="nav">
-    <button class="nb on" data-go="temy"><span class="e">🧠</span>Темы</button>
-    <button class="nb" data-go="pomoshnik"><span class="e">💬</span>Помощник</button>
-    <button class="nb" data-go="pokupki"><span class="e">🛒</span>Покупки</button>
-    <button class="nb" data-go="segodnya"><span class="e">📅</span>Сегодня</button>
+    <button class="nb on" data-go="temy"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-temy"/></svg></span>Темы</button>
+    <button class="nb" data-go="pomoshnik"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-pomoshnik"/></svg></span>Помощник</button>
+    <button class="nb" data-go="pokupki"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-pokupki"/></svg></span>Покупки</button>
+    <button class="nb" data-go="segodnya"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-segodnya"/></svg></span>Сегодня</button>
   </nav>
 
   <section class="chat" id="chat" aria-hidden="true">
     <div class="ch-top">
       <button class="ib" id="back" aria-label="Назад к темам"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="ch-who"><div class="ava sm" id="chAva"></div><div class="ch-ttl"><span class="name" id="chName"></span><div class="sub" id="chSub"></div></div></div>
-      <button class="stopb" id="stop" hidden>■ Стоп</button>
       <button class="ib" id="tg" aria-label="Открыть тему в Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4L3 11l6 2.5M21 4l-3 15-6.5-4M21 4L9 13.5m0 0V19l2.5-4"/></svg></button>
     </div>
     <div class="mwrap"><div class="msgs" id="msgs"></div><button class="down" id="down" hidden>↓ Новые</button></div>
     <div class="composer">
       <div class="prog" id="prog" hidden></div>
-      <div class="wbar" id="work" hidden><i class="sp"></i><span id="workText"></span></div>
+      <div class="wbar" id="work" hidden><span id="workMk"></span><span id="workText"></span><button class="wst" data-pg="stop">Остановить</button></div>
       <div class="chips" id="chips"></div>
       <div class="cbar">
-        <button class="ab" id="att" aria-label="Приложить фото или файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6L15 7"/></svg></button>
+        <button class="ab" id="att" aria-label="Приложить фото или файл"><svg class="zi" aria-hidden="true"><use href="#zn-skrepka"/></svg></button>
         <div class="field"><textarea id="inp" rows="1" placeholder="Сообщение" autocomplete="off"></textarea></div>
-        <button class="rb" id="mic" aria-label="Сказать голосом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="rb" id="mic" aria-label="Сказать голосом"><svg class="zi" aria-hidden="true"><use href="#zn-skazat"/></svg></button>
         <button class="rb" id="send" aria-label="Отправить" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.5-7.5a1 1 0 0 0 0-1.8L3.4 3.6a1 1 0 0 0-1.4 1.2L4.5 11l9 1-9 1-2.5 6.2a1 1 0 0 0 1.4 1.2z"/></svg></button>
       </div>
     </div>
@@ -571,10 +612,23 @@ const ВИД = { pomoshnik: ['📱', '#3b82f6', '#6366f1'], n8n: ['⚙️', '#f4
   dom: ['🏠', '#f59e0b', '#ef4444'], dokumenty: ['📄', '#0ea5e9', '#6366f1'], uchet: ['📊', '#10b981', '#0ea5e9'],
   biblioteka: ['📚', '#a855f7', '#6366f1'] };
 const вид = (t) => ВИД[t.key] || [t.icon || '💬', '#64748b', '#475569'];
-const КОМАНДЫ = { чат: ['что в работе', 'стоп', 'новый разговор', 'что сделано', 'помощь'],
-  код: ['что в работе', 'стоп', 'новый разговор', 'что сделано', 'что изменено', 'передача', 'помощь'] };
+// «стоп» здесь нет (3.09): «Остановить» — одна, в карточке работы, пока тема работает; написать «стоп» можно и так
+const КОМАНДЫ = { чат: ['что в работе', 'новый разговор', 'что сделано', 'помощь'],
+  код: ['что в работе', 'новый разговор', 'что сделано', 'что изменено', 'передача', 'помощь'] };
 const СПРОСИТЬ = { 'новый разговор': 'Начать новый разговор? Тема забудет, о чём шла речь до этого.' };
 const ШАГ_СПИСКА = 30000, ШАГ_ТЕМЫ = 20000, ШАГ_РАБОТЫ = 6000, ЖДАТЬ = 70000;
+// Знак «Рассвет» (3.09) — лучи и галка значка приложения (res/drawable/ic_helper_fg.xml), сетка 24 22 60 63. кл: run — лучи
+// загораются по очереди; done — горят все (+ flash — одна вспышка); idle — притихли (тихо, оборвалось).
+const ЛУЧИ = ['M38.45,52.61C35.8,52.64 33.1,51.86 30.56,51.2C27.79,50.47 26.28,47.32 27.97,44.82C28.79,43.61 30.23,42.92 31.68,43.02C33.73,43.17 39.99,47 41.17,48.72C41.72,49.51 41.93,50.56 41.37,51.41C40.74,52.37 39.51,52.59 38.45,52.61Z',
+  'M45.09,46.37C44.33,46.44 43.59,46.14 42.95,45.76C41.12,44.68 35.76,39.37 35.08,37.46C34.61,36.12 34.84,34.59 35.69,33.45C36.41,32.48 37.53,31.85 38.74,31.73C39.9,31.62 41.09,32 41.98,32.76C43.1,33.73 50.51,45.9 45.09,46.37Z',
+  'M53.26,44.52C52.17,44.64 51.27,43.94 50.74,43.06C49.48,40.98 48.14,31.38 48.92,29.15C49.52,27.44 51.1,26.2 52.9,26.02C55.3,25.78 57.55,27.47 57.99,29.84C58.41,32.07 56.61,41.07 55.36,43.03C54.89,43.78 54.17,44.43 53.26,44.52Z',
+  'M61.24,46.25C60.66,46.31 60.06,46.14 59.64,45.72C59.05,45.14 58.97,44.28 59.1,43.51C59.42,41.49 63.38,34.3 64.85,32.89C65.48,32.3 66.29,31.92 67.15,31.83C68.39,31.69 69.65,32.17 70.49,33.09C71.5,34.2 71.8,35.83 71.24,37.22C70.53,39 65.03,44.19 63.31,45.36C62.69,45.78 62,46.17 61.24,46.25Z',
+  'M66.88,50.61C66.11,50.63 65.22,50.47 64.8,49.74C64.44,49.11 64.64,48.37 65.02,47.8C65.99,46.39 71.9,42.44 73.56,42.21C74.63,42.06 75.72,42.48 76.42,43.3C78.08,45.26 77.02,47.63 74.52,48.52C72.12,49.38 69.46,50.52 66.88,50.61Z'];
+const ГАЛКА = 'M50.08,66.7C50.77,66.28 54.19,63.29 55.25,62.47C60.14,58.71 65.44,55.49 70.96,52.73C72.21,52.11 73.54,51.3 74.95,51.15C77.25,50.89 79.51,52.24 80.37,54.39C81.24,56.54 80.54,59.08 78.7,60.48C77.71,61.24 76.49,61.76 75.41,62.4C73.88,63.3 72.36,64.25 70.89,65.25C67.55,67.53 64.36,70.03 61.37,72.76C59.6,74.38 57.9,76.08 56.27,77.84C55.53,78.64 54.86,79.53 54.07,80.28C53.64,80.68 53.17,81.02 52.65,81.29C50.61,82.36 48.1,82.21 46.2,80.92C45.16,80.22 40.92,75.74 39.48,74.42C37.98,73.04 33.7,69.69 32.78,68.65C32.22,68 31.78,67.25 31.5,66.44C29.6,60.95 35.23,55.78 40.53,58.15C42.9,59.2 48.1,64.63 50.08,66.7Z';
+const знак = (кл) => '<svg class="mk ' + кл + '" viewBox="24 22 60 63" aria-hidden="true"><g>' + ЛУЧИ.map((d) => '<path class="r" d="' + d + '"/>').join('')
+  + '</g><path class="ck" d="' + ГАЛКА + '"/></svg>';
+// Перерисованный блок встаёт на общие часы: бегущие лучи, капля и свечение продолжают с той же фазы, а не начинают заново.
+const фаза = (el) => { try { el.style.setProperty('--mk0', Math.round(-performance.now()) + 'ms'); } catch (e) { /* без фазы — просто с начала */ } };
 
 // ——— хранилище (в приложении может быть выключено — тогда просто без снимка) ———
 const хран = {
@@ -913,31 +967,32 @@ function имяТемы(t) {
   if (!с || typeof с !== 'object') return имя;
   return имя + ' · ' + (с.проект ? обрезать(String(с.проект), 26) : 'свободна');
 }
+// Одна подпись состояния (3.09, шаг 2; было разом кольцо, точка, плашка «ждут N», число и значок в тексте): план — «Ждёт вас»
+// акцентом; работа — «В работе · 2 из 5 · 3:14» и живой знак в аватаре; очередь — «В очереди: N»; новые — только число.
+// Старый сервер без «хода» — «В работе · 3 мин: читаю …» из статуса.
+const безРаботаю = (s) => String(s || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '').replace(/^(?:Работаю|Работает)(?![а-яё])[\s:·,—-]*/i, '').trim();
 function строкаТемы(t) {
-  const [знак, g1, g2] = вид(t);
+  const [эмодзи, g1, g2] = вид(t);
   const п = t.последнее || {};
-  let низ, кл = '';
-  if (t.план) { низ = '📋 План — ждёт вашего ✅'; кл = ' c-wait'; }
+  let низ, кл = '', ава = esc(эмодзи), живо = '';
+  if (t.план) { низ = 'Ждёт вас · план'; кл = ' c-wait'; }
   else if (t.занята) {
-    const в = видХода(t), ш = в ? в.х.ш || [] : [], тек = ш.findIndex((x) => x.с === 'и');
-    const жд = в && в.сост === 'работает' ? ждётСлово(в.х, true) : '';
-    низ = (в ? (в.сост === 'оборвалось' ? '⚠️ похоже, оборвалось · ' : в.сост === 'тихо' ? '⚠️ тихо · ' : '💻 ') + '<span class="tnum" data-tm="total" data-s="' + (+в.х.с || 0) + '"></span> · '
-      + (жд ? [esc(шагСлово(в.х)), жд].filter(Boolean).join(' · ')
-        : esc([шагСлово(в.х), тек >= 0 ? ш[тек].т : в.х.сейчас].filter(Boolean).join(' · ') || 'работает')) : esc(t.статус || '💻 Работает'))
-      + '<span class="typing"><i></i><i></i><i></i></span>';
-    кл = в && в.сост !== 'работает' ? ' c-wait' : ' c-work';
+    const в = видХода(t), счёт = в ? шагСлово(в.х).replace(/^шаг /, '') : '', ст = в ? '' : безРаботаю(t.статус);
+    низ = (!в || в.сост === 'работает' ? 'В работе' : в.сост === 'тихо' ? 'Тихо' : 'Похоже, оборвалось')
+      + (в ? (счёт ? ' · ' + счёт : '') + ' · <span class="tnum" data-tm="total" data-s="' + (+в.х.с || 0) + '"></span>' : ст ? ' · ' + esc(ст) : '')
+      + (t.ждут > 0 ? ' · ещё ' + (+t.ждут) + ' в очереди' : '');
+    живо = в && в.сост !== 'работает' ? 'idle' : 'run';
+    кл = живо === 'run' ? ' c-work' : ' c-warn';
+    ава = знак(живо);
   }
-  else if (t.ждут > 0) низ = '⏳ В очереди: ' + (+t.ждут);
+  else if (t.ждут > 0) низ = 'В очереди: ' + (+t.ждут);
   else if (п.text) низ = (п.who === 'я' ? '<span class="you">Вы: </span>' : '') + esc(String(п.text).slice(0, 160));
   else низ = 'Пока пусто — напишите или скажите';
-  const горячо = t.новых > 0 || t.план;
   return '<button class="row" data-key="' + esc(t.key) + '">'
-    + '<div class="ava' + (t.занята ? ' work' : '') + '" style="--g1:' + g1 + ';--g2:' + g2 + '">' + esc(знак)
-    + (t.план ? '<i class="pin wait"></i>' : !t.занята && t.ждут > 0 ? '<i class="pin queue"></i>' : '') + '</div>'
-    + '<div class="mid"><div class="l1"><span class="name">' + esc(имяТемы(t)) + '</span><span class="time' + (горячо ? ' hot' : '') + '">'
+    + '<div class="ava' + (живо ? ' ' + живо : '') + '" style="--g1:' + g1 + ';--g2:' + g2 + '">' + ава + '</div>'
+    + '<div class="mid"><div class="l1"><span class="name">' + esc(имяТемы(t)) + '</span><span class="time' + (t.новых > 0 ? ' hot' : '') + '">'
     + esc(когдаКоротко(п.at)) + '</span></div>'
     + '<div class="l2"><span class="prev' + кл + '">' + низ + '</span>'
-    + (t.занята && t.ждут > 0 ? '<span class="tag">ждут ' + (+t.ждут) + '</span>' : '')
     + (t.новых > 0 ? '<span class="badge">' + (+t.новых) + '</span>' : '') + '</div></div></button>';
 }
 let былСписок = '';
@@ -951,29 +1006,37 @@ function рисоватьСписок() {
   let sub = !o ? 'загружаю…' : [работает ? 'работает ' + работает : '', ждут ? 'ждут вас ' + ждут : '', новых ? 'новых ' + новых : ''].filter(Boolean).join(' · ') || 'всё тихо';
   if (o && !С.свежий) sub += ' · обновляю…';
   if (DEMO) sub += ' · пример';
-  $('sub').textContent = sub;
+  // Сервер и лимиты (3.09, шаг 2: «не постоянно наверху»): карточка — только при беде (сервер молчит) или когда лимит дня от 80 %;
+  // иначе — по нажатию на подзаголовок (точка в нём — сервер на связи / нет). Раскрыта — со всеми подробностями.
+  const с = (o && o.сервер) || {}, д = (o && o.день) || {};
+  const офф = с.насвязи === false;
+  const близко = (сколько, предел) => +предел > 0 && (+сколько || 0) >= 0.8 * +предел;
+  const лимит = близко(д.код, д.пределКод) || близко(д.чат, д.пределЧат);
+  const subH = (o ? '<i class="sdot' + (офф ? ' off' : '') + '"></i>' : '') + esc(sub);
+  if ($('sub')._h !== subH) { $('sub').innerHTML = subH; $('sub')._h = subH; }
+  $('sub').setAttribute('aria-expanded', String(!!С.ещёСервер));
   if (!o) {
     $('srv').innerHTML = '';
     $('list').innerHTML = '<div class="empty">' + (С.беда ? 'Темы не загрузились. Нажмите «Повторить» вверху.' : 'Загружаю темы…') + '</div>';
     былСписок = '';
     return;
   }
-  const с = o.сервер || {}, д = o.день || {};
   const доля = (a, b) => Math.max(0, Math.min(100, b > 0 ? Math.round(100 * a / b) : 0));
   let app = {};
   try { app = JSON.parse((P && P.app && P.app()) || '{}') || {}; } catch (e) { app = {}; }
-  const srv = '<button class="srv' + (с.насвязи === false ? ' off' : '') + (С.ещёСервер ? ' more' : '') + '" id="srvB">'
-    + '<div class="r1"><i class="dot"></i>' + (с.насвязи === false ? 'Сервер не на связи' : 'Сервер на связи')
-    + '<small>' + (с.насвязи === false && с.видели ? '· был в ' + esc(когдаКоротко(с.видели) === чм(с.видели) ? чм(с.видели) : когдаКоротко(с.видели) + ' ' + чм(с.видели)) : '')
+  const srv = !(С.ещёСервер || офф || лимит) ? '' : '<button class="srv' + (офф ? ' off' : '') + (С.ещёСервер ? ' more' : '') + '" id="srvB">'
+    + '<div class="r1"><i class="dot"></i>' + (офф ? 'Сервер не на связи' : 'Сервер на связи')
+    + '<small>' + (офф && с.видели ? '· был в ' + esc(когдаКоротко(с.видели) === чм(с.видели) ? чм(с.видели) : когдаКоротко(с.видели) + ' ' + чм(с.видели))
+      : лимит ? '· лимит дня почти исчерпан' : '')
     + '</small><span class="chev">›</span></div>'
     + (С.ещёСервер ? '<div class="det">Программа на сервере: ' + esc(с.версия || '?') + (с.где ? ' · ' + esc(с.где) : '')
       + (с.видели ? '<br>Отзывался: ' + esc(деньСловами(с.видели).toLowerCase() + ' в ' + чм(с.видели)) : '')
       + (app.версия ? '<br>Приложение: ' + esc(app.версия) : '')
       + (с.насвязи === false ? '<br>Сообщения можно писать — они дождутся в очереди.' : '') + '</div>' : '')
-    + '<div class="meters"><div><div class="mt"><span>💻 Код за день</span><b>' + (+д.код || 0) + ' из ' + (+д.пределКод || 0) + '</b></div><div class="bar"><i style="width:'
-    + доля(+д.код || 0, +д.пределКод || 0) + '%"></i></div></div>'
-    + '<div><div class="mt"><span>💬 Чаты</span><b>' + (+д.чат || 0) + ' из ' + (+д.пределЧат || 0) + '</b></div><div class="bar g"><i style="width:'
-    + доля(+д.чат || 0, +д.пределЧат || 0) + '%"></i></div></div></div></button>';
+    + '<div class="meters"><div><div class="mt"><span>💻 Код за день</span><b>' + (+д.код || 0) + ' из ' + (+д.пределКод || 0) + '</b></div><div class="bar'
+    + (близко(д.код, д.пределКод) ? ' hi' : '') + '"><i style="width:' + доля(+д.код || 0, +д.пределКод || 0) + '%"></i></div></div>'
+    + '<div><div class="mt"><span>💬 Чаты</span><b>' + (+д.чат || 0) + ' из ' + (+д.пределЧат || 0) + '</b></div><div class="bar ' + (близко(д.чат, д.пределЧат) ? 'hi' : 'g')
+    + '"><i style="width:' + доля(+д.чат || 0, +д.пределЧат || 0) + '%"></i></div></div></div></button>';
   // «Последние» (09.12, Ильнур: «надо чтоб наверху было три активных последних чата или кода. А может даже и 5… задал вопрос в
   // библиотеку. И она висела наверху во время обработки. А щас опять ушла оттуда»): сверху всё, что ждёт (план, работа, новые,
   // очередь), а до ВВЕРХУ — добирают недавние темы по времени последнего сообщения; прочитанный ответ больше не уводит тему вниз.
@@ -995,7 +1058,7 @@ function рисоватьСписок() {
   const html = группа('Последние', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код'))
     + папки.map((п) => папка(п, чаты.filter((t) => t.папка === п))).join('') + группа('Чаты', чаты.filter((t) => !t.папка))
     || '<div class="empty">Тем пока нет.</div>';
-  if (srv + html !== былСписок) { $('srv').innerHTML = srv; $('list').innerHTML = html; былСписок = srv + html; }
+  if (srv + html !== былСписок) { $('srv').innerHTML = srv; $('list').innerHTML = html; фаза($('list')); былСписок = srv + html; }
   тик();
 }
 
@@ -1038,16 +1101,31 @@ function шагСлово(х) {
 }
 const ХОД_ТОН = { работает: 'run', тихо: 'quiet', оборвалось: 'quiet', готово: 'done', план: 'plan', стоп: 'stop', ошибка: 'err', лимит: 'limit' };
 const ХОД_ЗНАК = { тихо: '!', оборвалось: '!', готово: '✓', план: '?', стоп: '■', ошибка: '!', лимит: 'Ⅱ' };
+// Кружок шага (3.09): текущий — по кольцу бежит капля; сделанный — галка (новая дорисовывается за четверть секунды: её открывает
+// уезжающая шторка того же цвета — только transform); будущий — пустое кольцо.
+const кружок = (кл, нов) => '<svg class="pgk" viewBox="0 0 20 20" aria-hidden="true"><circle class="o" cx="10" cy="10" r="' + (кл === 'd' ? 9 : 7.5) + '"/>'
+  + (кл === 'c' ? '<g class="dg"><circle class="dp" cx="10" cy="2.5" r="2.4"/></g>' : '')
+  + (кл === 'd' ? '<path class="ck" d="M6 10.3l2.7 2.6L14 7.6"/>' + (нов ? '<rect class="cv" x="4.6" y="6.2" width="10.8" height="8"/>' : '') : '') + '</svg>';
+// Что уже показано: галки дорисовываются и «Готово» вспыхивает один раз. Метка держится полторы секунды — второй рисунок подряд
+// (ответ темы сразу за списком) её не снимает и анимацию не обрывает.
+const ХОД_БЫЛО = { key: '', с: 0, сост: '', галки: null, вспышкаДо: 0, новые: {} };
 function рисоватьХод() {
   const бокс = $('prog'), т = С.открыта ? тема(С.открыта) : null, в = т && видХода(т);
   С.состХода = в ? в.сост : '';
-  if (!в) { if (!бокс.hidden) { бокс.hidden = true; бокс.innerHTML = ''; бокс._h = ''; } return false; }
+  if (!в) { if (!бокс.hidden) { бокс.hidden = true; бокс.innerHTML = ''; бокс._h = ''; } ХОД_БЫЛО.сост = ''; return false; }
   const х = в.х, сост = в.сост, идёт = сост === 'работает' || сост === 'тихо' || сост === 'оборвалось', ш = х.ш || [];
   const жд = сост === 'работает' ? ждётСлово(х, false) : '';
   const тек = ш.findIndex((x) => x.с === 'и'), счёт = шагСлово(х);
   const слово = { работает: 'Работает', тихо: 'Тихо <span data-tm="quiet" data-s="' + (+х.в || 0) + '"></span>', готово: 'Готово',
-    план: 'План готов — ждёт вашего ✅', стоп: 'Остановлено', ошибка: 'Не вышло', лимит: 'Лимит Claude — пауза', оборвалось: 'Похоже, оборвалось' }[сост]
-    + (счёт ? ' · ' + счёт : '') + (жд ? ' · ' + жд : '');
+    план: 'План ждёт решения', стоп: 'Остановлено', ошибка: 'Не вышло', лимит: 'Лимит Claude — пауза', оборвалось: 'Похоже, оборвалось' }[сост]
+    + (счёт && сост !== 'план' ? ' · ' + счёт : '') + (жд ? ' · ' + жд : '');
+  const тот = ХОД_БЫЛО.key === т.key && ХОД_БЫЛО.с === (+х.с || 0), миг = performance.now();
+  if (!тот) { ХОД_БЫЛО.вспышкаДо = 0; ХОД_БЫЛО.новые = {}; }
+  if (тот && ХОД_БЫЛО.сост === 'работает' && сост === 'готово') ХОД_БЫЛО.вспышкаДо = миг + 1500;
+  const галки = new Set(ш.map((x, k) => (x.с === 'д' ? k : -1)).filter((k) => k >= 0));
+  if (тот && ХОД_БЫЛО.галки) галки.forEach((k) => { if (!ХОД_БЫЛО.галки.has(k)) ХОД_БЫЛО.новые[k] = миг + 1500; });
+  const вспышка = ХОД_БЫЛО.вспышкаДо > миг, новаяГалка = (k) => (ХОД_БЫЛО.новые[k] || 0) > миг;
+  Object.assign(ХОД_БЫЛО, { key: т.key, с: +х.с || 0, сост, галки });
   const коротко = идёт ? ((тек >= 0 && ш[тек].т) || х.сейчас || х.з || 'думает…') : сост === 'лимит' && х.до ? 'продолжит в ' + чм(х.до) : (х.итог || х.з || '');
   const время = идёт ? '<span data-tm="total" data-s="' + (+х.с || 0) + '"></span>' : esc(длилось((+х.к || +х.с || 0) - (+х.с || 0)));
   let тело = '';
@@ -1056,13 +1134,13 @@ function рисоватьХод() {
       const кл = x.с === 'д' ? 'd' : x.с === 'и' ? (идёт ? 'c' : 'h') : 'p';
       const вр = x.с === 'и' && идёт && x.от ? '<span data-tm="step" data-s="' + (+x.от) + '" data-sek="' + (+x.сек || 0) + '"></span>'
         : (+x.сек >= 1 ? esc(длилось(x.сек * 1000)) : '');
-      return '<li class="' + кл + '"><span class="pgk">' + (x.с === 'д' ? '✓' : '') + '</span><span class="tx">' + esc(x.т) + '</span><span class="ti">' + вр + '</span>'
+      return '<li class="' + кл + '">' + кружок(кл, кл === 'd' && новаяГалка(k)) + '<span class="tx">' + esc(x.т) + '</span><span class="ti">' + вр + '</span>'
         + (k === тек && идёт && х.сейчас ? '<span class="pgsub">' + esc(х.сейчас) + '</span>' : '') + '</li>';
     }).join('') + '</ol>';
   } else if (идёт && (х.л || []).length) {       // шагов нет (короткая задача, ChatGPT) — последние действия
     const л = х.л.slice(-4);
-    тело += '<ol class="pg-steps">' + л.map((x, k) => '<li class="' + (k === л.length - 1 ? 'c' : 'd') + '"><span class="pgk">' + (k === л.length - 1 ? '' : '✓')
-      + '</span><span class="tx">' + esc(x.т) + '</span><span class="ti"></span></li>').join('') + '</ol>';
+    тело += '<ol class="pg-steps">' + л.map((x, k) => '<li class="' + (k === л.length - 1 ? 'c' : 'd') + '">' + кружок(k === л.length - 1 ? 'c' : 'd', false)
+      + '<span class="tx">' + esc(x.т) + '</span><span class="ti"></span></li>').join('') + '</ol>';
   }
   const заметка = сост === 'тихо' ? '<span data-tm="quiet" data-s="' + (+х.в || 0) + '"></span> ни одного действия'
       + (х.сейчас ? '. Последнее — «' + esc(х.сейчас) + '»' : '') + '. Долгая команда или завис.'
@@ -1070,15 +1148,18 @@ function рисоватьХод() {
       + (х.сейчас ? '. Последнее — «' + esc(х.сейчас) + '»' : '') + '. Спросите, что с ней, — или остановите.'
     : сост === 'работает' && х.жд && х.жд.вид === 'команда' && х.жд.т ? 'Идёт команда: «' + esc(х.жд.т) + '»'
     : сост === 'готово' || сост === 'ошибка' ? (ш.length || х.з ? esc(х.итог || '') : '')
-      : сост === 'план' ? 'Кнопки «✅ Делай · ✏️ Поправить · ✖️» — под планом выше.'
+      : сост === 'план' ? 'Решите кнопками под планом в переписке.'
         : сост === 'лимит' ? 'Кому продолжить — кнопки в сообщении выше.' + (х.до ? ' Claude вернётся в ' + esc(чм(х.до)) + '.' : '')
           : сост === 'стоп' && !ш.length ? 'Остановлено по «стоп».' : '';
   const кнопки = сост === 'оборвалось' ? '<button class="main" data-pg="ask">❓ Спросить, что с работой</button><button data-pg="stop">⏹ Остановить</button>'
     : идёт ? '<button data-pg="more">➕ Дослать</button><button data-pg="stop"' + (сост === 'тихо' ? ' class="main"' : '') + '>⏹ Остановить</button>'
+    : сост === 'план' ? '<button data-pg="ok">Свернуть</button>'         // план решают кнопками под ним; здесь — только убрать напоминание
     : '<button class="main" data-pg="ok">👌 Ок</button>';
   const низ = [+х.д ? 'Действий: ' + (+х.д) : '', т.занята && т.ждут > 0 ? 'в очереди ещё ' + (+т.ждут) : ''].filter(Boolean);
   const h = '<button class="pg-hd" data-pg="toggle" aria-label="Ход работы: развернуть или свернуть">'
-    + '<span class="pg-ic' + (сост === 'работает' ? ' run' : '') + '">' + (ХОД_ЗНАК[сост] || '') + '</span>'
+    + (сост === 'работает' ? '<span class="pg-ic run">' + знак('run') + '</span>'
+      : сост === 'готово' ? '<span class="pg-ic ok">' + знак('done' + (вспышка ? ' flash' : '')) + '</span>'
+        : '<span class="pg-ic"><i class="gl">' + (ХОД_ЗНАК[сост] || '') + '</i></span>')
     + '<span class="pg-tt"><small>' + слово + '</small><b class="one">' + esc(коротко) + '</b><b class="full">' + esc(х.з || коротко) + '</b></span>'
     + '<span class="pg-tm">' + время + '</span>'
     + '<svg class="pg-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>'
@@ -1086,7 +1167,7 @@ function рисоватьХод() {
     + '<div class="pg-body">' + тело + (заметка ? '<div class="pg-note">' + заметка + '</div>' : '') + '<div class="pg-btns">' + кнопки + '</div>'
     + (низ.length ? '<div class="pg-more"><span>' + низ.join('</span><span>') + '</span></div>' : '') + '</div>';
   бокс.className = 'prog t-' + ХОД_ТОН[сост] + ((хран.взять('мс:ход') || {}).свёрнут ? '' : ' open');
-  if (бокс._h !== h) { бокс.innerHTML = h; бокс._h = h; }
+  if (бокс._h !== h) { бокс.innerHTML = h; бокс._h = h; фаза(бокс); }
   бокс.hidden = false;
   тик();
   return true;
@@ -1442,7 +1523,7 @@ function пузырь(x, т, гр) {
   const b = эл('div', 'msg ' + (свой ? 'me' : 'ai') + (x.kind === 'план' ? ' plan' : ''));
   const ряды = Array.isArray(x.кнопки) ? x.кнопки.filter((r) => Array.isArray(r) && r.length) : [];
   const ждётНажатия = ряды.length && !x.нажато;
-  if (x.kind === 'план' && ждётНажатия) b.appendChild(эл('div', 'lbl', '📋 План — ждёт вашего решения'));
+  if (x.kind === 'план' && ждётНажатия && С.состХода !== 'план') b.appendChild(эл('div', 'lbl', '📋 План ждёт решения'));
   const естьМедиа = гр.some((r) => Array.isArray(r.медиа) && r.медиа.length);
   if (естьМедиа && сМедиа()) {               // 3.08: фото и файлы — здесь же; текст — только подпись
     const файлы = [];
@@ -1508,22 +1589,23 @@ function сверить(бокс, список) {
 function шапкаТемы() {
   const key = С.открыта;
   if (!key) return;
-  const т = тема(key), л = изСписка(key), [знак, g1, g2] = вид(л);
+  const т = тема(key), л = изСписка(key), [эмодзи, g1, g2] = вид(л);
   const ava = $('chAva');
-  ava.textContent = знак; ava.style.setProperty('--g1', g1); ava.style.setProperty('--g2', g2);
-  ava.classList.toggle('work', !!т.занята);
+  ava.textContent = эмодзи; ava.style.setProperty('--g1', g1); ava.style.setProperty('--g2', g2);
   $('chName').textContent = (л.kind === 'код' || т.kind === 'код' ? '💻 ' : '') + имяТемы({ title: т.title || л.title || key, студия: л.студия });
   const с = (С.список && С.список.сервер) || {};
   $('chSub').textContent = !т.загружена ? 'обновляю…' : с.насвязи === false ? 'сервер не на связи — сообщение дождётся'
     : [л.кто, л.модель].filter(Boolean).join(' · ') || (т.kind === 'код' || л.kind === 'код' ? 'код' : 'чат');
-  $('stop').hidden = !т.занята;
   $('tg').hidden = !(т.ссылка || л.ссылка);
   const род = (т.kind || л.kind) === 'код' ? 'код' : 'чат';
   const чипы = КОМАНДЫ[род].map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
   if ($('chips')._h !== чипы) { $('chips').innerHTML = чипы; $('chips')._h = чипы; }
   const занята = т.занята || т.ждут > 0;
   $('work').hidden = рисоватьХод() || !занята;
-  $('workText').textContent = т.занята ? (т.статус || '💻 Работает…') + (т.ждут > 0 ? ' · в очереди ещё ' + т.ждут : '') : 'В очереди: ' + т.ждут + ' — возьмёт, как освободится';
+  $('work').classList.toggle('busy', !!т.занята);
+  if (!$('workMk').firstChild) $('workMk').innerHTML = знак('run');
+  // знак «Рассвет» слева уже говорит «работает» — значок из начала статуса не повторяем (сам текст — как прислал сервер)
+  $('workText').textContent = т.занята ? (String(т.статус || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '') || 'Работает…') + (т.ждут > 0 ? ' · в очереди ещё ' + т.ждут : '') : 'В очереди: ' + т.ждут + ' — возьмёт, как освободится';
 }
 function рисоватьТему() {
   const key = С.открыта;
@@ -1541,7 +1623,8 @@ function рисоватьТему() {
     if (дн !== д) { д = дн; вещи.push({ k: 'd:' + дн, s: деньСловами(x.at), make: () => эл('div', 'day', деньСловами(x.at)) }); }
     const гр = [x];
     while (см && гр.length < 10 && вАльбом(гр[гр.length - 1], т.строки[n + 1])) гр.push(т.строки[++n]);
-    вещи.push({ k: 'r:' + x.id, s: хэш(JSON.stringify([см, гр.map((r) => [r.id, r.who, r.kind, r.text, r.html, r.at, r.кнопки, r.нажато, r.медиа, r.подпись, r.ссылка]), т.жмём[x.id]])),
+    вещи.push({ k: 'r:' + x.id, s: хэш(JSON.stringify([см, гр.map((r) => [r.id, r.who, r.kind, r.text, r.html, r.at, r.кнопки, r.нажато, r.медиа, r.подпись, r.ссылка]), т.жмём[x.id],
+      x.kind === 'план' && С.состХода === 'план'])),
       make: () => пузырь(x, т, гр) });
   }
   т.шлём.forEach((ш) => вещи.push({ k: 'p:' + ш.n, s: ш.сост, make: () => своё(ш) }));
@@ -1607,8 +1690,8 @@ function кудаСказать() {
   const темы = (С.список && С.список.темы) || [];
   if (!темы.length) { тост('Темы ещё не загрузились'); return; }
   листок('<h3>В какую тему сказать?</h3><p>Запишу голос и отправлю в выбранную тему.</p><div class="tiles">' + темы.map((t) => {
-    const [знак, g1, g2] = вид(t);
-    return '<button class="tile" data-say="' + esc(t.key) + '"><div class="ava sm" style="--g1:' + g1 + ';--g2:' + g2 + '">' + esc(знак) + '</div>' + esc(t.title || t.key) + '</button>';
+    const [эмодзи, g1, g2] = вид(t);
+    return '<button class="tile" data-say="' + esc(t.key) + '"><div class="ava sm" style="--g1:' + g1 + ';--g2:' + g2 + '">' + esc(эмодзи) + '</div>' + esc(t.title || t.key) + '</button>';
   }).join('') + '</div>');
 }
 // 🎤 3.04 (10.12, Ильнур: «Мне неудобно, что при нажатии на микрофон в приложении он переключает на помощника и я не вижу, что
@@ -1763,7 +1846,7 @@ document.addEventListener('click', (e) => {
     else if (что === 'ok' && key) {          // итог принят — убрать его здесь, в списке и на виджете
       const т = тема(key);
       т.убран = +((т.ход || {}).к) || 1; т.ход = null;
-      вСписок(т); шапкаТемы();
+      вСписок(т); рисоватьТему();
       звать({ действие: 'ок', key }).then((o) => { if (!o.ок) тост('Не убралось: ' + (o.ошибка || 'нет связи')); });
     }
     return;
@@ -1776,7 +1859,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((el = за('.row'))) { открытьТему(el.getAttribute('data-key')); return; }
-  if (за('#srvB')) { С.ещёСервер = !С.ещёСервер; былСписок = ''; рисоватьСписок(); return; }
+  if (за('#srvB') || за('.top .ttl')) { С.ещёСервер = !С.ещёСервер; былСписок = ''; рисоватьСписок(); return; }
   if ((el = за('[data-go]'))) { const куда = el.getAttribute('data-go'); if (куда !== 'temy') мост('go', куда); return; }
   if (за('#set')) { мост('go', 'nastroiki'); return; }
   if (за('#fab')) { кудаСказать(); return; }
@@ -1790,7 +1873,6 @@ document.addEventListener('click', (e) => {
   if (за('#scrim')) { безЛистка(); return; }
   if (за('#back')) { закрытьТему(); return; }
   if (за('#tg')) { const u = тема(С.открыта).ссылка || изСписка(С.открыта).ссылка; if (u) мост('open', u); return; }
-  if (за('#stop')) { сказать(С.открыта, 'стоп'); return; }
   if (за('#send')) { отправить(); return; }
   if (за('#mic')) { if (С.открыта) голосом(С.открыта); return; }
   if (за('#att')) { приложить(С.открыта); return; }
