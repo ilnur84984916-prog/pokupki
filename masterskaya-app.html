@@ -149,10 +149,26 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .row{display:flex;align-items:center;gap:13px;width:100%;padding:10px 14px;min-height:76px;position:relative}
 .row:active{background:var(--press)}
 .row+.row::before{content:"";position:absolute;top:0;left:80px;right:0;height:1px;background:var(--line)}
-.ava{width:54px;height:54px;border-radius:50%;flex:0 0 54px;display:grid;place-items:center;font-size:26px;position:relative;
-  background:linear-gradient(135deg,var(--g1,#64748b),var(--g2,#475569));box-shadow:inset 0 -4px 10px rgba(0,0,0,.16),0 3px 10px rgba(0,0,0,.16)}
-.ava.sm{width:40px;height:40px;flex-basis:40px;font-size:20px}
-.ava .mk{width:34px;height:34px;color:#fff}
+/* Аватары тем (3.10, шаг 4; Ильнур, 11.12: «1 2 3 и 4»): вместо цветных кругов с эмодзи — значок набора линией 2 на мягкой подложке
+   (лист ChatGPT avatars.png). Восемь семей оттенков: h-i индиго, h-g зелёная, h-a янтарь, h-r роза, h-b синяя, h-s сланец, h-o терракота,
+   h-v фиалка; сами цвета — у темы (светлые A C D, тёплые E, ночные B). Своя тема без значка — первая буква названия тем же цветом. */
+.ava{width:54px;height:54px;border-radius:50%;flex:0 0 54px;display:grid;place-items:center;position:relative;
+  background:var(--avb,#E7EAF0);color:var(--avf,#3F4A5E)}
+.ava.sm{width:40px;height:40px;flex-basis:40px}
+.ava .zi{width:28px;height:28px}
+.ava.sm .zi{width:22px;height:22px}
+.ava .bk{font-size:23px;font-weight:700;line-height:1}
+.ava.sm .bk{font-size:18px}
+.ava .mk{width:34px;height:34px;color:var(--avf)}
+.ava.sm .mk{width:26px;height:26px}
+.h-i{--avb:#E9E8FF;--avf:#4338CA}.h-g{--avb:#DDF3EA;--avf:#17694A}.h-a{--avb:#FBEBD5;--avf:#8A4A0B}.h-r{--avb:#FBE4EA;--avf:#9F1D45}
+.h-b{--avb:#DFEDFB;--avf:#1D5D99}.h-s{--avb:#E7EAF0;--avf:#3F4A5E}.h-o{--avb:#FBE6DA;--avf:#A23C17}.h-v{--avb:#F0E6FD;--avf:#6D32B5}
+[data-theme=E] .h-i{--avb:#E6E3F2;--avf:#4A3F8F}[data-theme=E] .h-g{--avb:#E1EAD7;--avf:#3F6B2A}[data-theme=E] .h-a{--avb:#F3E3C8;--avf:#80430B}
+[data-theme=E] .h-r{--avb:#F3DDDD;--avf:#8E2B3A}[data-theme=E] .h-b{--avb:#DDE6EC;--avf:#2F5873}[data-theme=E] .h-s{--avb:#E6E0D6;--avf:#5A5047}
+[data-theme=E] .h-o{--avb:#F3E1D8;--avf:#A63F24}[data-theme=E] .h-v{--avb:#EADFEC;--avf:#6E3C7A}
+[data-theme=B] .h-i{--avb:#2E2A6B;--avf:#C9C3FF}[data-theme=B] .h-g{--avb:#14423A;--avf:#9FF0D0}[data-theme=B] .h-a{--avb:#4A3418;--avf:#FFD9A3}
+[data-theme=B] .h-r{--avb:#4B1E33;--avf:#FFC2D6}[data-theme=B] .h-b{--avb:#173B5E;--avf:#B9DCFF}[data-theme=B] .h-s{--avb:#2B3350;--avf:#CBD3EA}
+[data-theme=B] .h-o{--avb:#4D2615;--avf:#FFC8A8}[data-theme=B] .h-v{--avb:#3B2463;--avf:#DCC8FF}
 .mid{flex:1;min-width:0}
 .l1{display:flex;align-items:baseline;gap:8px}
 .name{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -371,7 +387,7 @@ textarea::placeholder{color:var(--dim)}
 [data-theme=B] .pg-ic:is(.run,.ok)::before{content:"";position:absolute;inset:-8px;border-radius:50%;
   background:radial-gradient(closest-side,rgba(179,169,255,.62),rgba(179,169,255,0));animation:mkGlow 2.4s ease-in-out infinite;animation-delay:var(--mk0,0ms)}
 [data-theme=B] .pg-ic.ok::before{background:radial-gradient(closest-side,rgba(94,230,160,.5),rgba(94,230,160,0));animation:none;opacity:.9}
-[data-theme=B] .ava.run{box-shadow:inset 0 -4px 10px rgba(0,0,0,.16),0 0 18px rgba(139,124,255,.6)}
+[data-theme=B] .ava.run{box-shadow:0 0 18px rgba(139,124,255,.6)}
 [data-theme=B] .nb.on .zw{box-shadow:0 0 16px rgba(139,124,255,.42)}
 [data-theme=B] .pg-tm{font-size:20px;font-weight:800}
 [data-theme=B] .msg.plan .kbb:first-child,[data-theme=B] .b1{box-shadow:0 0 18px rgba(109,92,240,.5)}
@@ -396,6 +412,8 @@ textarea::placeholder{color:var(--dim)}
 [data-theme=C] .mk.run .r{animation-name:mkRayC}
 @keyframes mkRayC{0%,100%{opacity:.24;transform:scale(.78)}35%{opacity:1;transform:scale(1)}}
 [data-theme=C] .zi{stroke-width:2.3}
+[data-theme=C] .ava{border-radius:17px}
+[data-theme=C] .ava.sm{border-radius:13px}
 [data-theme=C] .nb .zw{border-radius:10px}
 [data-theme=C] .rb{width:52px;height:52px;flex-basis:52px}
 [data-theme=C] .msg{border-radius:20px}
@@ -546,7 +564,7 @@ textarea::placeholder{color:var(--dim)}
 </script>
 </head>
 <body>
-<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol></defs></svg><!--⟦/значки⟧-->
+<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-komanda" viewBox="0 0 24 24"><path d="M13 8A3.5 3.5 0 1 1 6 8A3.5 3.5 0 1 1 13 8ZM3.5 20V18.5A4 4 0 0 1 7.5 14.5H11.5A4 4 0 0 1 15.5 18.5V20M15.5 4.7A3.5 3.5 0 0 1 15.5 11.3M18.5 14.8A4 4 0 0 1 20.5 18.3V20"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol><symbol id="zn-a-uzly" viewBox="0 0 24 24"><path d="M14.6 5.6A2.6 2.6 0 1 1 9.4 5.6A2.6 2.6 0 1 1 14.6 5.6ZM8.4 17.6A2.6 2.6 0 1 1 3.2 17.6A2.6 2.6 0 1 1 8.4 17.6ZM20.8 17.6A2.6 2.6 0 1 1 15.6 17.6A2.6 2.6 0 1 1 20.8 17.6ZM12 8.2V11.6M12 11.6L7.75 15.6M12 11.6L16.25 15.6"/></symbol><symbol id="zn-a-telefon" viewBox="0 0 24 24"><path d="M13.8 6.6V5.5A2.5 2.5 0 0 0 11.3 3H6.5A2.5 2.5 0 0 0 4 5.5V18.5A2.5 2.5 0 0 0 6.5 21H11.3A2.5 2.5 0 0 0 13.8 18.5V16.2M12.9 6.6H18A2.5 2.5 0 0 1 20.5 9.1V11.1A2.5 2.5 0 0 1 18 13.6H14.6L11.9 16.1V13.4A2.5 2.5 0 0 1 10.4 11.1V9.1A2.5 2.5 0 0 1 12.9 6.6ZM7.9 17.6H9.9"/></symbol><symbol id="zn-a-okno" viewBox="0 0 24 24"><path d="M5.5 4.5H18.5A2.5 2.5 0 0 1 21 7V17A2.5 2.5 0 0 1 18.5 19.5H5.5A2.5 2.5 0 0 1 3 17V7A2.5 2.5 0 0 1 5.5 4.5ZM3 9H21M6.2 6.75h.01M9 6.75h.01M11.8 6.75h.01"/></symbol><symbol id="zn-a-chat" viewBox="0 0 24 24"><path d="M15 8.2V7A3 3 0 0 0 12 4H6A3 3 0 0 0 3 7V10A3 3 0 0 0 6 13L4.9 16.1L7.8 13M12.5 10H18A3 3 0 0 1 21 13V15.5A3 3 0 0 1 18 18.5L18.8 21.4L15 18.5H12.5A3 3 0 0 1 9.5 15.5V13A3 3 0 0 1 12.5 10Z"/></symbol><symbol id="zn-a-dokument" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M8.5 13H15.5M8.5 16.5H13"/></symbol><symbol id="zn-a-uchet" viewBox="0 0 24 24"><path d="M4 20.5H20M7 17V12M12 17V6.5M17 17V9.5"/></symbol><symbol id="zn-a-knigi" viewBox="0 0 24 24"><path d="M12 6.6C10.3 5.3 7.8 4.6 4 4.6V18C7.8 18 10.3 18.7 12 20C13.7 18.7 16.2 18 20 18V4.6C16.2 4.6 13.7 5.3 12 6.6ZM12 6.6V20"/></symbol><symbol id="zn-a-yarlyk" viewBox="0 0 24 24"><path d="M3.5 11.9V5.5A2 2 0 0 1 5.5 3.5H11.9L20.1 11.7A2 2 0 0 1 20.1 14.5L14.5 20.1A2 2 0 0 1 11.7 20.1ZM7.9 7.9h.01"/></symbol><symbol id="zn-a-poisk" viewBox="0 0 24 24"><path d="M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5ZM15.3 15.3L20 20"/></symbol><symbol id="zn-a-hlopushka" viewBox="0 0 24 24"><path d="M5.5 10H18.5A2 2 0 0 1 20.5 12V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V12A2 2 0 0 1 5.5 10ZM4.1 10L3.5 7.8L18.4 3.8L19.2 6.6L5.2 10.4M8.4 6.5L10.4 8.9M13.2 5.2L15.2 7.6"/></symbol><symbol id="zn-a-vopros" viewBox="0 0 24 24"><path d="M7 4.5H17A3 3 0 0 1 20 7.5V13A3 3 0 0 1 17 16H10.6L6.5 19.4V16A3 3 0 0 1 4 13V7.5A3 3 0 0 1 7 4.5ZM10.1 8.6A2 2 0 1 1 12.9 10.4C12.3 10.7 12 11.1 12 11.6M12 13.4h.01"/></symbol><symbol id="zn-a-kaska" viewBox="0 0 24 24"><path d="M3 18.5H21M5 18.5V16A7 7 0 0 1 19 16V18.5M10 9.4V13.4M14 9.4V13.4"/></symbol><symbol id="zn-a-rostok" viewBox="0 0 24 24"><path d="M12 21V11M12 14C12 10.6 9.6 8.3 5.5 8.3C5.5 11.7 7.9 14 12 14ZM12 11C12 7.2 14.6 4.6 18.5 4.6C18.5 8.4 15.9 11 12 11Z"/></symbol><symbol id="zn-a-chek" viewBox="0 0 24 24"><path d="M6 3.5H18V20.5L16 19L14 20.5L12 19L10 20.5L8 19L6 20.5ZM9 8H15M9 11.5H15M9 15H12.5"/></symbol><symbol id="zn-a-papka" viewBox="0 0 24 24"><path d="M3.5 7V17.5A2.5 2.5 0 0 0 6 20H18A2.5 2.5 0 0 0 20.5 17.5V10A2.5 2.5 0 0 0 18 7.5H12.2L10.2 4.5H6A2.5 2.5 0 0 0 3.5 7Z"/></symbol><symbol id="zn-a-proverka" viewBox="0 0 24 24"><path d="M9 4.5H7.5A2.5 2.5 0 0 0 5 7V18.5A2.5 2.5 0 0 0 7.5 21H16.5A2.5 2.5 0 0 0 19 18.5V7A2.5 2.5 0 0 0 16.5 4.5H15M10 3H14A1 1 0 0 1 15 4V5A1 1 0 0 1 14 6H10A1 1 0 0 1 9 5V4A1 1 0 0 1 10 3ZM8.8 13.6L11 15.8L15.3 11.4"/></symbol><symbol id="zn-a-grafik" viewBox="0 0 24 24"><path d="M4 4V20H20M7.5 15.5L11 11.5L13.8 14L19.3 7.8M15.6 7.6H19.4V11.4"/></symbol></defs></svg><!--⟦/значки⟧-->
 <div class="app" id="app">
   <div class="page" id="page">
     <header class="top">
@@ -607,11 +625,34 @@ textarea::placeholder{color:var(--dim)}
 const DEMO = /(?:^|[?&])demo=1(?:&|$)/.test(location.search);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ВИД = { pomoshnik: ['📱', '#3b82f6', '#6366f1'], n8n: ['⚙️', '#f43f5e', '#f97316'], stranicy: ['🌐', '#14b8a6', '#0ea5e9'],
-  obshiy: ['💬', '#8b5cf6', '#d946ef'], dengi: ['💰', '#22c55e', '#059669'], mashina: ['🚗', '#64748b', '#3b82f6'],
-  dom: ['🏠', '#f59e0b', '#ef4444'], dokumenty: ['📄', '#0ea5e9', '#6366f1'], uchet: ['📊', '#10b981', '#0ea5e9'],
-  biblioteka: ['📚', '#a855f7', '#6366f1'] };
-const вид = (t) => ВИД[t.key] || [t.icon || '💬', '#64748b', '#475569'];
+// Аватар темы (3.10): [значок набора zn-…, семья оттенков h-…]. Встроенные — по ключу (Студия N и Вопросы N — по началу ключа),
+// свои чаты — по значку из названия («🏗 Стройка»); незнакомый значок или 💬 — первая буква названия, оттенок — от ключа.
+const АВА = { pomoshnik: ['a-telefon', 'g'], n8n: ['a-uzly', 'i'], stranicy: ['a-okno', 'b'], obshiy: ['a-chat', 'a'], dengi: ['dengi', 'r'],
+  mashina: ['mashina', 's'], dom: ['dom', 'o'], dokumenty: ['a-dokument', 'b'], uchet: ['a-uchet', 'g'], biblioteka: ['a-knigi', 'v'],
+  podbor: ['a-yarlyk', 'r'], najti: ['a-poisk', 'b'], studio: ['a-hlopushka', 'v'], voprosy: ['a-vopros', 'a'], stroyka: ['a-kaska', 'o'],
+  sad: ['a-rostok', 'g'], nalogi: ['a-chek', 's'], raznoe: ['a-papka', 's'], dizayn: ['oformlenie', 'v'], proverki: ['a-proverka', 'g'],
+  otchety: ['a-grafik', 'i'] };
+const АВА_ЗНАЧОК = { '📱': 'a-telefon', '💻': 'kod', '🌐': 'a-okno', '💰': 'dengi', '💵': 'dengi', '💳': 'dengi', '🚗': 'mashina', '🚙': 'mashina',
+  '🏠': 'dom', '🏡': 'dom', '📄': 'a-dokument', '📃': 'a-dokument', '📊': 'a-uchet', '📚': 'a-knigi', '📖': 'a-knigi', '🛍': 'a-yarlyk',
+  '🏷': 'a-yarlyk', '🛒': 'pokupki', '🔎': 'a-poisk', '🔍': 'a-poisk', '🎬': 'a-hlopushka', '❓': 'a-vopros', '❔': 'a-vopros', '🏗': 'a-kaska',
+  '🔨': 'a-kaska', '🌳': 'a-rostok', '🌱': 'a-rostok', '🌿': 'a-rostok', '🧾': 'a-chek', '🗂': 'a-papka', '📁': 'a-papka', '📂': 'a-papka',
+  '🎨': 'oformlenie', '✅': 'a-proverka', '📈': 'a-grafik', '📉': 'a-grafik', '📷': 'foto', '📸': 'foto', '🧭': 'mysli', '💭': 'mysli',
+  '👥': 'komanda', '⚙': 'nastroyki', '🧹': 'poryadok', '📎': 'skrepka', '🗓': 'segodnya', '📅': 'segodnya', '📆': 'segodnya' };
+const ОТТЕНКИ = 'igarbsov';
+function аваТемы(t) {
+  const key = String((t && t.key) || ''), имя = String((t && t.title) || key);
+  const своё = АВА[key] || АВА[key.replace(/\d+$/, '')];
+  if (своё) return { зн: своё[0], h: своё[1] };
+  let n = 0;
+  for (const ч of key) n = (n * 31 + ч.codePointAt(0)) >>> 0;
+  const h = ОТТЕНКИ[n % ОТТЕНКИ.length], зн = АВА_ЗНАЧОК[String((t && t.icon) || '').replace(/\uFE0F/g, '').trim()];
+  if (зн) return { зн, h };
+  const б = /[0-9A-Za-zА-Яа-яЁё]/.exec(имя.replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, ''));
+  return { зн: '', б: б ? б[0].toUpperCase() : '•', h };
+}
+const аваСвг = (зн) => '<svg class="zi" aria-hidden="true"><use href="#zn-' + зн + '"/></svg>';
+// внутренность аватара: значок набора или буква; класс оттенка — отдельно (h-…)
+const аваВнутри = (а) => (а.зн ? аваСвг(а.зн) : '<b class="bk">' + esc(а.б) + '</b>');
 // «стоп» здесь нет (3.09): «Остановить» — одна, в карточке работы, пока тема работает; написать «стоп» можно и так
 const КОМАНДЫ = { чат: ['что в работе', 'новый разговор', 'что сделано', 'помощь'],
   код: ['что в работе', 'новый разговор', 'что сделано', 'что изменено', 'передача', 'помощь'] };
@@ -972,9 +1013,9 @@ function имяТемы(t) {
 // Старый сервер без «хода» — «В работе · 3 мин: читаю …» из статуса.
 const безРаботаю = (s) => String(s || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '').replace(/^(?:Работаю|Работает)(?![а-яё])[\s:·,—-]*/i, '').trim();
 function строкаТемы(t) {
-  const [эмодзи, g1, g2] = вид(t);
+  const а = аваТемы(t);
   const п = t.последнее || {};
-  let низ, кл = '', ава = esc(эмодзи), живо = '';
+  let низ, кл = '', ава = аваВнутри(а), живо = '';
   if (t.план) { низ = 'Ждёт вас · план'; кл = ' c-wait'; }
   else if (t.занята) {
     const в = видХода(t), счёт = в ? шагСлово(в.х).replace(/^шаг /, '') : '', ст = в ? '' : безРаботаю(t.статус);
@@ -989,7 +1030,7 @@ function строкаТемы(t) {
   else if (п.text) низ = (п.who === 'я' ? '<span class="you">Вы: </span>' : '') + esc(String(п.text).slice(0, 160));
   else низ = 'Пока пусто — напишите или скажите';
   return '<button class="row" data-key="' + esc(t.key) + '">'
-    + '<div class="ava' + (живо ? ' ' + живо : '') + '" style="--g1:' + g1 + ';--g2:' + g2 + '">' + ава + '</div>'
+    + '<div class="ava h-' + а.h + (живо ? ' ' + живо : '') + '">' + ава + '</div>'
     + '<div class="mid"><div class="l1"><span class="name">' + esc(имяТемы(t)) + '</span><span class="time' + (t.новых > 0 ? ' hot' : '') + '">'
     + esc(когдаКоротко(п.at)) + '</span></div>'
     + '<div class="l2"><span class="prev' + кл + '">' + низ + '</span>'
@@ -1589,9 +1630,10 @@ function сверить(бокс, список) {
 function шапкаТемы() {
   const key = С.открыта;
   if (!key) return;
-  const т = тема(key), л = изСписка(key), [эмодзи, g1, g2] = вид(л);
-  const ava = $('chAva');
-  ava.textContent = эмодзи; ava.style.setProperty('--g1', g1); ava.style.setProperty('--g2', g2);
+  const т = тема(key), л = изСписка(key), а = аваТемы({ key, title: т.title || л.title, icon: л.icon || т.icon });
+  const ava = $('chAva'), внутри = аваВнутри(а);
+  ava.className = 'ava sm h-' + а.h;
+  if (ava._h !== внутри) { ava.innerHTML = внутри; ava._h = внутри; }
   $('chName').textContent = (л.kind === 'код' || т.kind === 'код' ? '💻 ' : '') + имяТемы({ title: т.title || л.title || key, студия: л.студия });
   const с = (С.список && С.список.сервер) || {};
   $('chSub').textContent = !т.загружена ? 'обновляю…' : с.насвязи === false ? 'сервер не на связи — сообщение дождётся'
@@ -1690,8 +1732,8 @@ function кудаСказать() {
   const темы = (С.список && С.список.темы) || [];
   if (!темы.length) { тост('Темы ещё не загрузились'); return; }
   листок('<h3>В какую тему сказать?</h3><p>Запишу голос и отправлю в выбранную тему.</p><div class="tiles">' + темы.map((t) => {
-    const [эмодзи, g1, g2] = вид(t);
-    return '<button class="tile" data-say="' + esc(t.key) + '"><div class="ava sm" style="--g1:' + g1 + ';--g2:' + g2 + '">' + esc(эмодзи) + '</div>' + esc(t.title || t.key) + '</button>';
+    const а = аваТемы(t);
+    return '<button class="tile" data-say="' + esc(t.key) + '"><div class="ava sm h-' + а.h + '">' + аваВнутри(а) + '</div>' + esc(t.title || t.key) + '</button>';
   }).join('') + '</div>');
 }
 // 🎤 3.04 (10.12, Ильнур: «Мне неудобно, что при нажатии на микрофон в приложении он переключает на помощника и я не вижу, что
