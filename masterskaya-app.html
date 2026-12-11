@@ -189,6 +189,22 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .fab:active{transform:scale(.96)}
 .fab svg{width:24px;height:24px}
 .app.in-chat .fab,.app.in-chat .nav{opacity:0;pointer-events:none}
+/* «Сказать» сразу (3.12): пока идёт запись с первого листа — ряд значков тем над панелью записи вместо нижних кнопок */
+.kuda{position:absolute;left:0;right:0;bottom:0;z-index:22;padding:8px 0 calc(8px + var(--sb));background:var(--navbg);border-top:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.kuda[hidden],.app.in-chat .kuda{display:none}
+.kuda .kt{margin:0 16px 6px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kuda .kt b{color:var(--text)}
+.kuda .kr{display:flex;gap:2px;overflow-x:auto;padding:0 8px;scrollbar-width:none}
+.kuda .kr::-webkit-scrollbar{display:none}
+.kuda .kb{flex:0 0 70px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;border-radius:16px;font-size:11.5px;font-weight:600;
+  color:var(--muted);line-height:1.15;text-align:center}
+.kuda .kb span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:66px}
+.kuda .kb.on{background:var(--nbon);color:var(--accent)}
+.kuda .kb.on .ava{box-shadow:0 0 0 2.5px var(--accent)}
+.kuda .kb:active{background:var(--press)}
+.kuda .ksep{flex:0 0 1px;margin:10px 5px 22px;background:var(--line)}
+.app.say .fab,.app.say .nav{opacity:0;pointer-events:none}
 .nav{position:absolute;left:0;right:0;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
   padding:6px 6px calc(6px + var(--sb));background:var(--navbg);border-top:1px solid var(--line);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:opacity .2s}
@@ -579,6 +595,7 @@ textarea::placeholder{color:var(--dim)}
   <button class="fab" id="fab" aria-label="Сказать в тему">
     <svg class="zi" aria-hidden="true"><use href="#zn-skazat"/></svg>Сказать
   </button>
+  <div class="kuda" id="kuda" hidden></div>
   <nav class="nav" id="nav">
     <button class="nb on" data-go="temy"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-temy"/></svg></span>Темы</button>
     <button class="nb" data-go="pomoshnik"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-pomoshnik"/></svg></span>Помощник</button>
@@ -885,6 +902,7 @@ let цепь = Promise.resolve();       // свои сообщения уход�
 function сказать(key, текст, прежнее) {
   текст = String(текст || '').trim();
   if (!текст) return;
+  писалВ(key);
   const т = тема(key);
   const ш = прежнее || { n: ++счёт, текст, at: Date.now(), сост: 'идёт' };
   ш.сост = 'идёт';
@@ -913,6 +931,7 @@ function сказать(key, текст, прежнее) {
 const ждёмФайл = {};
 function приложить(key) {
   if (!key) return;
+  писалВ(key);
   if (!P || typeof P.attach !== 'function') { тост('📎 Фото и файлы — в новой версии «Помощника» (3.01). Пока — через Telegram'); return; }
   const подпись = $('inp').value.trim().slice(0, 900);
   const id = 'f' + (++счёт);
@@ -1748,6 +1767,70 @@ function голосом(key) {
   }
   мост('say', key, имя);
 }
+// ——— «Сказать» сразу (3.12; Ильнур 11.12: «Я нажимаю ее, и он предлагает мне, куда записать. А можно сделать так, чтобы уже
+// сразу автоматически записывалось… если я ничего не выберу, то уже пишется вопросы 1 или вопросы 2, исходя из того, что было
+// последним из вопросов… во время речи я могу выбрать… куда можно было бы в иное место это записать… сначала предлагает то, что
+// было более последним из используемых… 5 или 6 иконок… а дальше… в каком-то логическом порядке… остальные иконки все»).
+// Кнопка «Сказать» сразу пишет в ту из «Вопросов», куда писали последней (не писали — «Вопросы 1»), тему не открывает; пока идёт
+// запись — ряд значков над панелью: до 6 тем, куда писали последними (первой — куда пишет сейчас), за чертой все остальные в порядке
+// списка (код, папки чатов, прочие чаты). Тронул значок — та же запись уйдёт туда (P.recTo, приложение отвечает «to»). Куда писали —
+// помнит телефон (мс:куда: текст, голос, файлы); пока своего мало — добирают темы, где последним писали вы. Приложение старее 3.12
+// (нет P.recTo) — листок «В какую тему сказать?», как раньше.
+const ВОПРОСЫ = ['voprosy1', 'voprosy2'], НЕДАВНИХ = 6;
+function писалВ(key) {
+  if (!key) return;
+  хран.класть('мс:куда', [key].concat((хран.взять('мс:куда') || []).filter((k) => k !== key)).slice(0, 30));
+}
+function недавниеКуда(темы) {
+  const есть = (k) => темы.some((t) => t.key === k);
+  const свои = (хран.взять('мс:куда') || []).filter((k, i, a) => есть(k) && a.indexOf(k) === i);
+  const ещё = темы.filter((t) => t.последнее && t.последнее.who === 'я' && !свои.includes(t.key))
+    .sort((a, b) => (+b.последнее.at || 0) - (+a.последнее.at || 0)).map((t) => t.key);
+  return свои.concat(ещё);
+}
+// Постоянный порядок — как в списке под «Последними»: код, папки чатов (основные, потом свои), чаты без папки.
+function порядокТем(темы) {
+  const код = темы.filter((t) => t.kind === 'код'), чаты = темы.filter((t) => t.kind !== 'код');
+  const папки = ПАПКИ_ОСН.slice();
+  чаты.forEach((t) => { if (t.папка && !папки.includes(t.папка)) папки.push(t.папка); });
+  return код.concat(...папки.map((п) => чаты.filter((t) => t.папка === п)), чаты.filter((t) => !t.папка));
+}
+function кудаСразу(темы) {
+  const есть = (k) => темы.some((t) => t.key === k);
+  return недавниеКуда(темы).find((k) => ВОПРОСЫ.includes(k)) || ВОПРОСЫ.find(есть) || (порядокТем(темы)[0] || {}).key || '';
+}
+function рядКуда() {
+  const с = С.сказ, темы = (С.список && С.список.темы) || [];
+  if (!с || !с.идёт) { $('kuda').hidden = true; $('kuda').innerHTML = ''; $('app').classList.remove('say'); return; }
+  const по = (k) => темы.find((t) => t.key === k) || изСписка(k);
+  if (!с.ряд) {      // ряд собирается раз на запись — значки не прыгают, пока выбираешь
+    const нед = [с.key].concat(недавниеКуда(темы)).filter((k, i, a) => a.indexOf(k) === i).slice(0, НЕДАВНИХ);
+    с.ряд = { нед, прочие: порядокТем(темы).map((t) => t.key).filter((k) => !нед.includes(k)) };
+  }
+  const значок = (k) => {
+    const t = по(k), а = аваТемы(t);
+    return '<button class="kb' + (k === с.key ? ' on' : '') + '" data-kuda="' + esc(k) + '" aria-pressed="' + (k === с.key) + '"><div class="ava sm h-' + а.h + '">'
+      + аваВнутри(а) + '</div><span>' + esc(имяТемы(t)) + '</span></button>';
+  };
+  $('kuda').innerHTML = '<div class="kt">🎤 Пишу в <b>' + esc(имяТемы(по(с.key))) + '</b> · тронь значок — уйдёт туда</div><div class="kr">'
+    + с.ряд.нед.map(значок).join('') + (с.ряд.прочие.length ? '<i class="ksep"></i>' + с.ряд.прочие.map(значок).join('') : '') + '</div>';
+  $('kuda').hidden = false; $('app').classList.add('say');
+}
+function сказатьСразу() {
+  const темы = (С.список && С.список.темы) || [];
+  if (!P || typeof P.recTo !== 'function' || typeof P.rec !== 'function') { кудаСказать(); return; }
+  if (!темы.length) { тост('Темы ещё не загрузились'); return; }
+  const key = кудаСразу(темы), т = темы.find((x) => x.key === key);
+  if (!т) { кудаСказать(); return; }
+  С.сказ = { key, идёт: false, at: Date.now() };
+  try { $('inp').blur(); P.rec(key, т.title || key); } catch (e) { С.сказ = null; кудаСказать(); }
+}
+function сменитьКуда(key) {
+  const с = С.сказ;
+  if (!с || !с.идёт || !key || key === с.key) return;
+  с.key = key; рядКуда();          // видно сразу; приложение подтвердит событием «to»
+  try { P.recTo(key, изСписка(key).title || key); } catch (e) { /* старое приложение — уйдёт, куда начали */ }
+}
 const голоса = {};       // id записи → её пузырь внизу темы
 function безЗаписи() { $('app').classList.remove('rec'); }
 function вНизТемы() {
@@ -1757,15 +1840,23 @@ function вНизТемы() {
 window.onPomoRec = function (e) {
   if (typeof e === 'string') { try { e = JSON.parse(e); } catch (x) { return false; } }
   if (!e || !e.key || !/^[a-z0-9_]{2,20}$/.test(String(e.key))) return false;
-  const т = тема(e.key);
+  const т = тема(e.key), с = С.сказ;
   if (e.state === 'rec') {                              // запись идёт: строку ввода прячем, тема — до последнего сообщения
     $('app').classList.add('rec');
+    if (с && !с.идёт && с.key === e.key && Date.now() - с.at < 120000) { с.идёт = true; с.id = e.id; рядКуда(); }
     if (С.открыта === e.key) вНизТемы();
     return true;
   }
+  if (e.state === 'to') {                               // 3.12: тему записи сменили значком — приложение подтвердило
+    if (с && с.идёт && с.id === e.id) { с.key = e.key; рядКуда(); }
+    return true;
+  }
+  if (с && (с.id === e.id || !с.идёт) && (e.state === 'off' || e.state === 'send')) { С.сказ = null; рядКуда(); }
   if (e.state === 'off') { безЗаписи(); return true; }  // отменили, не записалось, микрофон не дался
   if (e.state === 'send') {
     безЗаписи();
+    писалВ(e.key);
+    if (С.открыта !== e.key) тост('🎤 Отправляю в «' + имяТемы(изСписка(e.key)) + '»');
     const ш = { n: ++счёт, текст: '🎤 …', at: Date.now(), сост: 'идёт', голос: true };
     голоса[e.id] = ш; т.шлём.push(ш); т.вниз = true;
     if (С.открыта === e.key) { рисоватьТему(); вНизТемы(); }
@@ -1781,6 +1872,7 @@ window.onPomoRec = function (e) {
     ш.текст = '🎤 ' + (слова || 'голосовое'); ш.сост = 'ушло'; ш.at = Date.now();
     безБеды('дело'); С.менялось = true; т.вниз = true;
     свежо(e.key);
+    if (!С.открыта) { тост('🎤 Ушло в «' + имяТемы(изСписка(e.key)) + '»'); грузитьСписок(); }
   } else if (e.queued) {
     ш.сост = 'очередь'; ш.at = Date.now();
     тост('Нет связи — запись сохранена, отправлю сама');
@@ -1904,7 +1996,8 @@ document.addEventListener('click', (e) => {
   if (за('#srvB') || за('.top .ttl')) { С.ещёСервер = !С.ещёСервер; былСписок = ''; рисоватьСписок(); return; }
   if ((el = за('[data-go]'))) { const куда = el.getAttribute('data-go'); if (куда !== 'temy') мост('go', куда); return; }
   if (за('#set')) { мост('go', 'nastroiki'); return; }
-  if (за('#fab')) { кудаСказать(); return; }
+  if (за('#fab')) { сказатьСразу(); return; }
+  if ((el = за('[data-kuda]'))) { сменитьКуда(el.getAttribute('data-kuda')); return; }
   if ((el = за('[data-say]'))) { безЛистка(); голосом(el.getAttribute('data-say')); return; }
   if ((el = за('[data-sheet]'))) {
     const к = el.getAttribute('data-cmd-ok');
