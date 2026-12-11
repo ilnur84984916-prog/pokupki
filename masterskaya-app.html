@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="app" content="masterskaya-app:1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FFFFFF">
 <title>🧠 Мастерская</title>
 <!--
   Лист «🧠 Мастерская» в «Помощнике» (Ильнур, 05.12: «А давай» — вариант А: первым листом темы Мастерской, свайп влево —
@@ -14,25 +15,71 @@
   Проверка — pokupki/widget/test_masterskaya_ui.js. В браузере без приложения: ?demo=1 (выдуманные данные).
 -->
 <style>
-:root{
-  --page:#F1F3F7; --card:#FFFFFF; --card2:#F6F7FA; --text:#1C1C1E; --muted:#6E6E73; --dim:#8E8E93; --accent:#2481CC;
-  --tonal:#E9F2FB; --line:#E5E7EC; --warnbg:#FFF0E3; --warn:#B04A0C; --ok:#15803D; --okbg:#E7F6EC; --red:#C62828;
-  --redbg:#FDECEC; --me:#2481CC; --metext:#fff; --top:rgba(241,243,247,.94); --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
-  --codebg:rgba(27,31,36,.07); --press:rgba(0,0,0,.06);
-  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); --ease:cubic-bezier(.2,.8,.2,1);
+/* Пять тем листа (3.07, 11.12; Ильнур: «на выбор то 5 тем… сначала дай мне темы новые мастерской 5 штук»): буква — в
+   html[data-theme], ставит скрипт в <head> (Pomo.theme() приложения, ?theme=, иначе тёмная система → B, светлая → D).
+   A «Воздух» · B «Ночное стекло» · C «Плитки» · D «Одно главное» · E «Тёплая бумага». Без буквы — D. */
+:root,[data-theme=D]{
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); --ease:cubic-bezier(.2,.8,.2,1); color-scheme:light;
+  --font:"Golos Text",system-ui,Roboto,sans-serif; --hfont:var(--font); --rad:22px; --aipad:2px 4px 0;
+  --page:#FFFFFF; --bgimg:var(--page); --card:#FFFFFF; --card2:#F1F2F6; --text:#14151A; --muted:#646A76; --dim:#626877;
+  --accent:#4F46E5; --accbtn:#4F46E5; --onacc:#fff; --tonal:#EEEDFF; --line:#EEF0F3; --cardbd:#E3E5EA;
+  --warnbg:#FFF4E5; --warn:#9A4A00; --ok:#137333; --okbg:#E8F6EC; --red:#C62828; --redbg:#FDECEC;
+  --me:#F1F2F6; --metext:#14151A; --mebd:transparent; --aib:transparent; --aibd:transparent; --aif:var(--page);
+  --plbg:#F7F6FF; --plbd:#C7C3FF; --pllbl:var(--accent); --b2bg:#fff;
+  --top:rgba(255,255,255,.94); --navbg:var(--top); --nbon:transparent; --shadow:none; --codebg:rgba(20,21,26,.06); --press:rgba(0,0,0,.05);
+  --chipbg:var(--card2); --chipbd:transparent; --fieldbg:var(--card2); --fieldbd:transparent;
+  --rbbg:var(--accbtn); --rbsh:0 8px 18px -6px rgba(79,70,229,.6); --fabbg:var(--accbtn); --fabsh:0 10px 24px -6px rgba(79,70,229,.55);
+  --logo:linear-gradient(135deg,#7C74FF,#4F46E5); --stopbg:var(--redbg); --stopfg:var(--red); --stopbd:transparent;
 }
-@media (prefers-color-scheme:dark){:root{
-  --page:#0F1115; --card:#1B1E24; --card2:#23272F; --text:#F2F2F7; --muted:#A1A1A6; --dim:#7C7F87; --accent:#4EA3E8;
-  --tonal:#23303C; --line:#2A2E36; --warnbg:#3B2A1B; --warn:#FFB37A; --ok:#4ADE80; --okbg:#16301F; --red:#F87171;
-  --redbg:#3A1D1D; --me:#2B6CB0; --metext:#fff; --top:rgba(15,17,21,.94); --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
-  --codebg:rgba(255,255,255,.09); --press:rgba(255,255,255,.07);
-}}
+[data-theme=A]{
+  --font:Inter,system-ui,Roboto,sans-serif; --rad:20px;
+  --page:#F4F5F7; --card:#FFFFFF; --card2:#EEF1F5; --text:#111318; --muted:#5D6472; --dim:#646B78;
+  --accent:#1F5BDB; --accbtn:#2563EB; --tonal:#E8EFFD; --line:#E6E8EC; --cardbd:transparent;
+  --warn:#A14B05; --red:#C81E1E; --me:#2563EB; --metext:#fff; --plbg:#fff; --plbd:#E6E8EC; --b2bg:#EEF1F5;
+  --top:rgba(244,245,247,.92); --navbg:#fff; --shadow:0 1px 2px rgba(16,24,40,.04); --codebg:rgba(17,19,24,.06);
+  --chipbg:#fff; --fieldbg:#fff; --fieldbd:#E6E8EC; --rbsh:none; --fabsh:0 10px 24px -8px rgba(37,99,235,.55);
+  --logo:linear-gradient(135deg,#5B8CFF,#2563EB); --stopbg:#fff;
+}
+[data-theme=B]{
+  color-scheme:dark; --font:Manrope,system-ui,Roboto,sans-serif; --rad:24px;
+  --page:#0D0E1E; --bgimg:radial-gradient(130% 55% at 50% -12%,#2C2470 0%,#0D0E1E 52%,#07080F 100%); --aif:#0B0C19;
+  --card:#15182F; --card2:rgba(255,255,255,.08); --text:#EEF0FF; --muted:#A3A8C3; --dim:#9096B4;
+  --accent:#B3A9FF; --accbtn:#6D5CF0; --tonal:rgba(139,124,255,.18); --line:rgba(255,255,255,.09); --cardbd:rgba(255,255,255,.08);
+  --warnbg:#3A2A17; --warn:#FFB86B; --ok:#5EE6A0; --okbg:#123326; --red:#FF9A9A; --redbg:#3A1B26;
+  --me:#1C1F3D; --metext:#EEF0FF; --mebd:rgba(255,255,255,.1); --plbg:#15182F; --plbd:rgba(139,124,255,.3); --b2bg:rgba(255,255,255,.08);
+  --top:rgba(13,14,30,.78); --navbg:rgba(21,24,47,.9); --nbon:rgba(139,124,255,.2); --shadow:0 8px 24px rgba(0,0,0,.3);
+  --codebg:rgba(255,255,255,.09); --press:rgba(255,255,255,.07); --chipbg:rgba(255,255,255,.06); --chipbd:rgba(255,255,255,.1);
+  --fieldbg:#15182F; --fieldbd:rgba(255,255,255,.1);
+  --rbbg:radial-gradient(circle at 36% 30%,#E4DEFF,#8B7CFF 45%,#4B3FD1); --rbsh:0 0 18px rgba(139,124,255,.6);
+  --fabbg:linear-gradient(135deg,#6D5CF0,#4B3FD1); --fabsh:0 0 26px rgba(109,92,240,.55);
+  --logo:radial-gradient(circle at 36% 30%,#E4DEFF 0%,#8B7CFF 38%,#4B3FD1 80%); --stopbg:rgba(255,255,255,.06); --stopbd:rgba(255,255,255,.1);
+}
+[data-theme=C]{
+  --font:Onest,system-ui,Roboto,sans-serif; --rad:24px; --aipad:12px 15px 8px;
+  --page:#ECEEF2; --card:#FFFFFF; --card2:#F3F4F7; --text:#15171C; --muted:#585F6B; --dim:#5F6672;
+  --accent:#1A52E6; --accbtn:#1F5EFF; --tonal:#DCE6FF; --line:#E1E4EA; --cardbd:transparent;
+  --warnbg:#FFF1DB; --warn:#8A4B00; --ok:#166534; --okbg:#DCF5E3; --red:#B42318; --redbg:#FDE7E7;
+  --me:#15171C; --metext:#fff; --aib:#fff; --aif:#fff; --plbg:#FFF1DB; --plbd:transparent; --pllbl:#8A4B00;
+  --top:rgba(236,238,242,.94); --navbg:#fff; --nbon:#DCE6FF; --codebg:rgba(21,23,28,.06);
+  --chipbg:#fff; --fieldbg:#fff; --rbsh:none; --fabbg:#15171C; --fabsh:0 10px 24px -8px rgba(21,23,28,.5); --logo:#15171C;
+}
+[data-theme=E]{
+  --hfont:Lora,Georgia,"Noto Serif",serif; --rad:20px; --aipad:12px 2px 0;
+  --page:#F6F1E8; --card:#FFFDF8; --card2:#EFE8DC; --text:#2A2622; --muted:#655C52; --dim:#6B6157;
+  --accent:#A63F24; --accbtn:#B4472A; --tonal:#F3E1D8; --line:#E5DCCD; --cardbd:#E5DCCD;
+  --warnbg:#F8EBD3; --warn:#87470C; --ok:#3F6B2A; --okbg:#E6EDD8; --red:#9B2C1A; --redbg:#F6E0D9;
+  --me:#EDE4D3; --metext:#2A2622; --aibd:#E5DCCD; --plbg:#FFFDF8; --plbd:#E5DCCD; --b2bg:transparent;
+  --top:rgba(246,241,232,.94); --navbg:#F6F1E8; --codebg:rgba(42,38,34,.07); --press:rgba(42,38,34,.06);
+  --chipbg:transparent; --chipbd:#D9CDBB; --fieldbg:transparent; --fieldbd:#D9CDBB;
+  --rbbg:#2A2622; --rbsh:none; --fabbg:#2A2622; --fabsh:0 10px 22px -8px rgba(42,38,34,.5);
+  --logo:linear-gradient(135deg,#C7603F,#9B3A22); --stopbg:transparent; --stopbd:#D9CDBB;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--page);color:var(--text);overscroll-behavior:none;
-  font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+  font-family:var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
 [hidden]{display:none!important}
-.app{position:fixed;inset:0;overflow:hidden;background:var(--page)}
+.app{position:fixed;inset:0;overflow:hidden;background:var(--bgimg)}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
@@ -46,16 +93,16 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(12px + var(--st)) 12px 10px 16px;
   background:var(--top);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none;
-  background:linear-gradient(135deg,#6366f1,#3b82f6);box-shadow:0 6px 16px rgba(59,130,246,.3)}
+  background:var(--logo)}
 .ttl{flex:1;min-width:0}
-.ttl h1{margin:0;font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.3px}
+.ttl h1{margin:0;font-family:var(--hfont);font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.3px}
 .sub{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:0 0 48px;font-size:22px;color:var(--muted)}
 .ib:active{background:var(--press)}
 .ib svg{width:24px;height:24px;display:block}
 
-.srv{display:block;width:calc(100% - 24px);margin:4px 12px 2px;padding:12px 14px;border-radius:20px;background:var(--card);
-  border:1px solid var(--line);box-shadow:var(--shadow)}
+.srv{display:block;width:calc(100% - 24px);margin:4px 12px 2px;padding:12px 14px;border-radius:var(--rad);background:var(--card);
+  border:1px solid var(--cardbd);box-shadow:var(--shadow)}
 .srv .r1{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700}
 .srv .r1 small{font-weight:400;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srv .chev{margin-left:auto;color:var(--dim);transition:transform .2s}
@@ -68,7 +115,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .mt{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--muted)}
 .mt b{color:var(--text);font-weight:600;white-space:nowrap}
 .bar{height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#60a5fa,#3b82f6);transition:width .4s var(--ease)}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--accbtn);transition:width .4s var(--ease)}
 .bar.g i{background:linear-gradient(90deg,#4ade80,#16a34a)}
 
 .sec{display:flex;align-items:center;gap:8px;margin:18px 22px 8px;font-size:12.5px;font-weight:700;letter-spacing:1px;
@@ -77,7 +124,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .sec.pap{width:calc(100% - 44px);min-height:30px}
 .sec.pap .ch{margin-left:auto;font-style:normal;font-size:15px;transition:transform .2s var(--ease)}
 .sec.pap.shut .ch{transform:rotate(-90deg)}
-.list{margin:0 12px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.list{margin:0 12px;background:var(--card);border:1px solid var(--cardbd);border-radius:var(--rad);overflow:hidden;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center;gap:13px;width:100%;padding:10px 14px;min-height:76px;position:relative}
 .row:active{background:var(--press)}
 .row+.row::before{content:"";position:absolute;top:0;left:80px;right:0;height:1px;background:var(--line)}
@@ -97,7 +144,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .prev{flex:1;min-width:0;font-size:14.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prev.c-work{color:var(--accent)}.prev.c-wait{color:var(--warn);font-weight:600}
 .prev .you{color:var(--text);opacity:.8}
-.badge{min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;
+.badge{min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--accbtn);color:var(--onacc);font-size:13px;font-weight:700;
   display:grid;place-items:center;flex:none}
 .tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;flex:none;background:var(--line);color:var(--muted)}
 .typing i{display:inline-block;width:4px;height:4px;margin-left:2px;border-radius:50%;background:currentColor;vertical-align:middle;animation:blink 1.2s infinite}
@@ -106,30 +153,30 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .empty{margin:40px 24px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
 
 .fab{position:absolute;right:16px;bottom:calc(78px + var(--sb));z-index:20;height:56px;padding:0 22px 0 18px;border-radius:28px;
-  display:flex;align-items:center;gap:9px;font-weight:700;font-size:16.5px;color:#fff;
-  background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 10px 24px rgba(29,78,216,.4);transition:transform .14s var(--ease),opacity .2s}
+  display:flex;align-items:center;gap:9px;font-weight:700;font-size:16.5px;color:var(--onacc);
+  background:var(--fabbg);box-shadow:var(--fabsh);transition:transform .14s var(--ease),opacity .2s}
 .fab:active{transform:scale(.96)}
 .fab svg{width:24px;height:24px}
 .app.in-chat .fab,.app.in-chat .nav{opacity:0;pointer-events:none}
 .nav{position:absolute;left:0;right:0;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
-  padding:6px 6px calc(6px + var(--sb));background:var(--top);border-top:1px solid var(--line);
+  padding:6px 6px calc(6px + var(--sb));background:var(--navbg);border-top:1px solid var(--line);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:opacity .2s}
 .nb{min-height:56px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   font-size:12px;font-weight:600;color:var(--muted)}
 .nb .e{font-size:21px;line-height:1.1}
 .nb:active{background:var(--press)}
-.nb.on{background:var(--tonal);color:var(--accent)}
+.nb.on{background:var(--nbon);color:var(--accent)}
 
 /* ——— тема ——— */
-.chat{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--page);transform:translateX(100%);
+.chat{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bgimg);transform:translateX(100%);
   visibility:hidden;transition:transform .28s var(--ease),visibility 0s .28s;box-shadow:-14px 0 30px rgba(0,0,0,.18)}
 .chat.open{transform:none;visibility:visible;transition:transform .28s var(--ease),visibility 0s}
 .chat.drag{transition:none}
 .ch-top{display:flex;align-items:center;gap:4px;padding:calc(6px + var(--st)) 6px 6px 2px;background:var(--top);border-bottom:1px solid var(--line)}
 .ch-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 6px}
 .ch-ttl{min-width:0;flex:1}
-.ch-ttl .name{font-size:17px;display:block}
-.stopb{height:40px;padding:0 14px;border-radius:20px;background:var(--redbg);color:var(--red);font-weight:700;font-size:14px;flex:none}
+.ch-ttl .name{font-family:var(--hfont);font-size:17px;display:block}
+.stopb{height:40px;padding:0 14px;border-radius:20px;background:var(--stopbg);color:var(--stopfg);border:1px solid var(--stopbd);font-weight:700;font-size:14px;flex:none}
 .stopb:active{opacity:.7}
 .mwrap{flex:1;min-height:0;position:relative;display:flex}
 .msgs{flex:1;overflow-y:auto;padding:12px 10px 10px;display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain}
@@ -145,25 +192,25 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .st.mine{align-self:flex-end;background:var(--tonal);color:var(--accent);border-color:transparent}
 .st time{opacity:.7;margin-left:6px;font-size:11.5px}
 .msg{max-width:88%;padding:9px 13px 7px;border-radius:20px;font-size:16px;line-height:1.42;overflow-wrap:anywhere;position:relative}
-.msg.me{align-self:flex-end;background:var(--me);color:var(--metext);border-bottom-right-radius:6px}
-.msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:var(--shadow)}
-.msg.plan{border-color:#f59e0b}
+.msg.me{align-self:flex-end;background:var(--me);color:var(--metext);border:1px solid var(--mebd);border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:var(--aib);border:1px solid var(--aibd);border-bottom-left-radius:6px;padding:var(--aipad)}
+.msg.plan{background:var(--plbg);border-color:var(--plbd);box-shadow:var(--shadow);padding:11px 14px 8px;--aif:var(--plbg)}
 /* 10.12, Ильнур: «текст от тебя идёт не во весь размер экрана» — ответ ИИ во всю ширину, свои — справа, как были */
 .msg.ai{align-self:stretch;max-width:none}
 .msg.pend{opacity:.7}
 .msg.fail{background:var(--redbg);color:var(--red)}
-.lbl{font-size:12.5px;font-weight:700;color:var(--warn);margin-bottom:4px}
+.lbl{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--pllbl);margin-bottom:6px}
 .txt{white-space:pre-wrap}
 .txt code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:var(--codebg);padding:1px 5px;border-radius:6px}
 .txt pre{margin:6px 0;padding:9px 11px;border-radius:12px;background:var(--codebg);overflow-x:auto;font-size:13.5px;line-height:1.35;
   font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre}
 .txt pre code{background:none;padding:0;font-size:inherit}
 .txt a{color:var(--accent);text-decoration:underline;cursor:pointer}
-.me .txt a{color:#fff}
+.me .txt a{color:inherit}
 .txt blockquote{margin:5px 0;padding:3px 0 3px 10px;border-left:3px solid var(--accent);color:var(--muted)}
 .txt blockquote.fold{max-height:4.4em;overflow:hidden;position:relative;cursor:pointer}
 .txt blockquote.fold::after{content:"показать ▾";position:absolute;right:0;bottom:0;padding:0 4px 0 18px;font-size:12.5px;color:var(--accent);
-  background:linear-gradient(90deg,transparent,var(--card) 35%)}
+  background:linear-gradient(90deg,transparent,var(--aif) 35%)}
 .txt blockquote.fold.all{max-height:none}.txt blockquote.fold.all::after{display:none}
 .spoiler{background:var(--muted);color:transparent;border-radius:4px;cursor:pointer}
 .spoiler.all{background:none;color:inherit}
@@ -175,7 +222,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .kbb:active{opacity:.7}
 .kbb[disabled]{opacity:.5}
 .pressed{margin-top:6px;font-size:13px;font-weight:600;color:var(--ok)}
-.down{position:absolute;right:14px;bottom:12px;z-index:32;height:44px;padding:0 16px;border-radius:22px;background:var(--accent);color:#fff;
+.down{position:absolute;right:14px;bottom:12px;z-index:32;height:44px;padding:0 16px;border-radius:22px;background:var(--accbtn);color:var(--onacc);
   font-weight:700;font-size:14px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 
 .wbar{display:flex;align-items:center;gap:9px;margin:0 8px 6px;padding:8px 12px;border-radius:14px;background:var(--tonal);color:var(--accent);
@@ -184,7 +231,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .wbar span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* ход работы: этапы с галками, кружок, время (06.12) */
 .tnum{font-variant-numeric:tabular-nums}
-.prog{margin:0 8px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden;--tone:var(--accent);--tbg:var(--tonal)}
+.prog{margin:0 8px 6px;border-radius:18px;background:var(--card);border:1px solid var(--cardbd);box-shadow:var(--shadow);overflow:hidden;--tone:var(--accent);--tbg:var(--tonal)}
 .prog.t-quiet,.prog.t-limit,.prog.t-plan,.prog.t-stop{--tone:var(--warn);--tbg:var(--warnbg)}
 .prog.t-done{--tone:var(--ok);--tbg:var(--okbg)}
 .prog.t-err{--tone:var(--red);--tbg:var(--redbg)}
@@ -230,7 +277,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (prefers-reduced-motion:reduce){.pg-ic.run,.pg-steps li.c .pgk{animation-duration:2.6s}.pg-segs i.c{animation:none;opacity:.5}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 8px 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;height:40px;padding:0 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;
+.chip{flex:none;height:40px;padding:0 14px;border-radius:20px;background:var(--chipbg);border:1px solid var(--chipbd);font-size:14px;font-weight:600;
   white-space:nowrap;color:var(--text)}
 .chip:active{background:var(--press)}
 .composer{padding:8px 0 calc(8px + var(--sb));background:var(--top);border-top:1px solid var(--line)}
@@ -238,13 +285,13 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 /* 🎤 3.04: запись идёт в панели приложения под страницей — строку ввода прячем, тема видна целиком */
 .app.rec .chips,.app.rec .cbar{display:none}
 .app.rec .composer{padding:6px 0 0}
-.field{flex:1;min-height:50px;display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:25px;padding:0 16px}
+.field{flex:1;min-height:50px;display:flex;align-items:center;background:var(--fieldbg);border:1px solid var(--fieldbd);border-radius:25px;padding:0 16px}
 .field:focus-within{border-color:var(--accent)}
 textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16.5px;resize:none;max-height:130px;line-height:1.35;
   padding:13px 0;display:block}
 textarea::placeholder{color:var(--dim)}
-.rb{width:50px;height:50px;border-radius:50%;flex:0 0 50px;display:grid;place-items:center;color:#fff;
-  background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 6px 16px rgba(37,99,235,.35)}
+.rb{width:50px;height:50px;border-radius:50%;flex:0 0 50px;display:grid;place-items:center;color:var(--onacc);
+  background:var(--rbbg);box-shadow:var(--rbsh)}
 .rb:active{transform:scale(.94)}
 .rb svg{width:24px;height:24px}
 .ab{width:42px;height:50px;flex:0 0 42px;display:grid;place-items:center;color:var(--dim);border-radius:50%}
@@ -264,7 +311,7 @@ textarea::placeholder{color:var(--dim)}
   border-radius:26px 26px 0 0;padding:8px 14px calc(16px + var(--sb));transform:translateY(105%);transition:transform .28s var(--ease)}
 .sheet.on{transform:none}
 .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
-.sheet h3{margin:2px 4px 4px;font-size:19px}
+.sheet h3{margin:2px 4px 4px;font-family:var(--hfont);font-size:19px}
 .sheet p{margin:0 4px 14px;font-size:14px;color:var(--muted);line-height:1.4}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:98px;border-radius:18px;background:var(--card2);
@@ -272,16 +319,113 @@ textarea::placeholder{color:var(--dim)}
 .tile:active{background:var(--press)}
 .btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
 .b1,.b2{min-height:54px;border-radius:16px;font-weight:700;font-size:16px;text-align:center}
-.b1{background:var(--accent);color:#fff}.b2{background:var(--card2);border:1px solid var(--line)}
+.b1{background:var(--accbtn);color:var(--onacc)}.b2{background:var(--card2);border:1px solid var(--line)}
 .toast{position:absolute;left:50%;bottom:calc(150px + var(--sb));z-index:60;transform:translate(-50%,16px);opacity:0;pointer-events:none;
   max-width:88%;padding:11px 16px;border-radius:14px;background:var(--text);color:var(--page);font-size:14.5px;text-align:center;
   box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .2s,transform .2s var(--ease)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .noapp{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;
-  background:var(--page);text-align:center;font-size:17px;line-height:1.45}
+  background:var(--bgimg);text-align:center;font-size:17px;line-height:1.45}
 .noapp .logo{width:72px;height:72px;font-size:38px;border-radius:22px}
 .noapp small{color:var(--muted);font-size:14px}
+/* ——— характер тем (3.07). План: «Делай» — главной, «✖️» — тихой; идущая работа — без заливки шапки (кроме C) ——— */
+.msg.plan .kbb{background:var(--b2bg);color:var(--text);border:1px solid var(--line)}
+.msg.plan .kbb:first-child{background:var(--accbtn);color:var(--onacc);border-color:transparent}
+.msg.plan .kbb:last-child:not(:first-child){background:none;border-color:transparent;color:var(--muted);flex-grow:0}
+.prog.t-run{--tbg:transparent}
+/* A «Воздух»: белые карточки без рамок на сером, ответ — просто текстом */
+[data-theme=A] .msg.me{border-radius:20px 20px 6px 20px}
+/* B «Ночное стекло»: стекло, свечение, шар вместо кнопки */
+[data-theme=B] :is(.list,.srv,.prog,.msg.plan,.sheet,.field){background-image:linear-gradient(180deg,#191C38,#111326)}
+[data-theme=B] .srv.off{background:var(--redbg)}
+[data-theme=B] .logo{border-radius:50%;box-shadow:0 0 22px rgba(139,124,255,.6)}
+[data-theme=B] .prog.t-run,[data-theme=B] .msg.plan{border-color:rgba(139,124,255,.35);box-shadow:0 0 30px rgba(109,92,240,.22)}
+[data-theme=B] .pg-ic,[data-theme=B] .pg-segs i.d,[data-theme=B] .pg-segs i.c{box-shadow:0 0 9px var(--tone)}
+[data-theme=B] .pg-tm{font-size:20px;font-weight:800}
+[data-theme=B] .msg.plan .kbb:first-child,[data-theme=B] .b1{box-shadow:0 0 18px rgba(109,92,240,.5)}
+[data-theme=B] .nav{left:12px;right:12px;bottom:calc(10px + var(--sb));padding:6px;border:1px solid var(--cardbd);border-radius:30px}
+[data-theme=B] .nb{border-radius:24px}
+[data-theme=B] .fab{bottom:calc(92px + var(--sb))}
+[data-theme=B] .ch-top,[data-theme=B] .composer{border-color:rgba(255,255,255,.06)}
+/* C «Плитки»: каждая тема — плиткой, крупные числа, квадратные скругления */
+[data-theme=C] .list{background:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;border-radius:0}
+[data-theme=C] .row{background:var(--card);border-radius:22px}
+[data-theme=C] .row:active{background:var(--card2)}
+[data-theme=C] .row+.row::before{display:none}
+[data-theme=C] .prog.t-run{--tbg:var(--tonal)}
+[data-theme=C] .pg-hd{min-height:62px}
+[data-theme=C] .pg-tm{font-size:26px;font-weight:800;letter-spacing:-.02em}
+[data-theme=C] .mt b{font-size:15px;font-weight:800}
+[data-theme=C] :is(.rb,.field,.fab,.nb){border-radius:18px}
+[data-theme=C] :is(.chip,.stopb,.kbb,.pg-btns button,.logo){border-radius:14px}
+[data-theme=C] .rb{width:52px;height:52px;flex-basis:52px}
+[data-theme=C] .msg{border-radius:20px}
+/* D «Одно главное»: белое, ход работы — тёмной карточкой сверху темы */
+[data-theme=D] .list{background:none;border-color:transparent;border-radius:0;margin:0 4px}
+[data-theme=D] .srv{background:var(--card2);border-color:transparent}
+[data-theme=D] .composer{display:contents}
+[data-theme=D] .ch-top{order:-3;border-bottom-color:transparent}
+[data-theme=D] .prog,[data-theme=D] .wbar{order:-2;margin:2px 12px 8px}
+[data-theme=D] .mwrap{order:-1}
+[data-theme=D] .chips{padding-top:4px}
+[data-theme=D] .cbar{padding-bottom:calc(8px + var(--sb))}
+[data-theme=D] .rb{width:54px;height:54px;flex-basis:54px}
+[data-theme=D] .msg.ai:not(.plan){font-size:17px}
+[data-theme=D] .msg.plan{border-width:1.5px}
+[data-theme=D] .prog{--card:#1E1B4B;--card2:rgba(255,255,255,.12);--text:#fff;--muted:#C9C7E8;--dim:#A9A6D6;--line:rgba(255,255,255,.18);
+  --accent:#C7C3FF;--warn:#FDBA74;--ok:#86EFAC;--red:#FCA5A5;--tbg:transparent;border:0;border-radius:24px;color:#fff;box-shadow:0 16px 32px -14px rgba(30,27,75,.5)}
+[data-theme=D] .pg-hd{padding:12px 12px 8px 16px}
+[data-theme=D] .pg-tt small{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+[data-theme=D] .pg-tt b{font-size:18px;font-weight:700;line-height:1.3}
+[data-theme=D] .pg-tm{color:#fff}
+[data-theme=D] .pg-segs{padding:0 16px 10px}
+[data-theme=D] .pg-segs i{height:5px}
+[data-theme=D] .pg-body{padding:4px 16px 14px}
+/* E «Тёплая бумага»: крем, графит, терракота, заголовки с засечками; ответ — как страница, свои — курсивом */
+[data-theme=E] .ttl h1{font-size:27px;font-weight:600;letter-spacing:0}
+[data-theme=E] .ch-ttl .name{font-size:19px;font-weight:600}
+[data-theme=E] .sec{font-family:var(--hfont);font-size:19px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text)}
+[data-theme=E] .msg.me .txt{font-family:var(--hfont);font-style:italic;font-size:17px}
+[data-theme=E] .msg.ai:not(.plan){border-width:1px 0 0;border-radius:0}
+[data-theme=E] .msg.plan .txt{font-family:var(--hfont);font-size:17px}
+[data-theme=E] .field{border-width:0 0 1px;border-radius:0;padding:0 4px}
+[data-theme=E] :is(.kbb,.pg-btns button,.chip,.stopb){border-radius:21px}
+[data-theme=E] .pg-tt small{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+[data-theme=E] .logo{border-radius:50%}
 </style>
+<script>
+// Тема листа (3.07, 11.12): буква A…E — от приложения (Pomo.theme(); сменили — window.onPomoTheme("B"), перекраска без
+// перезагрузки), для проверки — ?theme=A; ни того ни другого (старое приложение, браузер) — по системе: тёмная → B, светлая → D.
+// Шрифт — только действующей темы, с Google Fonts; без сети — системный.
+(function () {
+  var ШРИФТ = { A: 'Inter:wght@400;500;600;700;800', B: 'Manrope:wght@400;500;600;700;800', C: 'Onest:wght@400;500;600;700;800',
+    D: 'Golos+Text:wght@400;500;600;700;800', E: 'Lora:ital,wght@0,500;0,600;0,700;1,500&family=Golos+Text:wght@400;500;600;700' };
+  var ФОН = { A: '#F4F5F7', B: '#0D0E1E', C: '#ECEEF2', D: '#FFFFFF', E: '#F6F1E8' };
+  var de = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  var буква = function (x) { x = String(x == null ? '' : x).trim().toUpperCase(); return /^[A-E]$/.test(x) ? x : ''; };
+  var адрес = буква((/[?&]theme=([^&#]*)/.exec(location.search) || [])[1]), своя = '';
+  function изПриложения() {
+    try { var P = window.Pomo; return P && P.theme != null ? буква(typeof P.theme === 'function' ? P.theme() : P.theme) : ''; } catch (e) { return ''; }
+  }
+  function мета(имя, v) { var m = document.querySelector('meta[name="' + имя + '"]'); if (m) m.setAttribute('content', v); }
+  function поставить() {
+    var т = адрес || своя || (mq && mq.matches ? 'B' : 'D');
+    if (de.getAttribute('data-theme') === т) return т;
+    de.setAttribute('data-theme', т);
+    мета('theme-color', ФОН[т]);
+    мета('color-scheme', т === 'B' ? 'dark' : 'light');
+    var l = document.getElementById('font');
+    if (!l) { l = document.createElement('link'); l.id = 'font'; l.rel = 'stylesheet'; document.head.appendChild(l); }
+    l.href = 'https://fonts.googleapis.com/css2?family=' + ШРИФТ[т] + '&display=swap';
+    return т;
+  }
+  своя = изПриложения();
+  поставить();
+  window.onPomoTheme = function (x) { своя = буква(x); адрес = ''; return поставить(); };
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', поставить); else if (mq.addListener) mq.addListener(поставить); }
+  document.addEventListener('visibilitychange', function () { var x = !document.hidden && изПриложения(); if (x) { своя = x; поставить(); } });
+})();
+</script>
 </head>
 <body>
 <div class="app" id="app">
