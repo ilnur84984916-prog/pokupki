@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Сводка поиска</title>
+<!-- 📄 Сводка поиска для пересылки (12.12; Ильнур: «…жене скину, чтобы она могла в удобном виде поковыряться… даже не
+     заходя по ссылкам понимать, что там» → «вариант А»). Источник — pokupki/svodka.html в репозитории apk-, здесь копия.
+     Данные: Google-пересылка ?p=studio-api/podbor → n8n «📤 Сводка поиска» (pokupki/сводка.js); ключ — после # в адресе. -->
+<style>
+:root {
+  --bg: #f5f4f1; --card: #ffffff; --text: #1c1c1e; --muted: #6b6b72; --line: #e6e4df; --soft: #f0efeb;
+  --accent: #0f766e; --accent-soft: #e3f3f1; --love: #e11d48; --love-soft: #fde7ec; --no: #57534e; --no-soft: #ecebe8;
+  --warn: #a15c07; --warn-soft: #fdf3e2; --best: #0f766e; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141416; --card: #1e1e21; --text: #ececee; --muted: #a1a1a8; --line: #2e2e33; --soft: #26262a;
+    --accent: #2dd4bf; --accent-soft: #123a36; --love: #fb7185; --love-soft: #3d1a22; --no: #c8c5c0; --no-soft: #2c2b29;
+    --warn: #f0b155; --warn-soft: #3a2a12; --best: #2dd4bf; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141416; --card: #1e1e21; --text: #ececee; --muted: #a1a1a8; --line: #2e2e33; --soft: #26262a;
+  --accent: #2dd4bf; --accent-soft: #123a36; --love: #fb7185; --love-soft: #3d1a22; --no: #c8c5c0; --no-soft: #2c2b29;
+  --warn: #f0b155; --warn-soft: #3a2a12; --best: #2dd4bf; --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 680px; margin: 0 auto; padding: 16px 16px 120px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; }
+.top .btn { white-space: nowrap; flex: none; }
+h1 { font-size: 22px; line-height: 1.25; margin: 8px 0 4px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: 14px; }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 9px 14px;
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; min-height: 40px; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #062a26; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #062a26; } }
+.btn.small { padding: 7px 12px; font-size: 14px; min-height: 36px; }
+.btn.love.on { background: var(--love-soft); border-color: var(--love); color: var(--love); }
+.btn.no.on { background: var(--no-soft); border-color: var(--no); color: var(--no); }
+.box { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 14px 0; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.short { background: var(--accent-soft); border-color: transparent; }
+.short p { margin: 0 0 6px; } .short p:last-child { margin: 0; }
+.lbl { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 2px 8px; }
+.going { display: flex; gap: 10px; align-items: center; background: var(--warn-soft); color: var(--text); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-size: 14px; }
+.going .btn { margin-left: auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin: 12px 0; box-shadow: var(--shadow); overflow: hidden; }
+.card.best { border-color: var(--best); border-width: 2px; }
+.card .head { display: flex; gap: 12px; padding: 14px 14px 0; }
+.pic { flex: 0 0 96px; width: 96px; height: 120px; border-radius: 12px; background: var(--soft); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.info { min-width: 0; flex: 1; }
+.role { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); margin-bottom: 4px; }
+.card.best .role { background: var(--accent-soft); color: var(--best); }
+.name { font-weight: 650; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.price { margin-top: 6px; font-size: 20px; font-weight: 750; }
+.price s { color: var(--muted); font-size: 14px; font-weight: 500; margin-left: 8px; }
+.price .per { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 8px; }
+.meta { color: var(--muted); font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
+.stars { color: var(--warn); font-weight: 650; }
+.body { padding: 10px 14px 14px; }
+.why { margin: 0 0 8px; }
+.list { margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.list li { position: relative; padding-left: 22px; margin: 3px 0; overflow-wrap: anywhere; }
+.list li::before { position: absolute; left: 0; top: 0; }
+.list.plus li::before { content: "✓"; color: var(--accent); font-weight: 700; }
+.list.minus li::before { content: "✗"; color: var(--love); font-weight: 700; }
+.sec { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 10px; }
+.warn { background: var(--warn-soft); border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
+.rows { margin-top: 10px; font-size: 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+.rows dt { color: var(--muted); } .rows dd { margin: 0; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.acts .open { margin-left: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th, .tbl td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.tbl td.n { white-space: nowrap; font-weight: 650; }
+.tbl tr[data-go] { cursor: pointer; }
+.mk { font-size: 13px; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 10px 0; padding: 0 14px; }
+details summary { cursor: pointer; padding: 12px 0; font-weight: 650; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: "▾"; float: right; color: var(--muted); }
+details[open] summary::after { content: "▴"; }
+details > div { padding: 0 0 12px; font-size: 15px; }
+.foot { color: var(--muted); font-size: 13px; text-align: center; margin: 28px 8px 0; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px; justify-content: center; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+.bar .cnt { color: var(--muted); font-size: 14px; }
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet-bg.on { display: flex; }
+.sheet { background: var(--card); width: 100%; max-width: 680px; border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 90vh; overflow: auto; }
+.sheet h2 { font-size: 18px; margin: 0 0 8px; }
+.sheet textarea, .sheet input { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+.sheet textarea { min-height: 92px; resize: vertical; }
+.sheet .acts { justify-content: flex-end; }
+.chosen { font-size: 14px; margin: 4px 0 0; padding: 0; list-style: none; }
+.chosen li { margin: 3px 0; overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px;
+  opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+.toast.on { opacity: 1; }
+.state { text-align: center; padding: 48px 12px; color: var(--muted); }
+.state b { display: block; color: var(--text); font-size: 18px; margin-bottom: 6px; }
+.sk { height: 14px; background: var(--soft); border-radius: 7px; margin: 10px 0; }
+.ok-sent { color: var(--accent); font-size: 14px; margin-top: 6px; }
+@media (max-width: 380px) { .pic { flex-basis: 76px; width: 76px; height: 96px; } .price { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top"><span>📄 Сводка поиска</span></div>
+  <div class="box"><div class="sk" style="width:70%"></div><div class="sk"></div><div class="sk" style="width:85%"></div></div>
+</div>
+<div class="bar" id="bar" hidden></div>
+<div class="sheet-bg" id="sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var ПЕРЕСЫЛКА = "https://script.google.com/macros/s/AKfycbxhCXn9NroDee32MMdNdzI-vtUGr3SaFsTcKiIx-Kga4lVbruMfjgQM_YAw0NxY-raU/exec";
+  var КЛЮЧ = (location.hash || '').replace(/^#/, '').trim();
+  var д = null;                 // ответ сервера
+  var моё = { отметки: {}, комментарий: '', имя: '' };   // отметки на этом телефоне до отправки
+  var отправлено = false;
+
+  function $(id) { return document.getElementById(id); }
+  function э(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function руб(n) { n = Number(n) || 0; return n ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽' : ''; }
+  function ссылка(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : ''; }
+  function абзацы(т) { return String(т || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) { return '<p>' + э(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>') + '</p>'; }).join(''); }
+  function хранить(к, в) { try { if (в == null) localStorage.removeItem(к); else localStorage.setItem(к, JSON.stringify(в)); } catch (e) { /* без памяти */ } }
+  function взять(к) { try { var v = localStorage.getItem(к); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function тост(т) { var t = $('toast'); t.textContent = т; t.classList.add('on'); clearTimeout(тост.т); тост.т = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+
+  function спросить(тело) {
+    return fetch(ПЕРЕСЫЛКА + '?p=' + encodeURIComponent('studio-api/podbor'), {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: КЛЮЧ }, тело)), redirect: 'follow'
+    }).then(function (r) { return r.text(); }).then(function (т) {
+      var о; try { о = JSON.parse(т); } catch (e) { throw new Error('Сервер ответил непонятно'); }
+      if (о && о.пересылка && !о.ok && !о.ок) throw new Error(о.ошибка || 'Сервер не ответил');
+      return о;
+    });
+  }
+
+  // ── рисование ──
+  function рейтинг(р, о) { return р ? '<span class="stars">★ ' + String(р).replace('.', ',') + '</span>' + (о ? ' · ' + о + ' отз.' : '') : ''; }
+  function кнопкиОтметки(к) {
+    var о = моё.отметки[к] || '';
+    return '<button type="button" class="btn small love' + (о === 'да' ? ' on' : '') + '" data-mark="да" data-k="' + э(к) + '" aria-pressed="' + (о === 'да') + '">❤️ Нравится</button>'
+      + '<button type="button" class="btn small no' + (о === 'нет' ? ' on' : '') + '" data-mark="нет" data-k="' + э(к) + '" aria-pressed="' + (о === 'нет') + '">✖️ Не то</button>';
+  }
+  function открыть(u, т) { u = ссылка(u); return u ? '<a class="btn small open" href="' + э(u) + '" target="_blank" rel="noopener noreferrer">' + э(т || 'Открыть') + ' ↗</a>' : ''; }
+  var РОЛИ = { лучший: '🏆 Лучший выбор', выгоднее: '💰 Выгоднее', надёжнее: '⭐ Надёжнее', ещё: 'Ещё вариант' };
+
+  function карточкаТовара(x) {
+    var т = x.товар || {}, м = т.магазин || {};
+    var h = '<article class="card' + (x.роль === 'лучший' ? ' best' : '') + '" id="v-' + э(x.к) + '"><div class="head"><div class="pic">'
+      + (ссылка(т.img) ? '<img src="' + э(т.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '🛍') + '</div><div class="info">'
+      + '<span class="role">' + э(РОЛИ[x.роль] || 'Вариант') + '</span><div class="name">' + э(т.название) + '</div>'
+      + '<div class="price">' + руб(т.цена) + (т.старая > т.цена ? '<s>' + руб(т.старая) + '</s>' : '')
+      + (т.заЕд && т.ед && т.заЕд !== т.цена ? '<span class="per">' + руб(т.заЕд) + '/' + э(т.ед) + '</span>' : '') + '</div>'
+      + '<div class="meta">' + [э((м.значок || '') + ' ' + (м.имя || '')), рейтинг(т.рейтинг, т.отзывов)].filter(Boolean).join(' · ') + '</div></div></div><div class="body">';
+    if (x.почему) h += '<p class="why">' + э(x.почему) + '</p>';
+    if ((т.плюсы || []).length) h += '<div class="sec">Хвалят</div><ul class="list plus">' + т.плюсы.map(function (s) { return '<li>' + э(s) + '</li>'; }).join('') + '</ul>';
+    if ((т.жалобы || []).length) h += '<div class="sec">Жалуются</div><ul class="list minus">' + т.жалобы.map(function (s) { return '<li>' + э(s) + '</li>'; }).join('') + '</ul>';
+    if (т.настораживает) h += '<div class="warn">⚠️ ' + э(т.настораживает) + '</div>';
+    var строки = [['Доставка', т.доставка], ['Наличие', т.наличие], ['Продавец', т.продавец ? т.продавец + (т.рейтингПродавца ? ' · ★ ' + String(т.рейтингПродавца).replace('.', ',') : '') : '']]
+      .filter(function (р) { return р[1]; });
+    if (строки.length) h += '<dl class="rows">' + строки.map(function (р) { return '<dt>' + р[0] + '</dt><dd>' + э(р[1]) + '</dd>'; }).join('') + '</dl>';
+    return h + '<div class="acts">' + кнопкиОтметки(x.к) + открыть(т.url, м.имя ? 'В «' + м.имя + '»' : 'Открыть') + '</div></div></article>';
+  }
+
+  function карточкаНайти(в, i) {
+    var h = '<article class="card' + (i === 0 ? ' best' : '') + '" id="v-' + э(в.к) + '"><div class="body" style="padding-top:14px">'
+      + (i === 0 ? '<span class="role">🏆 Первый вариант</span>' : '') + '<div class="name">' + э(в.название) + '</div>';
+    if (в.что) h += '<div class="meta">' + э(в.что) + '</div>';
+    if (в.рейтинг) h += '<div class="meta">' + рейтинг(в.рейтинг, в.отзывов) + '</div>';
+    if (в.почему) h += '<p class="why" style="margin-top:8px">' + э(в.почему) + '</p>';
+    var тел = String(в.телефон || '').replace(/[^\d+]/g, '');
+    var строки = [['Адрес', в.адрес ? '<a href="https://yandex.ru/maps/?text=' + encodeURIComponent(в.адрес) + '" target="_blank" rel="noopener noreferrer">' + э(в.адрес) + '</a>' : ''],
+      ['Телефон', тел.length >= 6 ? '<a href="tel:' + э(тел) + '">' + э(в.телефон) + '</a>' : э(в.телефон)], ['Цена', э(в.цена)]].filter(function (р) { return р[1]; });
+    if (строки.length) h += '<dl class="rows">' + строки.map(function (р) { return '<dt>' + р[0] + '</dt><dd>' + р[1] + '</dd>'; }).join('') + '</dl>';
+    if ((в.плюсы || []).length) h += '<div class="sec">Плюсы</div><ul class="list plus">' + в.плюсы.map(function (s) { return '<li>' + э(s) + '</li>'; }).join('') + '</ul>';
+    if ((в.минусы || []).length) h += '<div class="sec">Минусы</div><ul class="list minus">' + в.минусы.map(function (s) { return '<li>' + э(s) + '</li>'; }).join('') + '</ul>';
+    if ((в.источники || []).length) h += '<div class="meta" style="margin-top:8px">Откуда: ' + в.источники.map(function (s) {
+      return '<a href="' + э(s.url) + '" target="_blank" rel="noopener noreferrer">' + э(s.хост) + '</a>'; }).join(', ') + '</div>';
+    return h + '<div class="acts">' + кнопкиОтметки(в.к) + '</div></div></article>';
+  }
+
+  function карточкаБыстро(в, i) {
+    var h = '<article class="card' + (i === 0 ? ' best' : '') + '" id="v-' + э(в.к) + '"><div class="body" style="padding-top:14px">'
+      + (i === 0 ? '<span class="role">🏆 Первый вариант</span>' : '') + '<div class="name">' + э(в.название) + '</div>';
+    if (в.цена) h += '<div class="price">' + э(в.цена) + '</div>';
+    var мета = [в.где, в.метка ? '✓ цену видели на странице' : ''].filter(Boolean);
+    if (мета.length) h += '<div class="meta">' + мета.map(э).join(' · ') + '</div>';
+    if (в.почему) h += '<p class="why" style="margin-top:8px">' + э(в.почему) + '</p>';
+    return h + '<div class="acts">' + кнопкиОтметки(в.к) + открыть(в.url, 'Открыть') + '</div></div></article>';
+  }
+
+  function раздел(т, внутри, открыт) { return внутри ? '<details' + (открыт ? ' open' : '') + '><summary>' + т + '</summary><div>' + внутри + '</div></details>' : ''; }
+  function список(а) { return (а || []).length ? '<ul class="list">' + а.map(function (s) { return '<li style="padding-left:0">' + э(s) + '</li>'; }).join('') + '</ul>' : ''; }
+
+  function рисовать() {
+    var h = '<div class="top"><span>📄 Сводка поиска' + (д.когда ? ' · ' + э(д.когда) : '') + '</span>'
+      + '<button type="button" class="btn small" data-act="share">📤 Переслать</button></div>'
+      + '<h1>' + э(д.заголовок || 'Что нашли') + '</h1>';
+    if (д.идёт) h += '<div class="going">🔄 <span>Поиск ещё идёт — позже здесь будет больше.</span><button type="button" class="btn small" data-act="reload">Обновить</button></div>';
+    if (д.коротко) h += '<div class="box short">' + абзацы(д.коротко) + '</div>';
+    if (д.вид === 'подбор') {
+      var к = д.карточки || [];
+      h += к.map(карточкаТовара).join('');
+      if (к.length > 1) h += '<div class="lbl">Сравнить</div><div class="box" style="padding:6px 10px"><table class="tbl"><thead><tr><th>Вариант</th><th>Цена</th><th>Оценка</th></tr></thead><tbody>'
+        + к.map(function (x) {
+          var т = x.товар || {}, о = моё.отметки[x.к];
+          return '<tr data-go="v-' + э(x.к) + '"><td>' + (о === 'да' ? '<span class="mk">❤️ </span>' : о === 'нет' ? '<span class="mk">✖️ </span>' : '') + э(т.название) + '<div class="meta" style="margin:2px 0 0">'
+            + э((т.магазин || {}).имя || '') + '</div></td><td class="n">' + руб(т.цена) + '</td><td class="n">' + (т.рейтинг ? '★ ' + String(т.рейтинг).replace('.', ',') : '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      h += '<div class="lbl">Полезно знать</div>'
+        + раздел('💡 Обратите внимание', список(д.внимание), false)
+        + раздел('🤔 Почему не другие', д.почемуНеДругие ? '<p style="margin:0">' + э(д.почемуНеДругие) + '</p>' : '', false)
+        + раздел('🚫 Не советую', список(д.неСоветую), false)
+        + раздел('❔ Чего не удалось узнать', д.неХватило ? '<p style="margin:0">' + э(д.неХватило) + '</p>' : '', false);
+    } else if (д.вид === 'найти') {
+      if (д.ответ) h += раздел('Подробнее', абзацы(д.ответ), false);
+      h += (д.варианты || []).map(карточкаНайти).join('');
+      if (д.проверка) h += '<div class="box"><div class="sec" style="margin-top:0">🔍 Проверка по страницам: ' + э(д.проверка.оценка) + '</div><p style="margin:6px 0 0;font-size:15px">' + э(д.проверка.коротко) + '</p></div>';
+      h += раздел('❔ Чего не удалось узнать', д.неХватило ? '<p style="margin:0">' + э(д.неХватило) + '</p>' : '', false);
+    } else if (д.вид === 'быстро') {
+      if (д.ответ) h += раздел('Подробнее', абзацы(д.ответ), false);
+      h += (д.варианты || []).map(карточкаБыстро).join('');
+      h += раздел('💡 Обратите внимание', список(д.внимание), false);
+    } else {
+      h += '<div class="state"><b>Пока пусто</b>Поиск ничего не собрал. Попросите Ильнура прислать сводку позже.</div>';
+    }
+    h += '<p class="foot">' + (д.вид === 'найти' ? 'Сведения — на момент поиска' : 'Цены и наличие — на момент поиска') + (д.когда ? ' (' + э(д.когда) + ')' : '')
+      + '. ' + (д.вид === 'найти' ? 'Перед записью уточните по телефону.' : 'Перед покупкой проверьте в магазине.') + '<br>Собрал помощник Ильнура.</p>';
+    $('app').innerHTML = h;
+    if (д.заголовок) document.title = 'Сводка: ' + д.заголовок.slice(0, 60);
+    полоса();
+  }
+
+  function отмеченоСколько() {
+    var д_ = 0, н = 0;
+    Object.keys(моё.отметки).forEach(function (к) { if (моё.отметки[к] === 'да') д_++; else if (моё.отметки[к] === 'нет') н++; });
+    return { да: д_, нет: н };
+  }
+  function полоса() {
+    var b = $('bar');
+    if (!д || д.вид === 'пусто') { b.hidden = true; return; }
+    var с = отмеченоСколько();
+    var т = с.да || с.нет ? [с.да ? '❤️ ' + с.да : '', с.нет ? '✖️ ' + с.нет : ''].filter(Boolean).join(' · ') : (отправлено ? '✅ Ответ у Ильнура' : 'Отметьте, что нравится');
+    b.innerHTML = '<span class="cnt">' + т + '</span><button type="button" class="btn primary" data-act="send-open">📨 ' + (отправлено ? 'Дополнить' : 'Ответить Ильнуру') + '</button>';
+    b.hidden = false;
+  }
+
+  function названиеПо(к) {
+    var x = (д.карточки || []).filter(function (c) { return c.к === к; })[0];
+    if (x) return (x.товар || {}).название + (x.товар && x.товар.цена ? ' — ' + руб(x.товар.цена) : '');
+    var в = (д.варианты || []).filter(function (c) { return c.к === к; })[0];
+    return в ? в.название + (в.цена && д.вид === 'быстро' ? ' — ' + в.цена : '') : '';
+  }
+  function окно() {
+    var ч = Object.keys(моё.отметки).filter(function (к) { return моё.отметки[к] && названиеПо(к); });
+    var s = $('sheet').firstElementChild;
+    s.innerHTML = '<h2 id="sh-t">📨 Ответ Ильнуру</h2>'
+      + (ч.length ? '<ul class="chosen">' + ч.map(function (к) { return '<li>' + (моё.отметки[к] === 'да' ? '❤️ ' : '✖️ ') + э(названиеПо(к)) + '</li>'; }).join('') + '</ul>'
+        : '<div class="meta">Можно отметить варианты «❤️ Нравится» или просто написать.</div>')
+      + '<textarea id="cm" maxlength="800" placeholder="Пара слов (необязательно): что понравилось, что смущает…">' + э(моё.комментарий) + '</textarea>'
+      + '<input id="nm" maxlength="40" placeholder="Ваше имя (необязательно)" value="' + э(моё.имя) + '">'
+      + '<div class="acts"><button type="button" class="btn" data-act="send-close">Отмена</button><button type="button" class="btn primary" data-act="send">Отправить</button></div>';
+    $('sheet').classList.add('on');
+    setTimeout(function () { var t = $('cm'); if (t && !ч.length) t.focus(); }, 50);
+  }
+  function закрытьОкно() { $('sheet').classList.remove('on'); }
+
+  function отправить(кнопка) {
+    моё.комментарий = ($('cm') || {}).value || '';
+    моё.имя = (($('nm') || {}).value || '').trim();
+    хранить('svodka:имя', моё.имя);
+    кнопка.disabled = true; кнопка.textContent = 'Отправляю…';
+    спросить({ что: 'ответ', отметки: моё.отметки, комментарий: моё.комментарий, имя: моё.имя }).then(function (о) {
+      if (!о || !о.ok) throw new Error((о && о.ошибка) || 'Не получилось');
+      отправлено = true; моё.комментарий = '';
+      хранить('svodka:' + КЛЮЧ, { д: д, моё: моё, отправлено: true });
+      закрытьОкно(); полоса(); тост('✅ Отправлено — Ильнур увидит в Telegram');
+    }).catch(function (e) {
+      кнопка.disabled = false; кнопка.textContent = 'Отправить';
+      тост('⚠️ ' + (e && e.message || 'Не получилось') + '. Попробуйте ещё раз.');
+    });
+  }
+
+  function переслать() {
+    var адрес = location.href, заг = 'Сводка: ' + (д && д.заголовок || 'поиск');
+    if (navigator.share) { navigator.share({ title: заг, text: заг, url: адрес }).catch(function () {}); return; }
+    var готово = function () { тост('🔗 Ссылка скопирована — вставьте в чат'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(адрес).then(готово, function () { location.href = 'https://wa.me/?text=' + encodeURIComponent(заг + '\n' + адрес); });
+    else location.href = 'https://wa.me/?text=' + encodeURIComponent(заг + '\n' + адрес);
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-mark],[data-act],[data-go]');
+    if (!t) { if (e.target.id === 'sheet') закрытьОкно(); return; }
+    if (t.dataset.mark) {
+      var к = t.dataset.k, о = t.dataset.mark;
+      моё.отметки[к] = моё.отметки[к] === о ? '' : о;
+      if (!моё.отметки[к]) delete моё.отметки[к];
+      var y = window.scrollY; рисовать(); window.scrollTo(0, y);
+      хранить('svodka:' + КЛЮЧ, { д: д, моё: моё, отправлено: отправлено });
+      return;
+    }
+    if (t.dataset.go) { var el = $(t.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    var а = t.dataset.act;
+    if (а === 'share') переслать();
+    else if (а === 'reload') загрузить(true);
+    else if (а === 'send-open') окно();
+    else if (а === 'send-close') закрытьОкно();
+    else if (а === 'send') отправить(t);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') закрытьОкно(); });
+
+  function ошибка(т, повтор) {
+    $('app').innerHTML = '<div class="top"><span>📄 Сводка поиска</span></div><div class="state"><b>' + э(т) + '</b>'
+      + (повтор ? '<button type="button" class="btn" data-act="reload" style="margin-top:12px">Попробовать снова</button>' : '') + '</div>';
+    $('bar').hidden = true;
+  }
+
+  function загрузить(заново) {
+    if (заново && д) тост('Обновляю…');
+    спросить({ что: 'читать' }).then(function (о) {
+      if (!о || !о.ok) { if (!д) ошибка((о && о.ошибка) || 'Сводка не найдена.', false); return; }
+      д = о;
+      var с = о.отклик || {};
+      if (!Object.keys(моё.отметки).length && с.отметки) { моё.отметки = Object.assign({}, с.отметки); отправлено = !!с.когда; }
+      хранить('svodka:' + КЛЮЧ, { д: д, моё: моё, отправлено: отправлено });
+      рисовать();
+    }).catch(function () {
+      if (!д) ошибка('Не удалось загрузить — проверьте интернет.', true); else тост('⚠️ Нет связи — показываю сохранённое');
+    });
+  }
+
+  if (!/^[a-z0-9]{12}$/.test(КЛЮЧ)) { ошибка('Ссылка неполная — попросите прислать её ещё раз.', false); return; }
+  var было = взять('svodka:' + КЛЮЧ);
+  моё.имя = взять('svodka:имя') || '';
+  if (было && было.д) { д = было.д; моё.отметки = (было.моё && было.моё.отметки) || {}; отправлено = !!было.отправлено; рисовать(); }
+  загрузить(false);
+})();
+</script>
+</body>
+</html>
