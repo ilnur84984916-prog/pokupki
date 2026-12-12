@@ -508,6 +508,22 @@ textarea::placeholder{color:var(--dim)}
 .fs{display:block;margin-top:3px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mfile.er .fs,.mvid.er .vl{color:var(--red)}
 .mvid.er .vl{background:var(--redbg)}
+/* 📤 3.17: под файлом — сразу в Telegram, WhatsApp, почту, «Ещё» (выбор приложения), «Сохранить» (Загрузки › Помощник) */
+.mact{display:flex;gap:4px;width:340px;max-width:100%;margin:0 0 6px}
+.mact button{flex:1 1 0;min-width:0;min-height:48px;padding:5px 2px 4px;border-radius:12px;background:var(--card2);border:1px solid var(--line);
+  color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;line-height:1.1}
+.mact button i{font-style:normal;font-size:18px;line-height:1}
+.mact button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mact button:active{opacity:.7}
+.msg.me .mact button{background:var(--card);border-color:transparent}
+.vw-act{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:6px;padding:10px 12px calc(10px + var(--sb));
+  background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,.35))}
+.vw-act button{flex:1 1 0;min-width:0;min-height:52px;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700}
+.vw-act button i{font-style:normal;font-size:19px;line-height:1}
+.vw-act button:active{background:rgba(255,255,255,.28)}
+.vw-act[hidden]{display:none}
+.viewer.act .vw-cap{bottom:calc(72px + var(--sb))}
 /* кольцо загрузки: поверх превью и значка документа */
 .rg{position:absolute;display:grid;place-items:center;width:46px;height:46px;left:50%;top:50%;margin:-23px 0 0 -23px;border-radius:50%;
   background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;pointer-events:none}
@@ -628,6 +644,7 @@ textarea::placeholder{color:var(--dim)}
     <div class="vw-st" id="vwSt"><img id="vwImg" alt="" draggable="false"><i class="vw-sp"></i><div class="vw-bad" id="vwBad" hidden>Не загрузилось — <button class="vw-b" id="vwAgain">⟳ ещё раз</button></div></div>
     <button class="vw-ar l" id="vwPrev" aria-label="Предыдущее">‹</button><button class="vw-ar r" id="vwNext" aria-label="Следующее">›</button>
     <div class="vw-cap" id="vwCap"></div>
+    <div class="vw-act" id="vwAct" hidden></div>
   </div>
   <div class="err" id="err" hidden><span id="errText"></span><button id="errRetry">Повторить</button><button class="x" id="errX" aria-label="Закрыть">✕</button></div>
   <div class="scrim" id="scrim"></div>
@@ -1345,6 +1362,31 @@ function типФайла(м) {
   return { метка: р ? р[1].toUpperCase() : 'FILE', к: 'etc', слово: 'Файл' };
 }
 const большой = (м) => +м.размер > МЕДИА_МБ * 1048576;
+// 📤 3.17 (Ильнур, 12.12: «прямой пересылки файла нету… хотелось бы напрямую из чата прямо файлы переслать» — Telegram, WhatsApp, почта;
+// «сохраняю — потом не найдёшь»): P.sendMedia(строка, i, куда) — приложение качает файл и сразу открывает окно «кому» нужного
+// приложения; «save» — в «Загрузки › Помощник». Старое приложение (нет P.sendMedia) — ряда нет, как раньше.
+const сОтправкой = () => !!(P && typeof P.sendMedia === 'function');
+const КУДА = [['telegram', '✈️', 'Telegram'], ['whatsapp', '💬', 'WhatsApp'], ['mail', '✉️', 'Почта'], ['share', '📤', 'Ещё'], ['save', '💾', 'Сохранить']];
+function рядОтправки(id, i, класс) {
+  const р = эл('div', класс || 'mact');
+  КУДА.forEach(([к, знак, слово]) => {
+    const b = эл('button');
+    b.type = 'button';
+    b.setAttribute('data-snd', к); b.setAttribute('data-sid', String(id)); b.setAttribute('data-si', String(+i || 0));
+    b.setAttribute('aria-label', к === 'save' ? 'Сохранить в Загрузки › Помощник' : к === 'share' ? 'Отправить в другое приложение' : 'Отправить в ' + слово);
+    b.appendChild(эл('i', '', знак)); b.appendChild(эл('span', '', слово));
+    р.appendChild(b);
+  });
+  return р;
+}
+function отправитьФайл(id, i, куда) {
+  const k = ключМ(id, i);
+  if (мф[k] && мф[k].s === 'load') { тост('Уже загружаю…'); return; }
+  if (!сОтправкой()) return;
+  window.onPomoMedia({ id, i, state: 'load', pct: 0 });
+  if (куда === 'save') тост('💾 Сохраняю в Загрузки › Помощник…');
+  try { P.sendMedia(String(id), +i || 0, куда); } catch (e) { window.onPomoMedia({ id, i, state: 'error', error: 'приложение не отправило файл' }); }
+}
 const мф = {};       // ход открытия: 'строка:i' → { s: 'load'|'error', pct, ош, ссылка, t }
 const ключМ = (id, i) => String(id).replace(/[^0-9A-Za-z_-]/g, '') + ':' + (+i || 0);
 function картинка(обёртка, src) {
@@ -1397,6 +1439,7 @@ function блокМедиа(файлы) {
       v.appendChild(vl);
       отметить(v);
       фр.appendChild(v);
+      if (сОтправкой() && !бол) фр.appendChild(рядОтправки(ф.x.id, ф.i));
       return;
     }
     const c = эл('button', 'mfile');
@@ -1414,6 +1457,7 @@ function блокМедиа(файлы) {
     c.appendChild(ft);
     отметить(c);
     фр.appendChild(c);
+    if (сОтправкой() && !бол) фр.appendChild(рядОтправки(ф.x.id, ф.i));
   });
   return фр;
 }
@@ -1470,6 +1514,10 @@ function открытьПросмотр(список, k) {
   С.просмотр = true;
   ПР.список = список; ПР.k = Math.max(0, Math.min(список.length - 1, k));
   $('viewer').hidden = false;
+  const ряд = $('vwAct');                     // 📤 3.17: фото — тоже сразу в Telegram, WhatsApp, почту, «Сохранить»
+  if (сОтправкой() && !ряд.firstChild) рядОтправки('', 0, 'x').childNodes.forEach((b) => ряд.appendChild(b.cloneNode(true)));
+  ряд.hidden = !сОтправкой();
+  $('viewer').classList.toggle('act', сОтправкой());
   requestAnimationFrame(() => $('viewer').classList.add('on'));
   кадр();
 }
@@ -1970,8 +2018,10 @@ document.addEventListener('click', (e) => {
     else if (за('#vwNext')) листать(1);
     else if (за('#vwAgain')) кадр(Date.now() % 100000);
     else if (за('#vwOpen')) { const ф = ПР.список[ПР.k]; if (ф) открытьФайл(ф.id, ф.i); }
+    else if ((el = за('[data-snd]'))) { const ф = ПР.список[ПР.k]; if (ф) отправитьФайл(ф.id, ф.i, el.getAttribute('data-snd')); }
     return;
   }
+  if ((el = за('[data-snd]'))) { отправитьФайл(el.getAttribute('data-sid'), +el.getAttribute('data-si') || 0, el.getAttribute('data-snd')); return; }
   if ((el = за('[data-u]'))) { e.preventDefault(); if (С.листок) безЛистка(); мост('open', el.getAttribute('data-u')); return; }
   if ((el = за('[data-mid]'))) { нажатМедиа(el); return; }
   if ((el = за('[data-pap]'))) {             // свернуть / развернуть папку чатов
