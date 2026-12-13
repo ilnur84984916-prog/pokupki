@@ -590,7 +590,52 @@ textarea::placeholder{color:var(--dim)}
    панель записи голоса — своя (у телефона она в приложении). */
 html.pc body{background:var(--card2)}
 html.pc .app{left:max(0px,calc(50% - 440px));right:max(0px,calc(50% - 440px));box-shadow:0 0 0 1px var(--line)}
-html.pc .nav,html.pc #set{display:none}
+html.pc #set,html.pc #hint,html.pc .nb[data-go=pomoshnik]{display:none}
+html.pc .nav{grid-template-columns:repeat(3,1fr)}
+#pcBell[hidden]{display:none}
+#pcBell.off{opacity:.4}
+#pcBell.on{color:var(--accent)}
+.chat.drop::after{content:'Отпустите — отправлю в тему';position:absolute;inset:8px;z-index:30;display:flex;align-items:center;justify-content:center;border:2px dashed var(--accent);border-radius:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);font-weight:700;font-size:18px;color:var(--accent);pointer-events:none}
+/* 🖥 3.29: «Сегодня» и «Покупки» на компьютере — экраны поверх списка тем, вкладки внизу */
+.pcv{position:absolute;inset:0;z-index:19;overflow-y:auto;overflow-x:hidden;background:var(--bgimg);padding:calc(10px + var(--st)) 0 calc(110px + var(--sb))}
+.pcv[hidden]{display:none}
+.app.pcv-on .fab{display:none}
+.pcv .vh{display:flex;align-items:center;gap:10px;padding:6px 16px 8px}
+.pcv .vh h2{flex:1;min-width:0;margin:0;font-family:var(--hfont);font-size:26px;font-weight:800;letter-spacing:-.01em}
+.pcv .vh small{display:block;margin-top:2px;font-size:13.5px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.pcv .vr{display:flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
+.pcv .vr[disabled]{opacity:.6}
+.pcv .grp{margin:18px 18px 6px;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.pcv .grp.red{color:var(--red)}
+.pcv .it{display:flex;align-items:center;gap:12px;margin:0 10px;padding:10px 8px;border-bottom:1px solid var(--line);border-radius:12px}
+.pcv .it:hover{background:var(--press)}
+.pcv .it .ck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--cardbd);display:grid;place-items:center;color:transparent;
+  background:var(--card);transition:background-color .15s,border-color .15s,color .15s}
+.pcv .it .ck:hover:not([disabled]){border-color:var(--accent);color:var(--accent)}
+.pcv .it .ck[disabled]{opacity:.45}
+.pcv .it.done .ck{background:var(--ok);border-color:var(--ok);color:#fff;opacity:1}
+.pcv .it.wait .ck{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+.pcv .it.done .t{text-decoration:line-through;opacity:.55}
+.pcv .it.soft .t{color:var(--muted)}
+.pcv .it .t{flex:1;min-width:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.pcv .it .t .q{font-weight:700;color:var(--accent)}
+.pcv .it .s{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.pcv .it .tm{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pcv .it .mv{flex:none;padding:6px 10px;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--accent)}
+.pcv .it .mv:hover{background:var(--tonal)}
+.pcv .card{margin:8px 12px;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--cardbd)}
+.pcv .card.done{opacity:.6}
+.pcv .card .ct{white-space:pre-wrap;font-size:15px;line-height:1.42;max-height:8.6em;overflow:hidden;overflow-wrap:anywhere}
+.pcv .card.open .ct{max-height:none}
+.pcv .card .more{margin-top:4px;font-size:13.5px;font-weight:600;color:var(--accent)}
+.pcv .card .kbr{margin-top:10px}
+.pcv .add{display:flex;gap:8px;margin:2px 12px 6px}
+.pcv .add input{flex:1;min-width:0;height:50px;padding:0 16px;border-radius:16px;border:1px solid var(--fieldbd);background:var(--fieldbg);color:var(--text);font:inherit;font-size:16px}
+.pcv .add input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.pcv .add button{height:50px;padding:0 20px;border-radius:16px;background:var(--accbtn);color:var(--onacc);font-weight:700;font-size:15px}
+.pcv .line{margin:6px 18px;font-size:14px;line-height:1.5;color:var(--muted)}
+.pcv .line.warn{color:var(--warn)}
+.pcv .line .zs{vertical-align:-3px;margin-right:4px}
 .pcrec{position:absolute;left:12px;right:12px;bottom:calc(12px + var(--sb));z-index:40;display:flex;align-items:center;gap:10px;
   padding:12px 14px;border-radius:20px;background:var(--card);border:1px solid var(--cardbd);box-shadow:0 8px 30px rgba(0,0,0,.18);font:15px var(--font);color:var(--text)}
 .pcrec .lv{flex:1;height:8px;border-radius:4px;background:var(--card2);overflow:hidden}
@@ -640,18 +685,21 @@ var s=document.createElement('style');s.textContent=[['400','400'],['500','500']
 document.head.appendChild(s)})();</script>
 </head>
 <body>
-<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-komanda" viewBox="0 0 24 24"><path d="M13 8A3.5 3.5 0 1 1 6 8A3.5 3.5 0 1 1 13 8ZM3.5 20V18.5A4 4 0 0 1 7.5 14.5H11.5A4 4 0 0 1 15.5 18.5V20M15.5 4.7A3.5 3.5 0 0 1 15.5 11.3M18.5 14.8A4 4 0 0 1 20.5 18.3V20"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol><symbol id="zn-a-uzly" viewBox="0 0 24 24"><path d="M14.6 5.6A2.6 2.6 0 1 1 9.4 5.6A2.6 2.6 0 1 1 14.6 5.6ZM8.4 17.6A2.6 2.6 0 1 1 3.2 17.6A2.6 2.6 0 1 1 8.4 17.6ZM20.8 17.6A2.6 2.6 0 1 1 15.6 17.6A2.6 2.6 0 1 1 20.8 17.6ZM12 8.2V11.6M12 11.6L7.75 15.6M12 11.6L16.25 15.6"/></symbol><symbol id="zn-a-telefon" viewBox="0 0 24 24"><path d="M13.8 6.6V5.5A2.5 2.5 0 0 0 11.3 3H6.5A2.5 2.5 0 0 0 4 5.5V18.5A2.5 2.5 0 0 0 6.5 21H11.3A2.5 2.5 0 0 0 13.8 18.5V16.2M12.9 6.6H18A2.5 2.5 0 0 1 20.5 9.1V11.1A2.5 2.5 0 0 1 18 13.6H14.6L11.9 16.1V13.4A2.5 2.5 0 0 1 10.4 11.1V9.1A2.5 2.5 0 0 1 12.9 6.6ZM7.9 17.6H9.9"/></symbol><symbol id="zn-a-okno" viewBox="0 0 24 24"><path d="M5.5 4.5H18.5A2.5 2.5 0 0 1 21 7V17A2.5 2.5 0 0 1 18.5 19.5H5.5A2.5 2.5 0 0 1 3 17V7A2.5 2.5 0 0 1 5.5 4.5ZM3 9H21M6.2 6.75h.01M9 6.75h.01M11.8 6.75h.01"/></symbol><symbol id="zn-a-chat" viewBox="0 0 24 24"><path d="M15 8.2V7A3 3 0 0 0 12 4H6A3 3 0 0 0 3 7V10A3 3 0 0 0 6 13L4.9 16.1L7.8 13M12.5 10H18A3 3 0 0 1 21 13V15.5A3 3 0 0 1 18 18.5L18.8 21.4L15 18.5H12.5A3 3 0 0 1 9.5 15.5V13A3 3 0 0 1 12.5 10Z"/></symbol><symbol id="zn-a-dokument" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M8.5 13H15.5M8.5 16.5H13"/></symbol><symbol id="zn-a-uchet" viewBox="0 0 24 24"><path d="M4 20.5H20M7 17V12M12 17V6.5M17 17V9.5"/></symbol><symbol id="zn-a-knigi" viewBox="0 0 24 24"><path d="M12 6.6C10.3 5.3 7.8 4.6 4 4.6V18C7.8 18 10.3 18.7 12 20C13.7 18.7 16.2 18 20 18V4.6C16.2 4.6 13.7 5.3 12 6.6ZM12 6.6V20"/></symbol><symbol id="zn-a-yarlyk" viewBox="0 0 24 24"><path d="M3.5 11.9V5.5A2 2 0 0 1 5.5 3.5H11.9L20.1 11.7A2 2 0 0 1 20.1 14.5L14.5 20.1A2 2 0 0 1 11.7 20.1ZM7.9 7.9h.01"/></symbol><symbol id="zn-a-poisk" viewBox="0 0 24 24"><path d="M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5ZM15.3 15.3L20 20"/></symbol><symbol id="zn-a-hlopushka" viewBox="0 0 24 24"><path d="M5.5 10H18.5A2 2 0 0 1 20.5 12V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V12A2 2 0 0 1 5.5 10ZM4.1 10L3.5 7.8L18.4 3.8L19.2 6.6L5.2 10.4M8.4 6.5L10.4 8.9M13.2 5.2L15.2 7.6"/></symbol><symbol id="zn-a-vopros" viewBox="0 0 24 24"><path d="M7 4.5H17A3 3 0 0 1 20 7.5V13A3 3 0 0 1 17 16H10.6L6.5 19.4V16A3 3 0 0 1 4 13V7.5A3 3 0 0 1 7 4.5ZM10.1 8.6A2 2 0 1 1 12.9 10.4C12.3 10.7 12 11.1 12 11.6M12 13.4h.01"/></symbol><symbol id="zn-a-kaska" viewBox="0 0 24 24"><path d="M3 18.5H21M5 18.5V16A7 7 0 0 1 19 16V18.5M10 9.4V13.4M14 9.4V13.4"/></symbol><symbol id="zn-a-rostok" viewBox="0 0 24 24"><path d="M12 21V11M12 14C12 10.6 9.6 8.3 5.5 8.3C5.5 11.7 7.9 14 12 14ZM12 11C12 7.2 14.6 4.6 18.5 4.6C18.5 8.4 15.9 11 12 11Z"/></symbol><symbol id="zn-a-chek" viewBox="0 0 24 24"><path d="M6 3.5H18V20.5L16 19L14 20.5L12 19L10 20.5L8 19L6 20.5ZM9 8H15M9 11.5H15M9 15H12.5"/></symbol><symbol id="zn-a-papka" viewBox="0 0 24 24"><path d="M3.5 7V17.5A2.5 2.5 0 0 0 6 20H18A2.5 2.5 0 0 0 20.5 17.5V10A2.5 2.5 0 0 0 18 7.5H12.2L10.2 4.5H6A2.5 2.5 0 0 0 3.5 7Z"/></symbol><symbol id="zn-a-proverka" viewBox="0 0 24 24"><path d="M9 4.5H7.5A2.5 2.5 0 0 0 5 7V18.5A2.5 2.5 0 0 0 7.5 21H16.5A2.5 2.5 0 0 0 19 18.5V7A2.5 2.5 0 0 0 16.5 4.5H15M10 3H14A1 1 0 0 1 15 4V5A1 1 0 0 1 14 6H10A1 1 0 0 1 9 5V4A1 1 0 0 1 10 3ZM8.8 13.6L11 15.8L15.3 11.4"/></symbol><symbol id="zn-a-grafik" viewBox="0 0 24 24"><path d="M4 4V20H20M7.5 15.5L11 11.5L13.8 14L19.3 7.8M15.6 7.6H19.4V11.4"/></symbol><symbol id="zn-share" viewBox="0 0 24 24"><path d="M12 3.5V14M7.5 8L12 3.5L16.5 8M5 12.5V18.5A2 2 0 0 0 7 20.5H17A2 2 0 0 0 19 18.5V12.5"/></symbol><symbol id="zn-copy" viewBox="0 0 24 24"><path d="M9 9H18.5A1.5 1.5 0 0 1 20 10.5V19.5A1.5 1.5 0 0 1 18.5 21H9.5A1.5 1.5 0 0 1 8 19.5V10A1 1 0 0 1 9 9ZM16 9V5.5A1.5 1.5 0 0 0 14.5 4H5.5A1.5 1.5 0 0 0 4 5.5V14.5A1.5 1.5 0 0 0 5.5 16H8"/></symbol><symbol id="zn-ok" viewBox="0 0 24 24"><path d="M5 12.5L10 17.5L19 7"/></symbol><symbol id="zn-x" viewBox="0 0 24 24"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></symbol><symbol id="zn-clock" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 7V12L15 14"/></symbol><symbol id="zn-tg" viewBox="0 0 24 24"><path d="M21 4L3 11L9.5 13.5M21 4L18 19.5L11.5 15M21 4L9.5 13.5M9.5 13.5V19L11.5 15"/></symbol><symbol id="zn-wa" viewBox="0 0 24 24"><path d="M4.5 20L5.6 16.4A8.5 8.5 0 1 1 8.4 19.1ZM9 8.5C9 11.5 11.5 15 15 15.5L16 14L14.4 13L13.6 13.7C12.4 13.2 11.2 12 10.8 10.9L11.5 10L10.5 8.5Z"/></symbol><symbol id="zn-mail" viewBox="0 0 24 24"><path d="M5 5.5H19A2 2 0 0 1 21 7.5V16.5A2 2 0 0 1 19 18.5H5A2 2 0 0 1 3 16.5V7.5A2 2 0 0 1 5 5.5ZM3.5 7L12 13L20.5 7"/></symbol><symbol id="zn-more" viewBox="0 0 24 24"><path d="M8.5 12A2 2 0 1 1 4.5 12A2 2 0 1 1 8.5 12ZM19.5 6A2 2 0 1 1 15.5 6A2 2 0 1 1 19.5 6ZM19.5 18A2 2 0 1 1 15.5 18A2 2 0 1 1 19.5 18ZM8.3 11L15.7 7M8.3 13L15.7 17"/></symbol><symbol id="zn-disk" viewBox="0 0 24 24"><path d="M7 18.5H17.5A4 4 0 0 0 18 10.5A6 6 0 0 0 6.4 9A4.8 4.8 0 0 0 7 18.5ZM12 10.5V16M9.5 13L12 10.5L14.5 13"/></symbol><symbol id="zn-pc" viewBox="0 0 24 24"><path d="M5 4.5H19A2 2 0 0 1 21 6.5V15A2 2 0 0 1 19 17H5A2 2 0 0 1 3 15V6.5A2 2 0 0 1 5 4.5ZM9 20.5H15M12 17V20.5"/></symbol><symbol id="zn-save" viewBox="0 0 24 24"><path d="M12 3.5V14M7.5 9.5L12 14L16.5 9.5M4.5 15.5V18.5A2 2 0 0 0 6.5 20.5H17.5A2 2 0 0 0 19.5 18.5V15.5"/></symbol><symbol id="zn-stop" viewBox="0 0 24 24"><path d="M8 6.5H16A1.5 1.5 0 0 1 17.5 8V16A1.5 1.5 0 0 1 16 17.5H8A1.5 1.5 0 0 1 6.5 16V8A1.5 1.5 0 0 1 8 6.5Z"/></symbol><symbol id="zn-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol></defs></svg><!--⟦/значки⟧-->
+<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-komanda" viewBox="0 0 24 24"><path d="M13 8A3.5 3.5 0 1 1 6 8A3.5 3.5 0 1 1 13 8ZM3.5 20V18.5A4 4 0 0 1 7.5 14.5H11.5A4 4 0 0 1 15.5 18.5V20M15.5 4.7A3.5 3.5 0 0 1 15.5 11.3M18.5 14.8A4 4 0 0 1 20.5 18.3V20"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol><symbol id="zn-a-uzly" viewBox="0 0 24 24"><path d="M14.6 5.6A2.6 2.6 0 1 1 9.4 5.6A2.6 2.6 0 1 1 14.6 5.6ZM8.4 17.6A2.6 2.6 0 1 1 3.2 17.6A2.6 2.6 0 1 1 8.4 17.6ZM20.8 17.6A2.6 2.6 0 1 1 15.6 17.6A2.6 2.6 0 1 1 20.8 17.6ZM12 8.2V11.6M12 11.6L7.75 15.6M12 11.6L16.25 15.6"/></symbol><symbol id="zn-a-telefon" viewBox="0 0 24 24"><path d="M13.8 6.6V5.5A2.5 2.5 0 0 0 11.3 3H6.5A2.5 2.5 0 0 0 4 5.5V18.5A2.5 2.5 0 0 0 6.5 21H11.3A2.5 2.5 0 0 0 13.8 18.5V16.2M12.9 6.6H18A2.5 2.5 0 0 1 20.5 9.1V11.1A2.5 2.5 0 0 1 18 13.6H14.6L11.9 16.1V13.4A2.5 2.5 0 0 1 10.4 11.1V9.1A2.5 2.5 0 0 1 12.9 6.6ZM7.9 17.6H9.9"/></symbol><symbol id="zn-a-okno" viewBox="0 0 24 24"><path d="M5.5 4.5H18.5A2.5 2.5 0 0 1 21 7V17A2.5 2.5 0 0 1 18.5 19.5H5.5A2.5 2.5 0 0 1 3 17V7A2.5 2.5 0 0 1 5.5 4.5ZM3 9H21M6.2 6.75h.01M9 6.75h.01M11.8 6.75h.01"/></symbol><symbol id="zn-a-chat" viewBox="0 0 24 24"><path d="M15 8.2V7A3 3 0 0 0 12 4H6A3 3 0 0 0 3 7V10A3 3 0 0 0 6 13L4.9 16.1L7.8 13M12.5 10H18A3 3 0 0 1 21 13V15.5A3 3 0 0 1 18 18.5L18.8 21.4L15 18.5H12.5A3 3 0 0 1 9.5 15.5V13A3 3 0 0 1 12.5 10Z"/></symbol><symbol id="zn-a-dokument" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M8.5 13H15.5M8.5 16.5H13"/></symbol><symbol id="zn-a-uchet" viewBox="0 0 24 24"><path d="M4 20.5H20M7 17V12M12 17V6.5M17 17V9.5"/></symbol><symbol id="zn-a-knigi" viewBox="0 0 24 24"><path d="M12 6.6C10.3 5.3 7.8 4.6 4 4.6V18C7.8 18 10.3 18.7 12 20C13.7 18.7 16.2 18 20 18V4.6C16.2 4.6 13.7 5.3 12 6.6ZM12 6.6V20"/></symbol><symbol id="zn-a-yarlyk" viewBox="0 0 24 24"><path d="M3.5 11.9V5.5A2 2 0 0 1 5.5 3.5H11.9L20.1 11.7A2 2 0 0 1 20.1 14.5L14.5 20.1A2 2 0 0 1 11.7 20.1ZM7.9 7.9h.01"/></symbol><symbol id="zn-a-poisk" viewBox="0 0 24 24"><path d="M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5ZM15.3 15.3L20 20"/></symbol><symbol id="zn-a-hlopushka" viewBox="0 0 24 24"><path d="M5.5 10H18.5A2 2 0 0 1 20.5 12V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V12A2 2 0 0 1 5.5 10ZM4.1 10L3.5 7.8L18.4 3.8L19.2 6.6L5.2 10.4M8.4 6.5L10.4 8.9M13.2 5.2L15.2 7.6"/></symbol><symbol id="zn-a-vopros" viewBox="0 0 24 24"><path d="M7 4.5H17A3 3 0 0 1 20 7.5V13A3 3 0 0 1 17 16H10.6L6.5 19.4V16A3 3 0 0 1 4 13V7.5A3 3 0 0 1 7 4.5ZM10.1 8.6A2 2 0 1 1 12.9 10.4C12.3 10.7 12 11.1 12 11.6M12 13.4h.01"/></symbol><symbol id="zn-a-kaska" viewBox="0 0 24 24"><path d="M3 18.5H21M5 18.5V16A7 7 0 0 1 19 16V18.5M10 9.4V13.4M14 9.4V13.4"/></symbol><symbol id="zn-a-rostok" viewBox="0 0 24 24"><path d="M12 21V11M12 14C12 10.6 9.6 8.3 5.5 8.3C5.5 11.7 7.9 14 12 14ZM12 11C12 7.2 14.6 4.6 18.5 4.6C18.5 8.4 15.9 11 12 11Z"/></symbol><symbol id="zn-a-chek" viewBox="0 0 24 24"><path d="M6 3.5H18V20.5L16 19L14 20.5L12 19L10 20.5L8 19L6 20.5ZM9 8H15M9 11.5H15M9 15H12.5"/></symbol><symbol id="zn-a-papka" viewBox="0 0 24 24"><path d="M3.5 7V17.5A2.5 2.5 0 0 0 6 20H18A2.5 2.5 0 0 0 20.5 17.5V10A2.5 2.5 0 0 0 18 7.5H12.2L10.2 4.5H6A2.5 2.5 0 0 0 3.5 7Z"/></symbol><symbol id="zn-a-proverka" viewBox="0 0 24 24"><path d="M9 4.5H7.5A2.5 2.5 0 0 0 5 7V18.5A2.5 2.5 0 0 0 7.5 21H16.5A2.5 2.5 0 0 0 19 18.5V7A2.5 2.5 0 0 0 16.5 4.5H15M10 3H14A1 1 0 0 1 15 4V5A1 1 0 0 1 14 6H10A1 1 0 0 1 9 5V4A1 1 0 0 1 10 3ZM8.8 13.6L11 15.8L15.3 11.4"/></symbol><symbol id="zn-a-grafik" viewBox="0 0 24 24"><path d="M4 4V20H20M7.5 15.5L11 11.5L13.8 14L19.3 7.8M15.6 7.6H19.4V11.4"/></symbol><symbol id="zn-share" viewBox="0 0 24 24"><path d="M12 3.5V14M7.5 8L12 3.5L16.5 8M5 12.5V18.5A2 2 0 0 0 7 20.5H17A2 2 0 0 0 19 18.5V12.5"/></symbol><symbol id="zn-copy" viewBox="0 0 24 24"><path d="M9 9H18.5A1.5 1.5 0 0 1 20 10.5V19.5A1.5 1.5 0 0 1 18.5 21H9.5A1.5 1.5 0 0 1 8 19.5V10A1 1 0 0 1 9 9ZM16 9V5.5A1.5 1.5 0 0 0 14.5 4H5.5A1.5 1.5 0 0 0 4 5.5V14.5A1.5 1.5 0 0 0 5.5 16H8"/></symbol><symbol id="zn-ok" viewBox="0 0 24 24"><path d="M5 12.5L10 17.5L19 7"/></symbol><symbol id="zn-x" viewBox="0 0 24 24"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></symbol><symbol id="zn-clock" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 7V12L15 14"/></symbol><symbol id="zn-tg" viewBox="0 0 24 24"><path d="M21 4L3 11L9.5 13.5M21 4L18 19.5L11.5 15M21 4L9.5 13.5M9.5 13.5V19L11.5 15"/></symbol><symbol id="zn-wa" viewBox="0 0 24 24"><path d="M4.5 20L5.6 16.4A8.5 8.5 0 1 1 8.4 19.1ZM9 8.5C9 11.5 11.5 15 15 15.5L16 14L14.4 13L13.6 13.7C12.4 13.2 11.2 12 10.8 10.9L11.5 10L10.5 8.5Z"/></symbol><symbol id="zn-mail" viewBox="0 0 24 24"><path d="M5 5.5H19A2 2 0 0 1 21 7.5V16.5A2 2 0 0 1 19 18.5H5A2 2 0 0 1 3 16.5V7.5A2 2 0 0 1 5 5.5ZM3.5 7L12 13L20.5 7"/></symbol><symbol id="zn-more" viewBox="0 0 24 24"><path d="M8.5 12A2 2 0 1 1 4.5 12A2 2 0 1 1 8.5 12ZM19.5 6A2 2 0 1 1 15.5 6A2 2 0 1 1 19.5 6ZM19.5 18A2 2 0 1 1 15.5 18A2 2 0 1 1 19.5 18ZM8.3 11L15.7 7M8.3 13L15.7 17"/></symbol><symbol id="zn-disk" viewBox="0 0 24 24"><path d="M7 18.5H17.5A4 4 0 0 0 18 10.5A6 6 0 0 0 6.4 9A4.8 4.8 0 0 0 7 18.5ZM12 10.5V16M9.5 13L12 10.5L14.5 13"/></symbol><symbol id="zn-pc" viewBox="0 0 24 24"><path d="M5 4.5H19A2 2 0 0 1 21 6.5V15A2 2 0 0 1 19 17H5A2 2 0 0 1 3 15V6.5A2 2 0 0 1 5 4.5ZM9 20.5H15M12 17V20.5"/></symbol><symbol id="zn-save" viewBox="0 0 24 24"><path d="M12 3.5V14M7.5 9.5L12 14L16.5 9.5M4.5 15.5V18.5A2 2 0 0 0 6.5 20.5H17.5A2 2 0 0 0 19.5 18.5V15.5"/></symbol><symbol id="zn-stop" viewBox="0 0 24 24"><path d="M8 6.5H16A1.5 1.5 0 0 1 17.5 8V16A1.5 1.5 0 0 1 16 17.5H8A1.5 1.5 0 0 1 6.5 16V8A1.5 1.5 0 0 1 8 6.5Z"/></symbol><symbol id="zn-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol><symbol id="zn-bell" viewBox="0 0 24 24"><path d="M6 16.5V11A6 6 0 0 1 18 11V16.5L19.5 18.5H4.5ZM10 21A2.2 2.2 0 0 0 14 21"/></symbol></defs></svg><!--⟦/значки⟧-->
 <div class="app" id="app">
   <div class="page" id="page">
     <header class="top">
       <div class="logo">🧠</div>
       <div class="ttl"><h1>Мастерская</h1><div class="sub" id="sub">загружаю…</div></div>
+      <button class="ib" id="pcBell" hidden aria-label="Уведомления о новых ответах"><svg class="zi" aria-hidden="true"><use href="#zn-bell"/></svg></button>
       <button class="ib" id="set" aria-label="Настройки приложения"><svg class="zi" aria-hidden="true"><use href="#zn-nastroyki"/></svg></button>
     </header>
     <div id="srv"></div>
     <div id="list"></div>
     <div class="hint" id="hint">Проведите пальцем влево — «Сегодня»</div>
   </div>
+  <section class="pcv" id="pcDay" hidden aria-label="Сегодня"></section>
+  <section class="pcv" id="pcBuy" hidden aria-label="Покупки"></section>
   <button class="fab" id="fab" aria-label="Сказать в тему">
     <svg class="zi" aria-hidden="true"><use href="#zn-skazat"/></svg>Сказать
   </button>
@@ -909,6 +957,7 @@ function грузитьСписок() {
     (o.темы || []).forEach((x) => { const у = С.темы[x.key]; if (у && у.убран && x.ход && +x.ход.к === у.убран) delete x.ход; });
     if (С.открыта) (o.темы || []).forEach((x) => { if (x.key === С.открыта) x.новых = 0; });
     С.список = o; С.свежий = true;
+    пкЗвонки(o);
     хран.класть('мс:список', o);
     рисоватьСписок();
     if (С.открыта) шапкаТемы();
@@ -1003,15 +1052,18 @@ function сказать(key, текст, прежнее) {
 // своим запросом — onPomoSent(id, k, ответ), в конце onPomo(id, {ок, ушло, всего}). Подпись — к первому. Старая страница
 // понимает только первое onPomoPicked и итог — у неё один пузырь, как было.
 const ждёмФайл = {};
-function приложить(key) {
+// 14.12, компьютер: «файлы» — уже выбранные (Ctrl+V скриншота, перетащили в тему) — уходят через P.attachFiles без окна выбора.
+function приложить(key, файлы) {
   if (!key) return;
   писалВ(key);
+  if (файлы && (!P || typeof P.attachFiles !== 'function')) return;
   if (!P || typeof P.attach !== 'function') { тост('📎 Фото и файлы — в новой версии «Помощника» (3.01). Пока — через Telegram'); return; }
   const подпись = $('inp').value.trim().slice(0, 900);
+  if (файлы && подпись) { $('inp').value = ''; try { $('inp').dispatchEvent(new Event('input')); } catch (e) { /* старый браузер */ } }
   const id = 'f' + (++счёт);
   ждёмФайл[id] = { key, подпись, шш: [] };
   ждём[id] = { r: (o) => файлУшёл(id, o), t: setTimeout(() => { delete ждём[id]; файлУшёл(id, { ок: false, ошибка: 'нет ответа за 10 минут' }); }, 600000) };
-  try { P.attach(id, key, подпись); } catch (e) {
+  try { if (файлы) P.attachFiles(id, key, подпись, файлы); else P.attach(id, key, подпись); } catch (e) {
     clearTimeout(ждём[id].t); delete ждём[id]; delete ждёмФайл[id];
     тост('Приложение не открыло выбор файла');
   }
@@ -2171,7 +2223,7 @@ function такт() {
   // Такт молчал дольше 20 секунд — телефон усыплял страницу, даже если «скрыта» она не была: как вернулись.
   if (прошлыйТакт - был > 20000 && !document.hidden && P) { if (!скрытС) скрытС = был; вернулись(); return; }
   старыйОпрос(ЖДАТЬ, { ок: false, ошибка: 'нет ответа за 70 секунд' });
-  if (document.hidden || !P) return;
+  if (document.hidden || !P) { if (P && пкЗвонкиВкл() && Date.now() - С.спрошено >= 60000) грузитьСписок(); return; }
   const сейчас = Date.now();
   // минута «Передаю на сервер…» кончилась, а тему так и не взяли — перерисовать честное «В очереди: N», не ждать опроса через 30 с
   const часто = частоЛюбая();
@@ -2182,6 +2234,7 @@ function такт() {
     const шаг = частоТема(С.открыта) ? ШАГ_ЧАСТО
       : (т.занята || т.ждут > 0 || т.шлём.some((ш) => ш.сост !== 'сбой' && ш.сост !== 'очередь') || Object.keys(т.жмём).length) ? ШАГ_РАБОТЫ : ШАГ_ТЕМЫ;
     if (сейчас - т.спрошено >= шаг) грузитьТему(С.открыта);
+    else if (пкЗвонкиВкл() && сейчас - С.спрошено >= 60000) грузитьСписок();     // 🔔 другие темы — раз в минуту
   } else if (сейчас - С.спрошено >= (частоЛюбая() ? ШАГ_ЧАСТО : ШАГ_СПИСКА)) грузитьСписок();
 }
 window.onPomoResume = function () { вернулись(); };
@@ -2262,7 +2315,7 @@ document.addEventListener('click', (e) => {
   }
   if ((el = за('.row'))) { открытьТему(el.getAttribute('data-key')); return; }
   if (за('#srvB') || за('.top .ttl')) { С.ещёСервер = !С.ещёСервер; былСписок = ''; рисоватьСписок(); return; }
-  if ((el = за('[data-go]'))) { const куда = el.getAttribute('data-go'); if (куда !== 'temy') мост('go', куда); return; }
+  if ((el = за('[data-go]'))) { const куда = el.getAttribute('data-go'); if (куда !== 'temy' || document.documentElement.classList.contains('pc')) мост('go', куда); return; }
   if (за('#set')) { мост('go', 'nastroiki'); return; }
   if (за('#fab')) { сказатьСразу(); return; }
   if ((el = за('[data-kuda]'))) { сменитьКуда(el.getAttribute('data-kuda')); return; }
@@ -2288,6 +2341,60 @@ document.addEventListener('click', (e) => {
 $('inp').addEventListener('input', высота);
 $('inp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); отправить(); } });
 $('inp').addEventListener('blur', () => { if (!$('inp').value.trim()) подсказка(''); });
+// 🖥 14.12, компьютер: скриншот — Ctrl+V прямо в тему, файлы — перетащить в разговор; Enter — отправить (Shift+Enter — новая
+// строка), Alt+1/2/3 — «Темы / Покупки / Сегодня», Esc — из темы к списку. На телефоне ничего этого нет: там свой выбор файлов.
+function пкФайлы(список) {
+  const ф = Array.from(список || []).filter((x) => x && x.size !== undefined);
+  if (!ф.length || !С.открыта) return false;
+  const д = new Date(), н = (x) => String(x).padStart(2, '0');
+  const имена = ф.map((x, i) => (!x.name || /^image\.(png|jpe?g|gif|webp)$/i.test(x.name))
+    ? new File([x], 'Скриншот ' + н(д.getDate()) + '.' + н(д.getMonth() + 1) + ' ' + н(д.getHours()) + '-' + н(д.getMinutes()) + (ф.length > 1 ? ' (' + (i + 1) + ')' : '') + '.' + ((x.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: x.type || 'image/png' })
+    : x);
+  приложить(С.открыта, имена);
+  return true;
+}
+function пкВкл() { return document.documentElement.classList.contains('pc') && P && typeof P.attachFiles === 'function' && !document.querySelector('.app.pcv-on'); }
+document.addEventListener('paste', (e) => {
+  if (!пкВкл() || !С.открыта || С.просмотр) return;
+  const ф = Array.from((e.clipboardData && e.clipboardData.files) || []);
+  if (!ф.length) return;          // обычный текст — вставится сам
+  e.preventDefault();
+  пкФайлы(ф);
+});
+let перетаскиваю = 0;
+const естьФайлы = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0);
+$('chat').addEventListener('dragenter', (e) => { if (!пкВкл() || !С.открыта || !естьФайлы(e)) return; e.preventDefault(); перетаскиваю++; $('chat').classList.add('drop'); });
+$('chat').addEventListener('dragover', (e) => { if (!пкВкл() || !С.открыта || !естьФайлы(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+$('chat').addEventListener('dragleave', () => { if (перетаскиваю && !--перетаскиваю) $('chat').classList.remove('drop'); });
+$('chat').addEventListener('drop', (e) => {
+  перетаскиваю = 0; $('chat').classList.remove('drop');
+  if (!пкВкл() || !С.открыта || !естьФайлы(e)) return;
+  e.preventDefault();
+  пкФайлы(e.dataTransfer.files);
+});
+// Файл, брошенный мимо разговора, браузер открыл бы вместо листа — не даём.
+window.addEventListener('dragover', (e) => { if (пкВкл() && естьФайлы(e)) e.preventDefault(); });
+window.addEventListener('drop', (e) => { if (пкВкл() && естьФайлы(e)) e.preventDefault(); });
+$('inp').addEventListener('keydown', (e) => {
+  if (!document.documentElement.classList.contains('pc')) return;
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); отправить(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (!document.documentElement.classList.contains('pc') || e.defaultPrevented) return;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-3]$/.test(e.code)) {
+    const куда = ['temy', 'pokupki', 'segodnya'][+e.code.slice(5) - 1];
+    const b = document.querySelector('#nav .nb[data-go="' + куда + '"]');
+    if (b) { e.preventDefault(); b.click(); }
+    return;
+  }
+  const идётЗапись = document.getElementById('pcrec');
+  if (e.key === 'Escape' && !(идётЗапись && !идётЗапись.hidden)) {
+    if (С.просмотр) { закрытьПросмотр(); e.preventDefault(); }
+    else if (С.листок) { безЛистка(); e.preventDefault(); }
+    else if (document.querySelector('.app.pcv-on')) { const b = document.querySelector('#nav .nb[data-go="temy"]'); if (b) { b.click(); e.preventDefault(); } }
+    else if (С.открыта) { закрытьТему(); e.preventDefault(); }
+  }
+});
 $('msgs').addEventListener('scroll', () => { const b = $('msgs'); if (b.scrollHeight - b.scrollTop - b.clientHeight < 60) $('down').hidden = true; }, { passive: true });
 
 // ——— жесты: по списку влево — «Сегодня»; в теме от левого края вправо — назад ———
@@ -2340,17 +2447,292 @@ function входПК() {
   }
   try { return JSON.parse(localStorage.getItem(ПК_ПАМЯТЬ) || 'null') || {}; } catch (e) { return {}; }
 }
+// 🔔 14.12, компьютер: новый ответ ИИ — уведомление Windows, когда окно свёрнуто или открыта другая тема; нажали — тема открыта.
+// Включается колокольчиком в шапке (браузер спросит разрешение), выключается им же. Пока включено, список тем спрашивается
+// и в фоне, и под открытой темой — раз в минуту (на телефоне уведомления шлёт приложение, там этого нет). Число непрочитанных —
+// в заголовке окна «(2) Мастерская», вернулись — заголовок прежний.
+const пкЗв = { было: null, новых: 0, заголовок: '' };
+function пкЗвонкиВкл() {
+  if (!document.documentElement.classList.contains('pc') || !window.Notification || Notification.permission !== 'granted') return false;
+  try { return localStorage.getItem('мс:звонки') !== 'выкл'; } catch (e) { return true; }
+}
+function пкЗвонки(o) {
+  if (!document.documentElement.classList.contains('pc')) return;
+  const теперь = {};
+  (o.темы || []).forEach((x) => { const п = x.последнее; if (п && п.who === 'ии') теперь[x.key] = +п.at || 0; });
+  const было = пкЗв.было;
+  пкЗв.было = теперь;
+  if (!было || !пкЗвонкиВкл()) return;
+  (o.темы || []).forEach((x) => {
+    const at = теперь[x.key];
+    if (!at || at <= (было[x.key] || 0)) return;
+    if (!document.hidden && С.открыта === x.key) return;
+    if ((тема(x.key).строки || []).some((r) => r && r.who === 'ии' && +r.at >= at)) return;     // уже видели в открытой теме
+    try {
+      const n = new Notification(имяТемы(x), { body: String(x.последнее.text || 'Новый ответ').slice(0, 160), tag: 'ms-' + x.key, icon: 'pomoshnik-192.png' });
+      n.onclick = () => { try { window.focus(); } catch (e) { /* окно само */ } n.close(); window.onPomoOpen(x.key); };
+    } catch (e) { /* браузер не дал */ }
+    if (document.hidden) {
+      if (!пкЗв.новых) пкЗв.заголовок = document.title;
+      пкЗв.новых++;
+      document.title = '(' + пкЗв.новых + ') ' + пкЗв.заголовок;
+    }
+  });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && пкЗв.новых) { document.title = пкЗв.заголовок; пкЗв.новых = 0; } });
+function пкКолокол() {
+  const б = document.getElementById('pcBell');
+  if (!б || !window.Notification) return;
+  б.hidden = false;
+  const вид = () => {
+    const вкл = пкЗвонкиВкл();
+    б.classList.toggle('on', вкл); б.classList.toggle('off', !вкл);
+    б.title = вкл ? 'Уведомления о новых ответах включены — нажмите, чтобы выключить'
+      : Notification.permission === 'denied' ? 'Уведомления запрещены в браузере — разрешите их у адресной строки (значок замка)'
+        : 'Включить уведомления о новых ответах';
+  };
+  вид();
+  б.onclick = async () => {
+    if (Notification.permission === 'denied') { тост('Уведомления запрещены в браузере: значок замка слева от адреса → «Уведомления» → Разрешить'); return; }
+    if (Notification.permission !== 'granted') {
+      let ответ = 'default';
+      try { ответ = await Notification.requestPermission(); } catch (e) { /* старый браузер */ }
+      try { localStorage.removeItem('мс:звонки'); } catch (e) { /* без памяти */ }
+      вид();
+      тост(ответ === 'granted' ? '🔔 Уведомления включены: новый ответ придёт, даже если окно свёрнуто' : 'Без разрешения уведомления не придут');
+      return;
+    }
+    const вкл = пкЗвонкиВкл();
+    try { localStorage.setItem('мс:звонки', вкл ? 'выкл' : 'вкл'); } catch (e) { /* без памяти */ }
+    вид();
+    тост(вкл ? '🔕 Уведомления выключены' : '🔔 Уведомления включены');
+  };
+}
 // Значок и «Установить» (Chrome, Edge): манифест и иконка — только на компьютере, приложению они не нужны.
 function значокПК() {
   [['manifest', 'pomoshnik.webmanifest'], ['icon', 'pomoshnik-192.png'], ['apple-touch-icon', 'pomoshnik-192.png']].forEach(([rel, h]) => {
     const l = document.createElement('link'); l.rel = rel; l.href = h; document.head.appendChild(l);
   });
 }
+// ——— 🖥 «Сегодня» и «Покупки» на компьютере (3.29, 14.12; Ильнур: «новый помощник на компьютере сегодня и покупки»; вкладками
+// в том же окне — «одна ссылка, одна иконка»). Данные — та же сводка, что у виджета и экрана «Сегодня» телефона (GET widget-dela),
+// нажатия — те же, что у телефона: дело и карточка — phone-press {m, d, t} (task:done / task:move / кнопка карточки), «купил» —
+// widget-dela?купил=, привычка — widget-dela?привычка=, добавить в список — phone-text {t, to: pokupki}. Отметка дела ждёт 4 с —
+// «Отменить», как на телефоне. ———
+function пкДела(запрос) {
+  let д = null, грузим = false, ошибка = '', вид = 'temy', таймер = 0;
+  const н = {};                                 // нажатое: ключ → {сост: ждёт|идёт|ок|сбой, т, до, что, группа, текст}
+  const ЖДАТЬ = 4000, ДЕРЖАТЬ = 15 * 60000;
+  const ДН = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const дата = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); if (!m) return ''; const d = new Date(+m[1], +m[2] - 1, +m[3]); return ДН[d.getDay()] + ' ' + m[3] + '.' + m[2]; };
+  const чистить = () => { const т = Date.now(); for (const к in н) if ((н[к].сост === 'ок' || н[к].сост === 'сбой') && т - н[к].т > ДЕРЖАТЬ) delete н[к]; };
+
+  async function обновить() {
+    if (грузим) return;
+    грузим = true; рисовать();
+    try {
+      const o = await запрос('widget-dela', null, null, 30000);
+      if (o && o.ок && o.сегодня != null) { д = o; ошибка = ''; }
+      else ошибка = (o && (o.ключ ? 'ключ не подошёл — откройте ссылку из бота заново' : o.ошибка)) || 'сервер не ответил';
+    } catch (e) { ошибка = (e && e.message) || 'нет связи'; }
+    грузим = false; рисовать();
+  }
+  const позже = (с) => setTimeout(() => { if (вид !== 'temy') обновить(); }, с * 1000);
+
+  // дело и кнопка карточки — через бота, как нажатие в Telegram
+  function жать(ключ, m, d, t, сразу) {
+    const я = н[ключ] = { сост: сразу ? 'идёт' : 'ждёт', т: Date.now(), до: Date.now() + (сразу ? 0 : ЖДАТЬ), текст: t };
+    const пуск = async () => {
+      if (н[ключ] !== я || я.сост !== 'ждёт' && !сразу) return;
+      я.сост = 'идёт'; рисовать();
+      let o = null;
+      for (let раз = 0; раз < 3 && !(o && o.ок); раз++) {
+        try { o = await запрос('phone-press', { w: 'bot' }, { m: +m || 0, d, t }, 30000); } catch (e) { o = { ок: false, ошибка: e && e.message }; }
+        if (!(o && o.ок)) await new Promise((r) => setTimeout(r, 3000 * (раз + 1)));
+      }
+      я.сост = o && o.ок ? 'ок' : 'сбой'; я.т = Date.now();
+      if (я.сост === 'сбой') тост('Не отметилось: ' + ((o && (o.ошибка || o.ответ)) || 'нет связи') + ' — нажмите ещё раз');
+      рисовать(); позже(3); позже(35); позже(95);   // бот записывает нажатие чуть позже ответа, сторож карточек — раз в минуту
+    };
+    if (сразу) пуск(); else setTimeout(пуск, ЖДАТЬ);
+    рисовать();
+  }
+  function отменить(ключ) { if (н[ключ] && н[ключ].сост === 'ждёт') { delete н[ключ]; рисовать(); } }
+
+  async function купил(т, да) {
+    const ключ = 'b:' + т.id;
+    н[ключ] = { сост: 'идёт', т: Date.now(), что: т.что, сколько: т.сколько, группа: т.группа, заметка: т.заметка, да };
+    рисовать();
+    let o = null;
+    try { o = await запрос('widget-dela', { купил: т.id, да: да ? '1' : '0' }, null, 60000); } catch (e) { o = null; }
+    const к = o && o.купил;
+    const ок = !!(o && o.ок && (!к || к.записано !== false));
+    if (o && o.ок && o.сегодня != null) д = o;
+    if (ок && да) н[ключ] = Object.assign(н[ключ], { сост: 'ок', т: Date.now() });
+    else { delete н[ключ]; if (!ок) тост((к && к.причина) || 'Не отметилось — нажмите ещё раз'); }
+    рисовать();
+  }
+  async function привычка(h) {
+    const ключ = 'h:' + h.id;
+    н[ключ] = { сост: 'идёт', т: Date.now() }; рисовать();
+    let o = null;
+    try { o = await запрос('widget-dela', { привычка: h.id, отметка: 'сделал', что: h.что || '' }, null, 60000); } catch (e) { o = null; }
+    if (o && o.ок && o.сегодня != null) { д = o; н[ключ].сост = 'ок'; } else { delete н[ключ]; тост('Не отметилось — нажмите ещё раз'); }
+    н[ключ] && (н[ключ].т = Date.now());
+    рисовать();
+  }
+  async function добавить(поле) {
+    const т = String(поле.value || '').trim();
+    if (!т) { поле.focus(); return; }
+    поле.disabled = true;
+    let o = null;
+    try { o = await запрос('phone-text', null, { t: т, to: 'pokupki' }, 60000); } catch (e) { o = { ок: false, ошибка: e && e.message }; }
+    поле.disabled = false;
+    if (o && o.ок !== false) { поле.value = ''; тост('🛒 Добавляю: ' + т.slice(0, 60)); позже(4); позже(15); }
+    else тост('Не ушло: ' + ((o && o.ошибка) || 'нет связи'));
+    поле.focus();
+  }
+
+  // ——— рисование ———
+  const з = (id) => зн(id, 'zs');
+  function строкаДела(x, просрочено) {
+    const ключ = 'd:' + x.id, о = н[ключ], мв = н['m:' + x.id], можно = !!(+x.m && x.id);   // без карточки отмечать нечего (как Lists.can)
+    const кл = о ? (о.сост === 'ок' ? ' done' : о.сост === 'сбой' ? '' : ' wait') : мв && мв.сост !== 'сбой' ? ' done' : '';
+    const под = [просрочено ? 'было ' + дата(x.день || x.срок) : '', !можно ? 'карточка ещё не пришла' + (x.время ? ' — придёт в ' + x.время : '') : '', x.детали ? '📏 ' + x.детали : '',
+      о && о.сост === 'ждёт' ? 'отмечу через секунду' : о && о.сост === 'идёт' ? 'отмечаю…' : мв && мв.сост !== 'сбой' ? (мв.сост === 'ок' ? 'на завтра' : 'переношу…') : ''].filter(Boolean).join(' · ');
+    return '<div class="it' + кл + (можно ? '' : ' soft') + '" data-id="' + esc(x.id) + '"><button class="ck" data-act="done" data-id="' + esc(x.id) + '" data-m="' + esc(x.m) + '" aria-label="Сделал"' + (можно ? '' : ' disabled') + '>'
+      + зн('zn-ok', 'zs') + '</button><span class="t">' + esc(x.что) + (под ? '<span class="s">' + esc(под) + '</span>' : '') + '</span>'
+      + (о && о.сост === 'ждёт' ? '<button class="mv" data-act="undo" data-k="' + esc(ключ) + '">Отменить</button>'
+        : !о && !мв ? (x.время ? '<span class="tm">' + esc(x.время) + '</span>' : '') + (можно ? '<button class="mv" data-act="move" data-id="' + esc(x.id) + '" data-m="' + esc(x.m) + '">На завтра</button>' : '') : '')
+      + '</div>';
+  }
+  function карточка(к) {
+    const ключ = 'c:' + к.m, о = н[ключ];
+    const кн = (к.кнопки || []).map((b) => '<button class="kbb" data-act="card" data-m="' + esc(к.m) + '" data-d="' + esc(b.d) + '" data-t="' + esc(b.t) + '"'
+      + (о && о.сост !== 'сбой' ? ' disabled' : '') + '>' + esc(b.t) + '</button>').join('');
+    return '<div class="card' + (о && о.сост === 'ок' ? ' done' : '') + '"><div class="ct">' + esc(String(к.текст || '').trim()) + '</div>'
+      + (String(к.текст || '').split('\n').length > 5 || String(к.текст || '').length > 320 ? '<button class="more" data-act="more">Показать целиком</button>' : '')
+      + (о ? '<div class="pressed">' + (о.сост === 'ок' ? '✓ Нажато: ' : о.сост === 'сбой' ? 'Не дошло: ' : 'Нажимаю: ') + esc(о.текст || '') + '</div>' : '')
+      + (кн ? '<div class="kbr">' + кн + '</div>' : '') + '</div>';
+  }
+  function шапка(заг, под) {
+    return '<div class="vh"><h2>' + esc(заг) + (под ? '<small>' + esc(под) + '</small>' : '') + '</h2>'
+      + '<button class="vr" data-act="refresh"' + (грузим ? ' disabled' : '') + '>' + з('zn-obnovlenie') + '<span>' + (грузим ? 'Обновляю…' : 'Обновить') + '</span></button></div>';
+  }
+  function пусто(картинка, текст) { return '<div class="empty">' + картинкаHTML(картинка) + esc(текст) + '</div>'; }
+  function рисоватьДень() {
+    const сег = new Date(), под = ДН[сег.getDay()] + ', ' + сег.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + (д && д.обновлено ? ' · данные на ' + String(д.обновлено).slice(-5) : '');
+    let h = шапка('Сегодня', под);
+    if (!д) return h + (ошибка ? пусто('empty_offline.png', 'Дела не загрузились: ' + ошибка) : '<div class="empty">Загружаю дела…</div>');
+    if (ошибка) h += '<div class="line warn">Не обновилось: ' + esc(ошибка) + ' — показываю прошлое</div>';
+    const сп = д.списки || {}, решены = new Set((д.решены || []).map(Number));
+    const карт = (д.карточки || []).filter((к) => !решены.has(+к.m) || н['c:' + к.m]);
+    const см = д.смена || {};
+    if (см.сегодня || см.завтра) h += '<div class="line">' + з('zn-dom') + ' Охрана: сегодня ' + esc(см.сегодня || '—') + ' · завтра ' + esc(см.завтра || '—') + '</div>';
+    if (карт.length) h += '<div class="grp">Ждут вас · ' + карт.length + '</div>' + карт.map(карточка).join('');
+    const пр = сп.просрочено || [], се = сп.сегодня || [], пв = ((д.привычки || {}).сегодня) || [];
+    if (пр.length) h += '<div class="grp red">Просрочено · ' + пр.length + '</div>' + пр.map((x) => строкаДела(x, true)).join('');
+    const здесь = се.filter((x) => н['d:' + x.id] && н['d:' + x.id].сост === 'ок').length;   // отмечено с компьютера, сервер ещё не пересчитал
+    h += '<div class="grp">Дела на сегодня · ' + Math.min(+д.сегодня || 0, (+д.сделано || 0) + здесь) + ' из ' + (+д.сегодня || 0) + '</div>';
+    h += се.length ? се.map((x) => строкаДела(x, false)).join('') : '<div class="line">' + (+д.сегодня ? 'Всё сделано' : 'На сегодня дел нет') + '</div>';
+    if (пв.length) h += '<div class="grp">Привычки · ' + (+д.привычки.сделано || 0) + ' из ' + (+д.привычки.всего || пв.length) + '</div>' + пв.map((x) => {
+      const о = н['h:' + x.id], есть = x.отметка === 'сделал' || (о && о.сост === 'ок');
+      return '<div class="it' + (есть ? ' done' : о ? ' wait' : '') + '"><button class="ck" data-act="habit" data-id="' + esc(x.id) + '"' + (есть ? ' disabled' : '') + ' aria-label="Сделал">' + зн('zn-ok', 'zs')
+        + '</button><span class="t">' + esc(x.что) + (x.серия ? '<span class="s">серия ' + (+x.серия) + '</span>' : '') + '</span>' + (x.время ? '<span class="tm">' + esc(x.время) + '</span>' : '') + '</div>';
+    }).join('');
+    const реш = сп.решения || [];
+    if (реш.length) h += '<div class="grp">Ждут решения · ' + реш.length + '</div>' + реш.slice(0, 12).map((x) => '<div class="it"><span class="t">'
+      + esc((x.кто ? x.кто + ' — ' : '') + (x.что || '')) + (x.текст ? '<span class="s">' + esc(x.вид ? x.вид + ': ' : '') + esc(String(x.текст).slice(0, 200)) + '</span>' : '') + '</span></div>').join('')
+      + (реш.length > 12 ? '<div class="line">ещё ' + (реш.length - 12) + ' — в админке</div>' : '');
+    const зав = сп.завтра || [];
+    if (зав.length) h += '<div class="grp">Завтра · ' + зав.length + '</div>' + зав.map((x) => '<div class="it soft"><span class="t">' + esc(x.что) + '</span>' + (x.время ? '<span class="tm">' + esc(x.время) + '</span>' : '') + '</div>').join('');
+    const люди = ((д.команда || {}).люди) || [];
+    if (люди.length) h += '<div class="grp">Команда</div><div class="line">' + люди.map((л) => esc(л.кто) + ' ' + (+л.сделано || 0) + '/' + (+л.всего || 0)
+      + (+л.просрочено ? ' · ⛔ ' + (+л.просрочено) : '') + (+л.проблемы ? ' · ⚠️ ' + (+л.проблемы) : '')).join('<br>') + '</div>';
+    if (!карт.length && !пр.length && !се.length && !пв.length) h += пусто('empty_done.png', 'На сегодня всё');
+    return h;
+  }
+  function рисоватьПокупки() {
+    const п = (д && д.покупки) || {};
+    let h = шапка('Покупки', д && д.обновлено ? 'общий список с женой · данные на ' + String(д.обновлено).slice(-5) : 'общий список с женой');
+    h += '<div class="add"><input id="pcAdd" placeholder="Добавить в список… (молоко 2, хлеб)" autocomplete="off"><button data-act="add">Добавить</button></div>';
+    if (!д) return h + (ошибка ? пусто('empty_offline.png', 'Список не загрузился: ' + ошибка) : '<div class="empty">Загружаю список…</div>');
+    const есть = new Set([...(п.товары || []), ...(п.дела || [])].map((т) => т.id));
+    const куплено = Object.keys(н).filter((к) => к.startsWith('b:') && н[к].да && !есть.has(к.slice(2))).map((к) => ({ id: к.slice(2), что: н[к].что, сколько: н[к].сколько, группа: н[к].группа, заметка: н[к].заметка, куплено: true }));
+    const всё = [...(п.товары || []), ...(п.дела || []), ...куплено];
+    if (!всё.length) return h + пусто('empty_cart.png', 'Покупать нечего');
+    const группы = {};
+    всё.forEach((т) => { const г = т.группа || 'разное'; (группы[г] = группы[г] || []).push(т); });
+    const порядок = Object.keys(группы).sort((a, b) => (a === 'дела') - (b === 'дела'));
+    порядок.forEach((г) => {
+      const сп = группы[г].sort((a, b) => (!!a.куплено || !!(н['b:' + a.id] && н['b:' + a.id].сост === 'ок')) - (!!b.куплено || !!(н['b:' + b.id] && н['b:' + b.id].сост === 'ок')));
+      h += '<div class="grp">' + esc(г === 'дела' ? 'Поручения' : г) + ' · ' + сп.filter((т) => !т.куплено).length + '</div>';
+      h += сп.map((т) => {
+        const о = н['b:' + т.id], вз = т.куплено || (о && о.сост === 'ок');
+        return '<div class="it' + (вз ? ' done' : о ? ' wait' : '') + '"><button class="ck" data-act="buy" data-id="' + esc(т.id) + '" aria-label="' + (вз ? 'Вернуть в список' : 'Купил') + '">' + зн('zn-ok', 'zs') + '</button>'
+          + '<span class="t">' + esc(т.что) + (т.сколько ? ' <b class="q">' + esc(т.сколько) + '</b>' : '') + (т.заметка ? '<span class="s">' + esc(т.заметка) + '</span>' : '') + '</span>'
+          + (вз ? '<button class="mv" data-act="unbuy" data-id="' + esc(т.id) + '">Вернуть</button>' : '') + '</div>';
+      }).join('');
+    });
+    if (+п.осталось > всё.filter((т) => !т.куплено).length) h += '<div class="line">Всего в списке ' + (+п.осталось) + ' — остальное в «🛒 Покупках» в Telegram</div>';
+    return h;
+  }
+  function рисовать() {
+    чистить();
+    const день = $('pcDay'), пок = $('pcBuy');
+    if (!день || !пок) return;
+    if (вид === 'segodnya') { const s = день.scrollTop; день.innerHTML = рисоватьДень(); день.scrollTop = s; }
+    if (вид === 'pokupki') {
+      const поле = $('pcAdd'), т = поле ? поле.value : '', фокус = поле && document.activeElement === поле, s = пок.scrollTop;
+      пок.innerHTML = рисоватьПокупки(); пок.scrollTop = s;
+      const нов = $('pcAdd'); if (нов) { нов.value = т; if (фокус) нов.focus(); нов.onkeydown = (e) => { if (e.key === 'Enter') добавить(нов); }; }
+    }
+  }
+  function открыть(куда) {
+    вид = куда === 'segodnya' || куда === 'pokupki' ? куда : 'temy';
+    $('pcDay').hidden = вид !== 'segodnya'; $('pcBuy').hidden = вид !== 'pokupki';
+    $('app').classList.toggle('pcv-on', вид !== 'temy');
+    document.querySelectorAll('#nav .nb').forEach((b) => b.classList.toggle('on', b.getAttribute('data-go') === вид));
+    clearInterval(таймер);
+    if (вид !== 'temy') {
+      рисовать();
+      if (вид === 'pokupki' && $('pcAdd')) $('pcAdd').focus();   // сразу печатать, что купить
+      обновить();
+      таймер = setInterval(() => { if (!document.hidden) обновить(); }, 60000);
+    }
+  }
+  function клик(e) {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.getAttribute('data-act'), id = b.getAttribute('data-id') || '';
+    const все = () => [...(((д || {}).покупки || {}).товары || []), ...(((д || {}).покупки || {}).дела || [])];
+    if (act === 'refresh') обновить();
+    else if (act === 'done') { const к = н['d:' + id]; if (к && к.сост === 'ждёт') отменить('d:' + id); else if (!к || к.сост === 'сбой') жать('d:' + id, b.getAttribute('data-m'), 'task:done:' + id, '✅ Выполнено'); }
+    else if (act === 'undo') отменить(b.getAttribute('data-k'));
+    else if (act === 'move') жать('m:' + id, b.getAttribute('data-m'), 'task:move:' + id, '➡️ На завтра', true);
+    else if (act === 'card') жать('c:' + b.getAttribute('data-m'), b.getAttribute('data-m'), b.getAttribute('data-d'), b.getAttribute('data-t'), true);
+    else if (act === 'more') b.closest('.card').classList.add('open'), b.remove();
+    else if (act === 'habit') { const h = (((д || {}).привычки || {}).сегодня || []).find((x) => x.id === id); if (h) привычка(h); }
+    else if (act === 'buy' || act === 'unbuy') {
+      const о = н['b:' + id];
+      if (о && о.сост === 'идёт') return;
+      if (act === 'unbuy' || (о && о.сост === 'ок')) купил(Object.assign({ id }, о || {}), false);
+      else { const т = все().find((x) => x.id === id); if (т) купил(т, true); }
+    }
+    else if (act === 'add') добавить($('pcAdd'));
+  }
+  $('pcDay').addEventListener('click', клик);
+  $('pcBuy').addEventListener('click', клик);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && вид !== 'temy') обновить(); });
+  return { открыть, вид: () => вид, __н: н };
+}
+
 function пк() {
   const вход = входПК(), ключ = String(вход.k || ''), ПК_N8N = String(вход.n || ''), ПК_ПЕРЕСЫЛКА = String(вход.g || '');
   if (ключ.length < 16 || !ПК_N8N) return null;
   document.documentElement.classList.add('pc');
   значокПК();
+  пкКолокол();
   class Сеть extends Error {}
   let гуглДо = 0, прямоБыло = false;
   const сигнал = (мс) => (window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(мс) : undefined);
@@ -2363,14 +2745,15 @@ function пк() {
   }
   async function прямо(путь, q, тело, мс) {
     let r;
-    try { r = await fetch(ПК_N8N + путь + '?' + qs(q), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(тело), signal: сигнал(мс) }); }
+    // тело null — GET (сводка widget-dela, «купил», привычка — как Net.get телефона)
+    try { r = await fetch(ПК_N8N + путь + '?' + qs(q), тело == null ? { signal: сигнал(мс) } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(тело), signal: сигнал(мс) }); }
     catch (e) { throw new Сеть(e && e.name === 'TimeoutError' ? 'сервер не отвечает' : 'нет связи с сервером'); }
     return текстом(r);
   }
   async function гугл(путь, q, тело, мс) {
     if (!ПК_ПЕРЕСЫЛКА) throw new Сеть('сервер не отвечает');
     let r;
-    try { r = await fetch(ПК_ПЕРЕСЫЛКА + '?p=' + encodeURIComponent(путь) + '&' + qs(q), { method: 'POST', body: JSON.stringify(тело), redirect: 'follow', signal: сигнал(мс + 20000) }); }
+    try { r = await fetch(ПК_ПЕРЕСЫЛКА + '?p=' + encodeURIComponent(путь) + '&' + qs(q), { method: 'POST', body: тело == null ? '' : JSON.stringify(тело), redirect: 'follow', signal: сигнал(мс + 20000) }); }
     catch (e) { throw new Сеть('нет связи и через Google'); }
     const o = await текстом(r);
     if (o && o.пересылка && o.связь === false) throw new Сеть(o.ошибка || 'сервер не ответил и через Google');
@@ -2498,6 +2881,25 @@ function пк() {
       ...(ok ? {} : { error: o && o.ключ ? 'ключ не подошёл — откройте ссылку из бота заново' : String((o && o.ошибка) || 'сервер не принял') }) });
   }
 
+  async function шлиФайлы(id, key, text, ф) {
+    if (!ф.length) { ответ(id, { ок: false, отмена: true }); return; }
+    let ушло = 0, почему = '';
+    for (let k = 0; k < ф.length; k++) {
+      try { window.onPomoPicked(id, ф[k].name, k, ф.length); } catch (e) { /* старая страница */ }
+      let o;
+      if (ф[k].size > 20 * 1024 * 1024) o = { ок: false, ошибка: 'больше 20 МБ — Telegram такой не примет' };
+      else {
+        try {
+          const б = new Uint8Array(await ф[k].arrayBuffer());
+          o = await спросить({ действие: 'файл', key, имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', b64: вB64(б), текст: k ? '' : String(text || '').trim() }, 180000);
+        } catch (e) { o = ошибка(e); }
+      }
+      if (o && o.ок) ушло++; else if (!почему) почему = (o && o.ошибка) || 'не вышло';
+      try { window.onPomoSent(id, k, JSON.stringify(o || {})); } catch (e) { /* старая страница */ }
+    }
+    ответ(id, { ок: ушло === ф.length, ушло, всего: ф.length, ...(ушло < ф.length ? { ошибка: почему } : {}) });
+  }
+
   const pomo = {
     call(id, json) {
       let ms;
@@ -2524,31 +2926,18 @@ function пк() {
       document.body.appendChild(вход);
       let выбрали = false;
       вход.addEventListener('cancel', () => { вход.remove(); ответ(id, { ок: false, отмена: true }); });
-      вход.onchange = async () => {
+      вход.onchange = () => {
         выбрали = true;
         const ф = Array.from(вход.files || []).slice(0, 10);
         вход.remove();
-        if (!ф.length) { ответ(id, { ок: false, отмена: true }); return; }
-        let ушло = 0, почему = '';
-        for (let k = 0; k < ф.length; k++) {
-          try { window.onPomoPicked(id, ф[k].name, k, ф.length); } catch (e) { /* старая страница */ }
-          let o;
-          if (ф[k].size > 20 * 1024 * 1024) o = { ок: false, ошибка: 'больше 20 МБ — Telegram такой не примет' };
-          else {
-            try {
-              const б = new Uint8Array(await ф[k].arrayBuffer());
-              o = await спросить({ действие: 'файл', key, имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', b64: вB64(б), текст: k ? '' : String(text || '').trim() }, 180000);
-            } catch (e) { o = ошибка(e); }
-          }
-          if (o && o.ок) ушло++; else if (!почему) почему = (o && o.ошибка) || 'не вышло';
-          try { window.onPomoSent(id, k, JSON.stringify(o || {})); } catch (e) { /* старая страница */ }
-        }
-        ответ(id, { ок: ушло === ф.length, ушло, всего: ф.length, ...(ушло < ф.length ? { ошибка: почему } : {}) });
+        шлиФайлы(id, key, text, ф);
       };
       вход.click();
       // Браузер без события cancel: окно выбора закрыли — страница вернула фокус, а файлов нет.
       window.addEventListener('focus', () => setTimeout(() => { if (!выбрали && document.body.contains(вход)) { вход.remove(); ответ(id, { ок: false, отмена: true }); } }, 1500), { once: true });
     },
+    // Ctrl+V скриншота и перетаскивание файлов в тему (14.12): файлы уже есть — без окна выбора.
+    attachFiles(id, key, text, files) { шлиФайлы(id, key, text, Array.from(files || []).slice(0, 10)); },
     демоМедиа(id, i, мини) {
       const к = id + ':' + i + ':' + (мини ? 1 : 0);
       if (блобы[к]) return блобы[к].url;
@@ -2584,13 +2973,12 @@ function пк() {
       else if (how === 'share' && navigator.share) navigator.share({ text: String(text || '') }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(String(text || '')).then(() => тост('📋 Скопировано'), () => тост('Не скопировалось'));
     },
-    go(where) {
-      if (where === 'temy') return;
-      тост('На компьютере пока только темы Мастерской');
-    }
+    go(where) { дела.открыть(where); }
   };
+  const дела = пкДела(запрос);
   window.addEventListener('keydown', (e) => { if (зап && e.key === 'Escape') стоп(false); });
   window.__пк = pomo;      // для проверки (test_masterskaya_pc.js)
+  pomo.__стр = { грузитьСписок, грузитьТему, звонкиВкл: пкЗвонкиВкл, открыта: () => С.открыта };   // для проверки уведомлений
   return pomo;
 }
 
