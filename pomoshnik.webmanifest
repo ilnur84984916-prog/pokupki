@@ -1,0 +1,17 @@
+{
+  "id": "masterskaya-pc",
+  "name": "Помощник — Мастерская",
+  "short_name": "Мастерская",
+  "description": "Темы Мастерской на компьютере: чаты и код с Claude и ChatGPT",
+  "lang": "ru",
+  "start_url": "masterskaya-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4E8DC",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "pomoshnik-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "pomoshnik-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "pomoshnik-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

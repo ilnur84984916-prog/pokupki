@@ -568,6 +568,21 @@ textarea::placeholder{color:var(--dim)}
 .vw-ar.l{left:8px}.vw-ar.r{right:8px}
 @media (hover:none){.vw-ar{display:none}}
 @media (prefers-reduced-motion:reduce){.rg.spin svg,.vw-sp{animation-duration:2.6s}}
+
+/* 🖥 13.12: на компьютере (браузер, «Установить» в Chrome/Edge) — колонка по центру, без нижних кнопок приложения;
+   панель записи голоса — своя (у телефона она в приложении). */
+html.pc body{background:var(--card2)}
+html.pc .app{left:max(0px,calc(50% - 440px));right:max(0px,calc(50% - 440px));box-shadow:0 0 0 1px var(--line)}
+html.pc .nav,html.pc #set{display:none}
+.pcrec{position:absolute;left:12px;right:12px;bottom:calc(12px + var(--sb));z-index:40;display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border-radius:20px;background:var(--card);border:1px solid var(--cardbd);box-shadow:0 8px 30px rgba(0,0,0,.18);font:15px var(--font);color:var(--text)}
+.pcrec .lv{flex:1;height:8px;border-radius:4px;background:var(--card2);overflow:hidden}
+.pcrec .lv i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s linear}
+.pcrec b{font-variant-numeric:tabular-nums}
+.pcrec small{color:var(--muted);max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcrec button{border:0;border-radius:14px;padding:10px 16px;font:600 15px var(--font);cursor:pointer}
+.pcrec .go{background:var(--accbtn);color:var(--onacc)}
+.pcrec .no{background:transparent;color:var(--muted)}
 </style>
 <script>
 // Тема листа (3.07, 11.12): буква A…E — от приложения (Pomo.theme(); сменили — window.onPomoTheme("B"), перекраска без
@@ -660,7 +675,8 @@ textarea::placeholder{color:var(--dim)}
   <div class="sheet" id="sheet"></div>
   <div class="toast" id="toast"></div>
   <div class="noapp" id="noapp" hidden><div class="logo">🧠</div><div>Откройте в приложении «Помощник»</div>
-    <small>Эта страница — лист «Мастерская» внутри приложения. Посмотреть пример: добавьте к адресу <b>?demo=1</b></small></div>
+    <small>Эта страница — лист «Мастерская» внутри приложения. На компьютере — один раз откройте ссылку «🖥 Мастерская на
+    компьютере» из личного бота. Посмотреть пример: добавьте к адресу <b>?demo=1</b></small></div>
 </div>
 <script>
 (function () {
@@ -2227,6 +2243,281 @@ function конецЖеста() {
 document.addEventListener('touchend', конецЖеста, { passive: true });
 document.addEventListener('touchcancel', () => { жест = null; $('chat').classList.remove('drag'); $('chat').style.transform = ''; }, { passive: true });
 
+// ——— 🖥 компьютер (13.12): тот же лист в браузере — свой мост вместо приложения ———
+// Ильнур, 13.12: «делай мне помощник в браузере… делаем приложение». Страница та же (masterskaya-app.html на Pages), в Chrome
+// или Edge — «Установить» (значок, своё окно, обновляется сама). Ключ — ключ виджета телефона: один раз ссылкой …#k=…&n=…&g=…
+// из личного бота, дальше — из памяти браузера, а из адреса он сразу убирается. Запросы — как у приложения (Net.java):
+// напрямую в n8n, не ответил за 5 с — через Google-пересылку (без VPN), 10 минут потом — сразу через неё. Голос — запись
+// микрофона в WAV (phone-voice с ms=<тема>, как у телефона), файлы — выбором с диска (до 20 МБ), картинки — адресом
+// masterskaya-media (напрямую) или base64 через пересылку. В приложении (window.Pomo есть) ничего из этого не работает.
+// Адресов сервера в странице нет (она открытая): ссылка из бота несёт и их — #k=<ключ>&n=<адрес n8n>&g=<адрес пересылки>.
+const ПК_ПАМЯТЬ = 'мс:пк';
+function входПК() {
+  const h = String(location.hash || '').replace(/^#/, ''), п = {};
+  h.split('&').forEach((x) => { const i = x.indexOf('='); if (i > 0) п[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); });
+  const годен = (u) => /^https:\/\/[^\s"'<>]+$/.test(String(u || ''));
+  if (п.k) {
+    const в = { k: String(п.k).trim(), n: годен(п.n) ? String(п.n).replace(/\/?$/, '/') : '', g: годен(п.g) ? String(п.g) : '' };
+    try { localStorage.setItem(ПК_ПАМЯТЬ, JSON.stringify(в)); } catch (e) { /* без памяти — до закрытия окна */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* адрес останется с ключом */ }
+    return в;
+  }
+  try { return JSON.parse(localStorage.getItem(ПК_ПАМЯТЬ) || 'null') || {}; } catch (e) { return {}; }
+}
+// Значок и «Установить» (Chrome, Edge): манифест и иконка — только на компьютере, приложению они не нужны.
+function значокПК() {
+  [['manifest', 'pomoshnik.webmanifest'], ['icon', 'pomoshnik-192.png'], ['apple-touch-icon', 'pomoshnik-192.png']].forEach(([rel, h]) => {
+    const l = document.createElement('link'); l.rel = rel; l.href = h; document.head.appendChild(l);
+  });
+}
+function пк() {
+  const вход = входПК(), ключ = String(вход.k || ''), ПК_N8N = String(вход.n || ''), ПК_ПЕРЕСЫЛКА = String(вход.g || '');
+  if (ключ.length < 16 || !ПК_N8N) return null;
+  document.documentElement.classList.add('pc');
+  значокПК();
+  class Сеть extends Error {}
+  let гуглДо = 0, прямоБыло = false;
+  const сигнал = (мс) => (window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(мс) : undefined);
+  const qs = (q) => 'k=' + encodeURIComponent(ключ) + '&v=133&pc=1' + Object.keys(q || {}).map((к) => '&' + encodeURIComponent(к) + '=' + encodeURIComponent(q[к])).join('');
+  async function текстом(r) {
+    const т = await r.text();
+    if (!/^\s*[\[{]/.test(т)) throw new Error('сервер ответил ' + r.status);
+    const o = JSON.parse(т);
+    return Array.isArray(o) ? o[0] : o;
+  }
+  async function прямо(путь, q, тело, мс) {
+    let r;
+    try { r = await fetch(ПК_N8N + путь + '?' + qs(q), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(тело), signal: сигнал(мс) }); }
+    catch (e) { throw new Сеть(e && e.name === 'TimeoutError' ? 'сервер не отвечает' : 'нет связи с сервером'); }
+    return текстом(r);
+  }
+  async function гугл(путь, q, тело, мс) {
+    if (!ПК_ПЕРЕСЫЛКА) throw new Сеть('сервер не отвечает');
+    let r;
+    try { r = await fetch(ПК_ПЕРЕСЫЛКА + '?p=' + encodeURIComponent(путь) + '&' + qs(q), { method: 'POST', body: JSON.stringify(тело), redirect: 'follow', signal: сигнал(мс + 20000) }); }
+    catch (e) { throw new Сеть('нет связи и через Google'); }
+    const o = await текстом(r);
+    if (o && o.пересылка && o.связь === false) throw new Сеть(o.ошибка || 'сервер не ответил и через Google');
+    return o;
+  }
+  async function запрос(путь, q, тело, мс) {
+    if (гуглДо > Date.now()) {
+      try { return await гугл(путь, q, тело, мс); } catch (e) { if (!(e instanceof Сеть)) throw e; гуглДо = 0; return прямо(путь, q, тело, 8000); }
+    }
+    try { const o = await прямо(путь, q, тело, прямоБыло ? мс : 5000); прямоБыло = true; return o; }
+    catch (e) { if (!(e instanceof Сеть)) throw e; гуглДо = Date.now() + 10 * 60000; return гугл(путь, q, тело, мс); }
+  }
+  const спросить = (ms, мс) => запрос('phone-press', null, { ms }, мс || 60000);
+  const ответ = (id, o) => { try { window.onPomo(id, JSON.stringify(o)); } catch (e) { /* страницу закрыли */ } };
+  const ошибка = (e) => ({ ок: false, ошибка: e instanceof Сеть ? 'нет связи: ' + e.message : String((e && e.message) || 'не вышло') });
+
+  // ——— файлы: картинки в ленте, открыть, переслать, сохранить ———
+  const блобы = {};          // 'id:i:мини' → blob-адрес
+  const ПУСТО = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  async function файл(id, i, мини) {
+    const к = id + ':' + i + ':' + (мини ? 1 : 0);
+    if (блобы[к]) return блобы[к];
+    if (!(гуглДо > Date.now())) {
+      try {
+        const r = await fetch(ПК_N8N + 'masterskaya-media?' + qs({ id, i, ...(мини ? { mini: 1 } : {}) }), { signal: сигнал(120000) });
+        const тип = (r.headers.get('Content-Type') || '').toLowerCase();
+        if (r.ok && !/json|html/.test(тип)) {
+          const имя = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(r.headers.get('Content-Disposition') || '');
+          return (блобы[к] = { url: URL.createObjectURL(await r.blob()), имя: имя ? decodeURIComponent(имя[1]) : '', тип });
+        }
+      } catch (e) { гуглДо = Date.now() + 10 * 60000; }
+    }
+    const o = await спросить({ действие: 'медиа', id, i, мини: !!мини }, 120000);
+    if (!o || !o.b64) throw new Error((o && o.ошибка) || 'файл не пришёл');
+    const сырой = atob(o.b64), б = new Uint8Array(сырой.length);
+    for (let n = 0; n < сырой.length; n++) б[n] = сырой.charCodeAt(n);
+    return (блобы[к] = { url: URL.createObjectURL(new Blob([б], { type: o.mime || 'application/octet-stream' })), имя: o.имя || '', тип: o.mime || '' });
+  }
+  const медиа = (o) => { try { window.onPomoMedia(o); } catch (e) { /* старая страница */ } };
+  function скачать(ф, имя) {
+    const a = document.createElement('a');
+    a.href = ф.url; a.download = имя || ф.имя || 'файл';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function взятьФайл(id, i) {
+    медиа({ id, i, state: 'load', pct: 10 });
+    try { const ф = await файл(id, i, false); медиа({ id, i, state: 'load', pct: 100 }); return ф; }
+    catch (e) { медиа({ id, i, state: 'error', error: String((e && e.message) || 'не скачалось') }); return null; }
+  }
+
+  // ——— 🎤 голос: запись микрофона в WAV 16 кГц и отправка в тему ———
+  let зап = null;
+  function панель() {
+    let п = document.getElementById('pcrec');
+    if (!п) {
+      п = document.createElement('div');
+      п.className = 'pcrec'; п.id = 'pcrec';
+      п.innerHTML = '<span>🎤</span><b id="pcrT">0:00</b><div class="lv"><i id="pcrL"></i></div><small id="pcrK"></small>'
+        + '<button class="no" id="pcrNo" type="button">Отмена</button><button class="go" id="pcrGo" type="button">Отправить</button>';
+      $('app').appendChild(п);
+      п.querySelector('#pcrNo').onclick = () => стоп(false);
+      п.querySelector('#pcrGo').onclick = () => стоп(true);
+    }
+    return п;
+  }
+  const рек = (e) => { try { window.onPomoRec(e); } catch (x) { /* старая страница */ } };
+  async function начать(key, title) {
+    if (зап) { тост('Уже записываю'); return; }
+    const id = 'pc' + Date.now();
+    let поток;
+    try { поток = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { тост('Микрофон не дали — разрешите его в адресной строке'); рек({ key, id, state: 'off' }); return; }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ист = ctx.createMediaStreamSource(поток), узел = ctx.createScriptProcessor(4096, 1, 1);
+    зап = { key, title, id, поток, ctx, ист, узел, куски: [], частота: ctx.sampleRate, с: Date.now() };
+    узел.onaudioprocess = (ev) => {
+      if (!зап) return;
+      const к = ev.inputBuffer.getChannelData(0);
+      зап.куски.push(new Float32Array(к));
+      let м = 0;
+      for (let n = 0; n < к.length; n += 8) м = Math.max(м, Math.abs(к[n]));
+      const l = document.getElementById('pcrL'); if (l) l.style.width = Math.min(100, Math.round(м * 160)) + '%';
+    };
+    ист.connect(узел); узел.connect(ctx.destination);
+    const п = панель(); п.hidden = false;
+    п.querySelector('#pcrK').textContent = '→ ' + (title || key);
+    зап.т = setInterval(() => { const с = Math.floor((Date.now() - зап.с) / 1000); const т = document.getElementById('pcrT');
+      if (т) т.textContent = Math.floor(с / 60) + ':' + String(с % 60).padStart(2, '0');
+      if (с >= 600) стоп(true); }, 250);
+    рек({ key, id, state: 'rec' });
+  }
+  function вWav(куски, из) {
+    const в = 16000, шаг = из / в;
+    let n = 0; куски.forEach((к) => { n += к.length; });
+    const всё = new Float32Array(n); let о = 0;
+    куски.forEach((к) => { всё.set(к, о); о += к.length; });
+    const m = Math.floor(n / шаг), б = new ArrayBuffer(44 + m * 2), d = new DataView(б);
+    const стр = (o, s) => { for (let k = 0; k < s.length; k++) d.setUint8(o + k, s.charCodeAt(k)); };
+    стр(0, 'RIFF'); d.setUint32(4, 36 + m * 2, true); стр(8, 'WAVE'); стр(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true);
+    d.setUint16(22, 1, true); d.setUint32(24, в, true); d.setUint32(28, в * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true);
+    стр(36, 'data'); d.setUint32(40, m * 2, true);
+    for (let k = 0; k < m; k++) { const x = Math.max(-1, Math.min(1, всё[Math.floor(k * шаг)])); d.setInt16(44 + k * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+    return new Uint8Array(б);
+  }
+  function вB64(б) {
+    let s = '';
+    for (let k = 0; k < б.length; k += 0x8000) s += String.fromCharCode.apply(null, б.subarray(k, k + 0x8000));
+    return btoa(s);
+  }
+  async function стоп(отправить) {
+    const з = зап;
+    if (!з) return;
+    зап = null;
+    clearInterval(з.т);
+    try { з.ист.disconnect(); з.узел.disconnect(); з.поток.getTracks().forEach((x) => x.stop()); з.ctx.close(); } catch (e) { /* уже закрыто */ }
+    const п = document.getElementById('pcrec'); if (п) п.hidden = true;
+    const сек = Math.round((Date.now() - з.с) / 1000);
+    if (!отправить || сек < 1) { рек({ key: з.key, id: з.id, state: 'off' }); return; }
+    рек({ key: з.key, id: з.id, state: 'send' });
+    let o;
+    try { o = await запрос('phone-voice', { ms: з.key, dur: сек, id: з.id + '.wav' }, { b64: вB64(вWav(з.куски, з.частота)), ext: 'wav' }, 90000); }
+    catch (e) { рек({ key: з.key, id: з.id, state: 'done', ok: false, error: ошибка(e).ошибка }); return; }
+    const ok = !!(o && o.ок) && !(o && o.ключ);
+    рек({ key: з.key, id: з.id, state: 'done', ok, text: String((o && o.текст) || '').trim(),
+      ...(ok ? {} : { error: o && o.ключ ? 'ключ не подошёл — откройте ссылку из бота заново' : String((o && o.ошибка) || 'сервер не принял') }) });
+  }
+
+  const pomo = {
+    call(id, json) {
+      let ms;
+      try { ms = JSON.parse(json); } catch (e) { ответ(id, { ок: false, ошибка: 'запрос не разобрался' }); return; }
+      спросить(ms).then((o) => ответ(id, o && o.ключ ? { ок: false, ошибка: 'ключ не подошёл — откройте ссылку из бота заново' } : o),
+        (e) => ответ(id, ошибка(e)));
+    },
+    tema: () => '',
+    app: () => JSON.stringify({ версия: 'компьютер', код: 0, страница: 'pc' }),
+    theme: () => '',
+    open(url) { window.open(url, '_blank', 'noopener'); },
+    say(key, title) { начать(key, title); },
+    rec(key, title) { начать(key, title); },
+    recTo(key, title) {
+      if (!зап || !/^[a-z0-9_]{2,20}$/.test(String(key))) return;
+      зап.key = key; зап.title = title;
+      const k = document.getElementById('pcrK'); if (k) k.textContent = '→ ' + (title || key);
+      рек({ key, id: зап.id, state: 'to' });
+    },
+    recStop(send) { стоп(!!send); },
+    attach(id, key, text) {
+      const вход = document.createElement('input');
+      вход.type = 'file'; вход.multiple = true; вход.style.display = 'none';
+      document.body.appendChild(вход);
+      let выбрали = false;
+      вход.addEventListener('cancel', () => { вход.remove(); ответ(id, { ок: false, отмена: true }); });
+      вход.onchange = async () => {
+        выбрали = true;
+        const ф = Array.from(вход.files || []).slice(0, 10);
+        вход.remove();
+        if (!ф.length) { ответ(id, { ок: false, отмена: true }); return; }
+        let ушло = 0, почему = '';
+        for (let k = 0; k < ф.length; k++) {
+          try { window.onPomoPicked(id, ф[k].name, k, ф.length); } catch (e) { /* старая страница */ }
+          let o;
+          if (ф[k].size > 20 * 1024 * 1024) o = { ок: false, ошибка: 'больше 20 МБ — Telegram такой не примет' };
+          else {
+            try {
+              const б = new Uint8Array(await ф[k].arrayBuffer());
+              o = await спросить({ действие: 'файл', key, имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', b64: вB64(б), текст: k ? '' : String(text || '').trim() }, 180000);
+            } catch (e) { o = ошибка(e); }
+          }
+          if (o && o.ок) ушло++; else if (!почему) почему = (o && o.ошибка) || 'не вышло';
+          try { window.onPomoSent(id, k, JSON.stringify(o || {})); } catch (e) { /* старая страница */ }
+        }
+        ответ(id, { ок: ушло === ф.length, ушло, всего: ф.length, ...(ушло < ф.length ? { ошибка: почему } : {}) });
+      };
+      вход.click();
+      // Браузер без события cancel: окно выбора закрыли — страница вернула фокус, а файлов нет.
+      window.addEventListener('focus', () => setTimeout(() => { if (!выбрали && document.body.contains(вход)) { вход.remove(); ответ(id, { ок: false, отмена: true }); } }, 1500), { once: true });
+    },
+    демоМедиа(id, i, мини) {
+      const к = id + ':' + i + ':' + (мини ? 1 : 0);
+      if (блобы[к]) return блобы[к].url;
+      if (!(гуглДо > Date.now())) return ПК_N8N + 'masterskaya-media?' + qs({ id, i, ...(мини ? { mini: 1 } : {}) });
+      const метка = ПУСТО + '#' + encodeURIComponent(к);
+      файл(id, i, мини).then((ф) => document.querySelectorAll('img').forEach((im) => { if (im.getAttribute('src') === метка) im.src = ф.url; }), () => {});
+      return метка;
+    },
+    async openMedia(id, i) {
+      const ф = await взятьФайл(id, i);
+      if (!ф) return;
+      if (/^(image|video|audio)\/|pdf|text\//.test(ф.тип)) window.open(ф.url, '_blank', 'noopener'); else скачать(ф);
+      медиа({ id, i, state: 'open' });
+    },
+    async sendMedia(id, i, how) {
+      const ф = await взятьФайл(id, i);
+      if (!ф) return;
+      медиа({ id, i, state: 'open' });
+      if (how === 'save') { скачать(ф); тост('💾 Сохранено в «Загрузки»'); return; }
+      try {
+        const b = await (await fetch(ф.url)).blob();
+        const файлы = [new File([b], ф.имя || 'файл', { type: b.type || ф.тип })];
+        if (navigator.canShare && navigator.canShare({ files: файлы })) { await navigator.share({ files: файлы }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      скачать(ф);
+      тост('Файл в «Загрузках» — перетащите его в ' + ({ telegram: 'Telegram', whatsapp: 'WhatsApp', mail: 'письмо' }[how] || 'нужное окно'));
+    },
+    sendText(text, how) {
+      const е = encodeURIComponent(String(text || ''));
+      if (how === 'telegram') window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + е, '_blank', 'noopener');
+      else if (how === 'whatsapp') window.open('https://wa.me/?text=' + е, '_blank', 'noopener');
+      else if (how === 'mail') location.href = 'mailto:?subject=' + encodeURIComponent('Из Мастерской') + '&body=' + е;
+      else if (how === 'share' && navigator.share) navigator.share({ text: String(text || '') }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(String(text || '')).then(() => тост('📋 Скопировано'), () => тост('Не скопировалось'));
+    },
+    go(where) {
+      if (where === 'temy') return;
+      тост('На компьютере пока только темы Мастерской');
+    }
+  };
+  window.addEventListener('keydown', (e) => { if (зап && e.key === 'Escape') стоп(false); });
+  window.__пк = pomo;      // для проверки (test_masterskaya_pc.js)
+  return pomo;
+}
+
 // ——— пример без приложения (?demo=1): выдуманные данные, ничего никуда не уходит ———
 function демо() {
   const мин = 60000, т0 = Date.now();
@@ -2349,6 +2640,7 @@ function демо() {
 
 // ——— старт ———
 if (!P && DEMO) P = демо();
+if (!P) P = пк();
 if (!P) { $('noapp').hidden = false; return; }
 рисоватьСписок();
 грузитьСписок();
