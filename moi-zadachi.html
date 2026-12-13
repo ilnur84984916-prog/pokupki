@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app" content="moi-zadachi:1">
+<meta name="theme-color" content="#4F46E5">
+<title>Мои задачи</title>
+<!-- «Мои задачи» — приложение сотрудника (Ильнур, 13.12: «Приложение пускай называется "Мои задачи"… Темы разные, по
+     умолчанию выбраны как у меня»). Шаг 1 — отчёты Сирины: «Сегодня», отчёт цифрами, словами, файлом, «вернули», история.
+     Данные и отправка — те же, что у страницы task-control/my/my.html: /webhook/my/data и /webhook/my/do (ключ человека в
+     адресе после #). Кому отправка не включена (people.ДЕЙСТВИЯ_НА_СТРАНИЦЕ) — «👁 Просмотр». ?demo=1 — пример на выдуманных
+     задачах, всё нажимается, ничего никуда не уходит. Сборка для Pages — task-control/my/build_moi_zadachi.py,
+     проверка — task-control/my/test_moi_zadachi_ui.js. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+:root,[data-t=D]{--f:"Golos Text",system-ui,Roboto,sans-serif;--hf:var(--f);--r:22px;--rb:14px;--ck:50%;--nw:600;
+  --pg:#FFFFFF;--bgi:#FFFFFF;--cd:#FFFFFF;--cdi:#FFFFFF;--cd2:#F1F2F6;--tx:#14151A;--mu:#646A76;--ac:#4F46E5;--ab:#4F46E5;--on:#fff;--tn:#EEEDFF;--ln:#EEF0F3;--bd:#E3E5EA;
+  --wb:#FFF4E5;--wn:#9A4A00;--ok:#137333;--okb:#E8F6EC;--rd:#C62828;--rdb:#FDECEC;--sh:none;--btsh:0 8px 18px -6px rgba(79,70,229,.6);
+  --hb:#1E1B4B;--hbd:transparent;--hsh:0 16px 32px -14px rgba(30,27,75,.5);--ht:#fff;--hs:#C9C7E8;--hk:#C7C3FF;--hbtn:#fff;--hbt:#1E1B4B;
+  --b2:#F1F2F6;--b2bd:transparent;--fbg:#F1F2F6;--fbd:transparent;--nav:rgba(255,255,255,.96);--logo:linear-gradient(135deg,#7C74FF,#4F46E5);--sheet:#FFFFFF}
+[data-t=A]{--f:Inter,system-ui,Roboto,sans-serif;--hf:var(--f);--r:20px;--rb:14px;--ck:50%;--nw:600;
+  --pg:#F4F5F7;--bgi:#F4F5F7;--cd:#FFFFFF;--cdi:#FFFFFF;--cd2:#EEF1F5;--tx:#111318;--mu:#5D6472;--ac:#1F5BDB;--ab:#2563EB;--on:#fff;--tn:#E8EFFD;--ln:#E6E8EC;--bd:transparent;
+  --wb:#FFF4E5;--wn:#A14B05;--ok:#137333;--okb:#E8F6EC;--rd:#C81E1E;--rdb:#FDECEC;--sh:0 1px 3px rgba(16,24,40,.07);--btsh:none;
+  --hb:#1D4ED8;--hbd:transparent;--hsh:0 12px 26px -14px rgba(29,78,216,.55);--ht:#fff;--hs:#D3E0FC;--hk:#DCE7FD;--hbtn:#fff;--hbt:#1D4ED8;
+  --b2:#EEF1F5;--b2bd:transparent;--fbg:#fff;--fbd:#E6E8EC;--nav:#fff;--logo:linear-gradient(135deg,#5B8CFF,#2563EB);--sheet:#FFFFFF}
+[data-t=B]{--f:Manrope,system-ui,Roboto,sans-serif;--hf:var(--f);--r:24px;--rb:16px;--ck:50%;--nw:700;
+  --pg:#0D0E1E;--bgi:radial-gradient(130% 55% at 50% -12%,#2C2470 0%,#0D0E1E 52%,#07080F 100%);--cd:#15182F;--cdi:linear-gradient(180deg,#191C38,#111326);--cd2:rgba(255,255,255,.08);
+  --tx:#EEF0FF;--mu:#A3A8C3;--ac:#B3A9FF;--ab:#6D5CF0;--on:#fff;--tn:rgba(139,124,255,.18);--ln:rgba(255,255,255,.09);--bd:rgba(255,255,255,.08);
+  --wb:#3A2A17;--wn:#FFB86B;--ok:#5EE6A0;--okb:#123326;--rd:#FF9A9A;--rdb:#3A1B26;--sh:0 8px 24px rgba(0,0,0,.3);--btsh:0 0 18px rgba(109,92,240,.5);
+  --hb:linear-gradient(180deg,#22204A,#111326);--hbd:rgba(139,124,255,.45);--hsh:0 0 30px rgba(109,92,240,.22);--ht:#fff;--hs:#C9C7E8;--hk:#C7C3FF;--hbtn:#6D5CF0;--hbt:#fff;
+  --b2:rgba(255,255,255,.08);--b2bd:rgba(255,255,255,.1);--fbg:#15182F;--fbd:rgba(255,255,255,.1);--nav:rgba(21,24,47,.92);
+  --logo:radial-gradient(circle at 36% 30%,#E4DEFF 0%,#8B7CFF 38%,#4B3FD1 80%);--sheet:#15182F}
+[data-t=C]{--f:Onest,system-ui,Roboto,sans-serif;--hf:var(--f);--r:24px;--rb:12px;--ck:7px;--nw:800;
+  --pg:#ECEEF2;--bgi:#ECEEF2;--cd:#FFFFFF;--cdi:#FFFFFF;--cd2:#F3F4F7;--tx:#15171C;--mu:#585F6B;--ac:#1A52E6;--ab:#1F5EFF;--on:#fff;--tn:#DCE6FF;--ln:#E1E4EA;--bd:transparent;
+  --wb:#FFF1DB;--wn:#8A4B00;--ok:#166534;--okb:#DCF5E3;--rd:#B42318;--rdb:#FDE7E7;--sh:none;--btsh:none;
+  --hb:#15171C;--hbd:transparent;--hsh:none;--ht:#fff;--hs:#C3C8D1;--hk:#A9C2FF;--hbtn:#fff;--hbt:#15171C;
+  --b2:#F3F4F7;--b2bd:transparent;--fbg:#fff;--fbd:#E1E4EA;--nav:#fff;--logo:#15171C;--sheet:#FFFFFF}
+[data-t=E]{--f:"Golos Text",system-ui,Roboto,sans-serif;--hf:Lora,Georgia,"Noto Serif",serif;--r:20px;--rb:22px;--ck:50%;--nw:600;
+  --pg:#F6F1E8;--bgi:#F6F1E8;--cd:#FFFDF8;--cdi:#FFFDF8;--cd2:#EFE8DC;--tx:#2A2622;--mu:#655C52;--ac:#A63F24;--ab:#B4472A;--on:#fff;--tn:#F3E1D8;--ln:#E5DCCD;--bd:#E5DCCD;
+  --wb:#F8EBD3;--wn:#87470C;--ok:#3F6B2A;--okb:#E6EDD8;--rd:#9B2C1A;--rdb:#F6E0D9;--sh:none;--btsh:none;
+  --hb:#2A2622;--hbd:transparent;--hsh:none;--ht:#F6F1E8;--hs:#D9CDBB;--hk:#E9B9A6;--hbtn:#F6F1E8;--hbt:#2A2622;
+  --b2:transparent;--b2bd:#D9CDBB;--fbg:transparent;--fbd:#D9CDBB;--nav:#F6F1E8;--logo:linear-gradient(135deg,#C7603F,#9B3A22);--sheet:#FFFDF8}
+body{margin:0;background:var(--pg);background-image:var(--bgi);background-attachment:fixed;color:var(--tx);font:16px/1.45 var(--f);min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{width:40px;height:40px;border-radius:var(--ck);background:var(--logo);display:grid;place-items:center;color:#fff;font-size:20px;flex:none}
+.top h1{margin:0;font:var(--nw) 20px/1.15 var(--hf)}
+.top small{display:block;color:var(--mu);font-size:14px}
+.top .gear{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--b2bd);background:var(--b2);font-size:19px}
+.note{border-radius:var(--rb);padding:10px 14px;font-size:14px;margin-bottom:12px;background:var(--tn);color:var(--tx)}
+.note.warn{background:var(--wb);color:var(--wn)}
+.note.bad{background:var(--rdb);color:var(--rd)}
+.hero{border-radius:var(--r);background:var(--hb);border:1px solid var(--hbd);box-shadow:var(--hsh);color:var(--ht);padding:18px;margin-bottom:18px}
+.hero .k{font-size:13px;color:var(--hk);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.hero b{display:block;font:var(--nw) 22px/1.2 var(--hf);margin:6px 0 4px}
+.hero p{margin:0;color:var(--hs);font-size:14.5px}
+.hero .bt{margin-top:14px;width:100%;border:0;border-radius:var(--rb);padding:13px;background:var(--hbtn);color:var(--hbt);font-weight:700;font-size:16px}
+.sec{margin:20px 0 8px;display:flex;align-items:baseline;gap:8px}
+.sec h2{margin:0;font:var(--nw) 17px/1.2 var(--hf)}
+.sec span{color:var(--mu);font-size:14px}
+.card{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border-radius:var(--r);background:var(--cdi);background-color:var(--cd);border:1px solid var(--bd);box-shadow:var(--sh);padding:14px;margin-bottom:10px}
+.card .ic{width:40px;height:40px;border-radius:var(--ck);background:var(--tn);display:grid;place-items:center;font-size:19px;flex:none}
+.card .bd{flex:1}
+.card .t{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.card .m{display:block;color:var(--mu);font-size:13.5px;margin-top:5px}
+.card .q{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--rdb);color:var(--rd);font-size:14px}
+.card .a{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--cd2);font-size:14px;white-space:pre-wrap}
+.card .go{align-self:center;color:var(--mu);font-size:20px}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--cd2);color:var(--mu);margin-right:6px}
+.chip.late{background:var(--rdb);color:var(--rd)}.chip.ok{background:var(--okb);color:var(--ok)}.chip.wait{background:var(--wb);color:var(--wn)}.chip.ac{background:var(--tn);color:var(--ac)}
+.empty{color:var(--mu);font-size:14.5px;padding:6px 2px 4px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:1px solid var(--ln);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:6px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:20}
+.nav button{flex:1;max-width:170px;border:0;background:none;border-radius:16px;padding:7px 4px;display:grid;justify-items:center;gap:2px;font-size:12.5px;color:var(--mu)}
+.nav button i{font-style:normal;font-size:20px;line-height:26px;width:52px;border-radius:14px}
+.nav button[aria-current=page]{color:var(--ac);font-weight:700}
+.nav button[aria-current=page] i{background:var(--tn)}
+.shade{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.shade.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-height:92vh;overflow:auto;background:var(--sheet);color:var(--tx);border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s ease;max-width:560px;margin:0 auto}
+.sheet.on{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 12px}
+.sheet h3{margin:0 0 4px;font:var(--nw) 19px/1.25 var(--hf)}
+.sheet .m{color:var(--mu);font-size:14px;margin-bottom:12px}
+.sheet .ask{padding:10px 12px;border-radius:14px;background:var(--rdb);color:var(--rd);font-size:14.5px;margin-bottom:12px}
+.sheet .said{padding:10px 12px;border-radius:14px;background:var(--cd2);font-size:14.5px;margin-bottom:12px;white-space:pre-wrap}
+.fl{display:block;font-size:14px;color:var(--mu);margin:10px 2px 4px}
+.fld{width:100%;border:1px solid var(--fbd);background:var(--fbg);color:var(--tx);border-radius:var(--rb);padding:12px 14px;font:inherit;font-size:17px}
+.fld:focus{outline:2px solid var(--ac);outline-offset:1px}
+textarea.fld{min-height:84px;resize:vertical;font-size:16px}
+.num{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
+.goal{font-size:13px;color:var(--mu);margin:4px 2px 0}
+.goal.ok{color:var(--ok)}.goal.low{color:var(--wn)}
+.file{display:flex;align-items:center;gap:12px;border:1.5px dashed var(--fbd);border-color:color-mix(in srgb,var(--ac) 45%,transparent);border-radius:var(--rb);padding:14px;margin-top:8px;background:var(--tn)}
+.file input{display:none}
+.file .fi{font-size:26px}
+.file b{display:block;font-size:15px}
+.file small{color:var(--mu);font-size:13px}
+.check{margin-top:10px;padding:10px 12px;border-radius:14px;font-size:14.5px}
+.check.bad{background:var(--wb);color:var(--wn)}.check.ok{background:var(--okb);color:var(--ok)}
+.btns{display:grid;gap:8px;margin-top:16px}
+.b1{border:0;border-radius:var(--rb);padding:14px;background:var(--ab);color:var(--on);font-weight:700;font-size:16.5px;box-shadow:var(--btsh)}
+.b1[disabled]{opacity:.55}
+.b2{border:1px solid var(--b2bd);border-radius:var(--rb);padding:12px;background:var(--b2);font-weight:600;font-size:15px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts{display:grid;gap:8px;margin-top:8px}
+.done{text-align:center;padding:18px 6px 6px}
+.done .big{font-size:54px;line-height:1}
+.done b{display:block;font:var(--nw) 20px/1.25 var(--hf);margin:10px 0 4px}
+.done p{margin:0;color:var(--mu)}
+.steps{display:flex;justify-content:center;gap:6px;margin:14px 0 4px;font-size:13px;color:var(--mu);flex-wrap:wrap}
+.steps span{padding:3px 10px;border-radius:99px;background:var(--cd2)}
+.steps span.on{background:var(--okb);color:var(--ok);font-weight:700}
+.themes{display:grid;gap:8px;margin-top:6px}
+.th{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--bd);background:var(--cd);border-radius:16px;padding:10px 12px}
+.th[aria-pressed=true]{border-color:var(--ac);background:var(--tn)}
+.th small{display:block;color:var(--mu);font-size:13px}
+.sw{width:34px;height:44px;border-radius:8px;flex:none;border:1px solid rgba(127,127,127,.25)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#14151A;color:#fff;padding:11px 16px;border-radius:14px;font-size:14.5px;opacity:0;transition:.2s;z-index:40;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.skel{height:76px;border-radius:var(--r);background:var(--cd2);margin-bottom:10px;animation:pulse 1.2s infinite ease-in-out}
+@keyframes pulse{50%{opacity:.5}}
+.soon{border-radius:var(--r);background:var(--cd);border:1px solid var(--bd);padding:16px;margin-bottom:10px}
+.soon b{display:block;margin-bottom:4px}
+.soon p{margin:0;color:var(--mu);font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo" aria-hidden="true">✓</div>
+    <div><h1>Мои задачи</h1><small id="who">…</small></div>
+    <button class="gear" id="gear" type="button" aria-label="Настройки">⚙️</button>
+  </header>
+  <div id="notes"></div>
+  <main id="main"><div class="skel"></div><div class="skel"></div><div class="skel"></div></main>
+</div>
+<nav class="nav" id="nav">
+  <button type="button" data-tab="today" aria-current="page"><i>☀️</i>Сегодня</button>
+  <button type="button" data-tab="history"><i>🗂</i>История</button>
+  <button type="button" data-tab="mine"><i>🙋</i>Моё</button>
+</nav>
+<div class="shade" id="shade"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const N8N = "https://n8n.ilnur849.ru";
+const ТЕМЫ = { A: ['«Воздух»', 'светлая, синий акцент', '#F4F5F7'], B: ['«Ночное стекло»', 'тёмная, фиолетовое свечение', '#0D0E1E'],
+  C: ['«Плитки»', 'крупные плитки, жирные цифры', '#ECEEF2'], D: ['«Одно главное»', 'белая, индиго', '#FFFFFF'],
+  E: ['«Тёплая бумага»', 'кремовая, как блокнот', '#F6F1E8'] };
+const ШРИФТЫ = { A: 'Inter:wght@400;600;700', B: 'Manrope:wght@400;600;700', C: 'Onest:wght@400;600;800',
+  D: 'Golos+Text:wght@400;600;700', E: 'Golos+Text:wght@400;600;700&family=Lora:wght@600' };
+const $ = (id) => document.getElementById(id);
+const s = (v) => String(v === undefined || v === null ? '' : v).trim();
+const э = (v) => s(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const П = new URLSearchParams((location.hash || '').replace(/^#/, '') || location.search.replace(/^\?/, ''));
+const ДЕМО = П.has('demo') || new URLSearchParams(location.search).has('demo');
+const ДНИ = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const МЕС = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+// ── тема: как у Ильнура — «авто» (днём D, вечером B), можно выбрать любую из пяти ──
+function своя() { try { return localStorage.getItem('mz-tema') || 'auto'; } catch (e) { return 'auto'; } }
+function тема() {
+  const в = своя();
+  const ч = new Date().getHours();
+  const t = ТЕМЫ[в] ? в : (ч >= 7 && ч < 19 ? 'D' : 'B');
+  document.documentElement.dataset.t = t; document.body.dataset.t = t;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = ТЕМЫ[t][2];
+  if (!document.getElementById('font-' + t)) {
+    const l = document.createElement('link'); l.id = 'font-' + t; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + ШРИФТЫ[t] + '&display=swap'; document.head.appendChild(l);
+  }
+}
+тема();
+setInterval(тема, 10 * 60000);
+
+// ── данные ──
+let Д = null;          // { имя, журнал, действия, сейчас }
+let ВКЛАДКА = 'today';
+const день = (r) => s(r['Перенесена на']) || s(r['Плановая дата']);
+const сегодня = () => s(Д && Д.сейчас).slice(0, 10);
+function дата(v) {           // «2026-12-15» → «пн 15 дек»
+  const m = s(v).match(/^(\d{4})-(\d\d)-(\d\d)/); if (!m) return s(v);
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return ДНИ[d.getDay()] + ' ' + (+m[3]) + ' ' + МЕС[+m[2] - 1];
+}
+function срок(v) {           // «2026-12-15 18:00» → «до 18:00» сегодня, иначе «до пн 15 дек 18:00»
+  const m = s(v).match(/^(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d))?/); if (!m) return '';
+  return 'до ' + (m[1] === сегодня() ? (m[2] || 'конца дня') : дата(m[1]) + (m[2] ? ' ' + m[2] : ''));
+}
+const просрочена = (r) => { const d = s(r['Дедлайн (до)']); return !!d && d.slice(0, 16) < s(Д.сейчас).slice(0, 16); };
+const вернули = (r) => ['Назначена', 'Перенесена'].includes(s(r['Статус'])) && !!s(r['Мой комментарий']) && !!s(r['Дата отчёта']);
+const ждёт = (r) => ['Назначена', 'Перенесена', 'Ждёт смены'].includes(s(r['Статус'])) && день(r) <= сегодня();
+const уИльнура = (r) => ['Выполнена', 'Проблема'].includes(s(r['Статус']));
+function вид(r) { const о = s(r['Ответ']).toLowerCase() || 'нет'; return о === 'фото' ? 'файл' : о; }
+function цели(r) {
+  const м = s(r['Варианты']).match(/^цели:\s*(.+)$/i); if (!м) return [];
+  return м[1].split(';').map((x) => x.split('=')).map(([k, v]) => ({ имя: s(k), цель: Number(s(v).replace(/\s/g, '')) })).filter((x) => x.имя);
+}
+function варианты(r) {
+  const в = s(r['Варианты']); if (!в || /^цели:/i.test(в) || ['нет', 'прочла', 'форма'].includes(вид(r))) return [];
+  const л = в.split(',').map(s).filter(Boolean); return л.length >= 2 ? л : [];
+}
+function значок(r) {
+  const н = s(r['Название']).toLowerCase(), в = вид(r);
+  if (/касс|счет|счёт|остат/.test(н)) return '💰';
+  if (/выписк|банк/.test(н)) return '🏦';
+  if (/сальдо|фот|зарплат|отчёт|отчет|табличк/.test(н)) return '📊';
+  if (/оплат|платёж|платеж/.test(н)) return '💳';
+  return в === 'файл' ? '📎' : в === 'число' ? '🔢' : в === 'текст' ? '✍️' : '✅';
+}
+const деньги = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+async function загрузить() {
+  if (ДЕМО) { Д = пример(); показать(); return; }
+  if (!П.get('w') || !П.get('k')) { $('main').innerHTML = '<div class="note bad">Ссылка неполная. Откройте её из сообщения бота ещё раз.</div>'; return; }
+  try {
+    const r = await fetch(N8N + '/webhook/my/data?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')));
+    const j = await r.json().catch(() => ({ ошибка: 'сервер ответил ' + r.status }));
+    if (j.ошибка) throw new Error(j.ошибка);
+    Д = j; показать();
+  } catch (e) {
+    $('main').innerHTML = '<div class="note bad">Не загрузилось: ' + э(e.message || e) + '</div><button class="b2" type="button" onclick="загрузить()">🔄 Ещё раз</button>';
+  }
+}
+
+function заметки() {
+  const н = [];
+  if (ДЕМО) н.push('<div class="note">🧪 Пример на выдуманных задачах — нажимайте что угодно, ничего никуда не уйдёт.</div>');
+  else if (!Д.действия) н.push('<div class="note warn">👁 Просмотр. Отправка отчётов отсюда пока выключена — пока Ильнур проверяет приложение. Отчёты — как раньше, в Telegram.</div>');
+  $('notes').innerHTML = н.join('');
+}
+
+function карточка(r) {
+  const ст = s(r['Статус']), ид = s(r['ID записи']);
+  const чипы = [];
+  if (уИльнура(r)) чипы.push(ст === 'Проблема' ? '<span class="chip wait">⚠️ проблема — у Ильнура</span>' : '<span class="chip wait">⏳ у Ильнура</span>');
+  else if (ст === 'Принято') чипы.push('<span class="chip ok">✅ принято</span>');
+  else if (ст === 'Не выполнена') чипы.push('<span class="chip late">не сделана</span>');
+  else if (ст === 'Отменена') чипы.push('<span class="chip">снята</span>');
+  else if (вернули(r)) чипы.push('<span class="chip late">↩️ вернули</span>');
+  else if (просрочена(r)) чипы.push('<span class="chip late">' + э(срок(r['Дедлайн (до)'])) + ' · просрочено</span>');
+  else if (s(r['Дедлайн (до)'])) чипы.push('<span class="chip ac">' + э(срок(r['Дедлайн (до)'])) + '</span>');
+  if (день(r) !== сегодня()) чипы.push('<span class="chip">' + э(дата(день(r))) + '</span>');
+  const отчёт = s(r['Текст отчёта']);
+  const можно = !['Принято', 'Отменена', 'Не выполнена'].includes(ст);
+  return '<button class="card" type="button" data-id="' + э(ид) + '"' + (можно ? '' : ' data-ro="1"') + '>'
+    + '<span class="ic">' + значок(r) + '</span><span class="bd"><span class="t">' + э(s(r['Название']) || s(r['ID задачи'])) + '</span>'
+    + '<span class="m">' + чипы.join('') + '</span>'
+    + (вернули(r) ? '<span class="q">💬 Ильнур: ' + э(s(r['Мой комментарий'])) + '</span>' : '')
+    + (отчёт && !вернули(r) && ст !== 'Назначена' ? '<span class="a">' + (s(r['Фото']) ? '📎 ' : '') + э(отчёт.slice(0, 160)) + '</span>' : '')
+    + '</span>' + (можно ? '<span class="go">›</span>' : '') + '</button>';
+}
+const блок = (заг, под, rows, пусто) => '<div class="sec"><h2>' + заг + '</h2>' + (под ? '<span>' + под + '</span>' : '') + '</div>'
+  + (rows.length ? rows.map(карточка).join('') : (пусто ? '<div class="empty">' + пусто + '</div>' : ''));
+
+function показать() {
+  $('who').textContent = (s(Д.имя) || 'Сотрудник') + ' · ' + дата(сегодня());
+  заметки();
+  document.querySelectorAll('#nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === ВКЛАДКА ? 'page' : 'false'));
+  const ж = (Д.журнал || []).slice();
+  let h = '';
+  if (ВКЛАДКА === 'today') {
+    const в = ж.filter(вернули);
+    const ж1 = ж.filter((r) => ждёт(r) && !вернули(r)).sort((a, b) => s(a['Дедлайн (до)']).localeCompare(s(b['Дедлайн (до)'])));
+    const у = ж.filter(уИльнура);
+    const п = ж.filter((r) => s(r['Статус']) === 'Принято' && s(r['Дата приёмки']).slice(0, 10) === сегодня());
+    const скоро = ж.filter((r) => ['Назначена', 'Перенесена', 'Ждёт смены'].includes(s(r['Статус'])) && день(r) > сегодня())
+      .sort((a, b) => день(a).localeCompare(день(b))).slice(0, 5);
+    const главное = в[0] || ж1[0];
+    const всего = в.length + ж1.length;
+    h += '<div class="hero"><div class="k">Сегодня</div>'
+      + (всего ? '<b>' + (всего === 1 ? 'Один отчёт' : всего + ' ' + склон(всего, 'отчёт', 'отчёта', 'отчётов')) + ' ждёт</b><p>'
+        + (главное ? 'Первым — «' + э(s(главное['Название'])) + '»' + (s(главное['Дедлайн (до)']) ? ', ' + э(срок(главное['Дедлайн (до)'])) : '') : '') + '</p>'
+        + (главное ? '<button class="bt" type="button" data-id="' + э(s(главное['ID записи'])) + '">Сделать отчёт</button>' : '')
+        : '<b>Всё сдано 🎉</b><p>' + (у.length ? 'У Ильнура на проверке: ' + у.length : 'Новых отчётов на сегодня нет') + '</p>') + '</div>';
+    if (в.length) h += блок('↩️ Поправить', 'Ильнур вернул', в);
+    h += блок('Ждёт отчёта', ж1.length ? String(ж1.length) : '', ж1, в.length ? '' : 'Ничего не ждёт — хорошо.');
+    if (у.length) h += блок('⏳ У Ильнура', 'отправлено, ждёт проверки', у);
+    if (п.length) h += блок('✅ Принято сегодня', '', п);
+    if (скоро.length) h += блок('🔜 Скоро', '', скоро);
+  } else if (ВКЛАДКА === 'history') {
+    const все = ж.filter((r) => день(r) <= сегодня()).sort((a, b) => (день(b) + s(b['Дата отчёта'])).localeCompare(день(a) + s(a['Дата отчёта']))).slice(0, 60);
+    const по = {};
+    все.forEach((r) => { (по[день(r)] = по[день(r)] || []).push(r); });
+    h += Object.keys(по).map((д) => блок(д === сегодня() ? 'Сегодня' : дата(д), '', по[д])).join('') || '<div class="empty">Пока пусто.</div>';
+  } else {
+    h += '<div class="sec"><h2>🙋 Моё</h2></div>'
+      + '<div class="soon"><b>📝 Попросить Ильнура</b><p>Сказать голосом или написать — Ильнуру придёт карточка. Здесь просьба видна сутки, дальше решает он.</p></div>'
+      + '<div class="soon"><b>🛒 Покупки и заметки</b><p>Свой список покупок и заметки голосом — хранятся на вашем Google Диске.</p></div>'
+      + '<div class="soon"><b>⏰ Свои дела</b><p>Напоминания себе — с кнопками «сделала / позже».</p></div>'
+      + '<div class="empty">Появится на следующих шагах.</div>';
+  }
+  $('main').innerHTML = h;
+}
+function склон(n, a, b, c) { const k = n % 100, l = n % 10; return k >= 11 && k <= 14 ? c : l === 1 ? a : l >= 2 && l <= 4 ? b : c; }
+
+// ── окно отчёта ──
+let ОТКР = null, ФАЙЛ = null, ЗАНЯТО = false;
+const запись = (ид) => (Д.журнал || []).find((r) => s(r['ID записи']) === ид);
+function открыть(html) { $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.add('on'); $('shade').classList.add('on'); }
+function закрыть() { $('sheet').classList.remove('on'); $('shade').classList.remove('on'); ОТКР = null; ФАЙЛ = null; }
+
+function отчёт(ид) {
+  const r = запись(ид); if (!r) return;
+  ОТКР = ид; ФАЙЛ = null;
+  const ст = s(r['Статус']), в = вид(r), ц = цели(r), вар = варианты(r);
+  let h = '<h3>' + э(s(r['Название'])) + '</h3><div class="m">' + э([дата(день(r)), срок(r['Дедлайн (до)'])].filter(Boolean).join(' · ')) + '</div>';
+  if (вернули(r)) h += '<div class="ask">↩️ Ильнур вернул: ' + э(s(r['Мой комментарий'])) + '</div>';
+  else if (s(r['Мой комментарий'])) h += '<div class="said">💬 Ильнур: ' + э(s(r['Мой комментарий'])) + '</div>';
+  if (уИльнура(r) && s(r['Текст отчёта'])) h += '<div class="said">Вы отправили: ' + э(s(r['Текст отчёта'])) + '</div>';
+  if (в === 'число' && ц.length) {
+    h += ц.map((x, i) => '<label class="fl" for="n' + i + '">' + э(x.имя) + ', ₽</label><input class="fld num" id="n' + i + '" inputmode="numeric" autocomplete="off" placeholder="0" data-goal="' + x.цель + '">'
+      + (x.цель ? '<div class="goal" id="g' + i + '">нужно ' + деньги(x.цель) + '</div>' : '')).join('');
+  } else if (в === 'число') {
+    h += '<label class="fl" for="n0">Сумма или число</label><input class="fld num" id="n0" inputmode="decimal" autocomplete="off" placeholder="0">';
+  }
+  if (вар.length) h += '<div class="opts">' + вар.map((x, i) => '<button class="b2" type="button" data-var="' + i + '">' + э(x) + '</button>').join('') + '</div>';
+  if (в === 'файл') {
+    h += '<label class="file"><input type="file" id="fileIn" accept="image/*,application/pdf,.xls,.xlsx,.doc,.docx,.csv,.txt,.zip">'
+      + '<span class="fi">📎</span><span><b id="fileName">Приложить файл</b><small id="fileHint">фото, PDF, Excel или Word — сразу с телефона</small></span></label><div id="check"></div>';
+  }
+  h += '<label class="fl" for="tx">' + (в === 'текст' ? 'Ответ' : 'Комментарий, если нужен') + '</label><textarea class="fld" id="tx" placeholder="'
+    + (в === 'текст' ? 'Напишите ответ' : 'Можно оставить пустым') + '"></textarea>';
+  const главная = в === 'прочла' ? '👌 Прочла' : ['нет', 'форма'].includes(в) ? '✅ Сделано' : 'Отправить Ильнуру';
+  h += '<div class="btns"><button class="b1" type="button" id="send">' + главная + '</button>'
+    + '<div class="row2"><button class="b2" type="button" id="prob">⚠️ Проблема</button><button class="b2" type="button" id="later">➡️ На завтра</button></div>'
+    + '<button class="b2" type="button" id="shut">Закрыть</button></div>';
+  if (ст === 'Ждёт смены') h = h.replace('<div class="btns">', '<div class="said">Задача ждёт вашего рабочего дня.</div><div class="btns">');
+  открыть(h);
+  document.querySelectorAll('#sheet .num').forEach((f, i) => f.addEventListener('input', () => сверить(f, i)));
+  const fi = $('fileIn'); if (fi) fi.addEventListener('change', () => выбрал(fi));
+}
+function сверить(f, i) {
+  const чисто = f.value.replace(/[^\d]/g, '');
+  f.value = чисто ? деньги(+чисто) : '';
+  const g = $('g' + i), цель = Number(f.dataset.goal || 0);
+  if (!g || !цель) return;
+  if (!чисто) { g.className = 'goal'; g.textContent = 'нужно ' + деньги(цель); return; }
+  const n = +чисто;
+  g.className = 'goal ' + (n >= цель ? 'ok' : 'low');
+  g.textContent = n >= цель ? '✅ хватает (нужно ' + деньги(цель) + ')' : '⚠️ не хватает ' + деньги(цель - n);
+}
+function выбрал(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  ФАЙЛ = f;
+  $('fileName').textContent = f.name || 'файл';
+  $('fileHint').textContent = (f.size / 1048576).toFixed(f.size > 1048576 ? 1 : 2) + ' МБ · нажмите, чтобы выбрать другой';
+  $('check').innerHTML = '';
+  if (ДЕМО) примерПроверки(запись(ОТКР), f);
+}
+
+function собрать(r) {
+  const в = вид(r), ц = цели(r);
+  const tx = s(($('tx') || {}).value);
+  if (в === 'число') {
+    const поля = Array.from(document.querySelectorAll('#sheet .num'));
+    const числа = поля.map((f) => f.value.replace(/[^\d.,]/g, ''));
+    if (числа.some((x) => !x)) return { ошибка: ц.length > 1 ? 'Впишите все суммы: ' + ц.map((x) => x.имя).join(', ') : 'Впишите число' };
+    const текст = ц.length ? ц.map((x, i) => x.имя + ' ' + числа[i]).join(', ') : числа[0];
+    return { текст: tx ? текст + ' — ' + tx : текст };
+  }
+  if (в === 'файл' && !ФАЙЛ) return { ошибка: 'Приложите файл' };
+  if (в === 'текст' && !tx) return { ошибка: 'Напишите ответ' };
+  return { текст: tx };
+}
+
+async function отправить(действие, вариант) {
+  if (ЗАНЯТО || !ОТКР) return;
+  const r = запись(ОТКР);
+  let текст = '';
+  if (действие === 'готово') {
+    const с = собрать(r);
+    if (с.ошибка) { тост(с.ошибка); return; }
+    текст = с.текст;
+  } else if (действие === 'проблема') {
+    текст = s(($('tx') || {}).value);
+    if (!текст) { тост('Напишите в поле, что мешает'); $('tx').focus(); return; }
+  }
+  if (ДЕМО) { примерОтправки(r, действие, текст); return; }
+  if (!Д.действия) { тост('👁 Пока только просмотр — отчёт отправьте в Telegram, как раньше'); return; }
+  const fd = new FormData();
+  fd.append('действие', вариант !== undefined ? 'вариант' : действие); fd.append('ид', ОТКР);
+  if (текст) fd.append('текст', текст);
+  if (вариант !== undefined) fd.append('вариант', String(вариант));
+  if (ФАЙЛ && действие === 'готово') fd.append('data0', ФАЙЛ, ФАЙЛ.name || 'файл');
+  ЗАНЯТО = true; const b = $('send'); if (b) b.disabled = true;
+  тост('Отправляю…');
+  try {
+    const res = await fetch(N8N + '/webhook/my/do?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')), { method: 'POST', body: fd });
+    const j = await res.json().catch(() => ({ ошибка: res.ok ? 'пустой ответ сервера' : 'сервер ответил ' + res.status }));
+    if (j.спросить) { ЗАНЯТО = false; if (b) b.disabled = false; тост(s(j.запрос) || 'Ильнур спросит, что мешает'); return; }
+    if (!j.ок) throw new Error(j.ошибка || 'не получилось');
+    ЗАНЯТО = false;
+    отправлено(действие === 'проблема' ? 'Ильнур увидит, что мешает' : s(j.сказать) || 'Ильнур проверит и примет');
+    загрузить();
+  } catch (e) {
+    ЗАНЯТО = false; if (b) b.disabled = false;
+    тост('Не получилось: ' + (e.message || e));
+  }
+}
+function отправлено(что) {
+  открыть('<div class="done"><div class="big">✅</div><b>Отправлено</b><p>' + э(что) + '</p>'
+    + '<div class="steps"><span class="on">Отправлено</span><span>Принято</span></div></div>'
+    + '<div class="btns"><button class="b1" type="button" id="shut">Хорошо</button></div>');
+}
+
+// ── пример (?demo=1): выдуманные задачи бухгалтера, всё нажимается ──
+function пример() {
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const ис = (сдвиг) => { const x = new Date(d.getTime() + сдвиг * 86400000); return x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate()); };
+  const с = ис(0);
+  const r = (ид, назв, ответ, ст, доп) => Object.assign({ 'ID записи': ид, 'ID задачи': ид.split('_')[0], 'Название': назв, 'Плановая дата': с, 'Плановое время': '09:00',
+    'Перенесена на': '', 'Дедлайн (до)': с + ' 18:00', 'Статус': ст, 'Ответ': ответ, 'Дата отчёта': '', 'Текст отчёта': '', 'Фото': '', 'Вид файла': '',
+    'Принято': '', 'Дата приёмки': '', 'Мой комментарий': '', 'Варианты': '' }, доп || {});
+  return { имя: 'Сирина (пример)', действия: true, сейчас: с + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), журнал: [
+    r('T-1_' + с, 'Сколько на счетах перед выплатой', 'число', 'Назначена', { 'Варианты': 'цели: Кафе=200000; Ашхана=200000', 'Дедлайн (до)': с + ' 12:00' }),
+    r('T-2_' + с, 'Выписка из банка с 01.12 по 14.12', 'файл', 'Назначена'),
+    r('T-3_' + с, 'Сальдо за ноябрь', 'файл', 'Назначена', { 'Дата отчёта': с + ' 08:40', 'Текст отчёта': 'Сальдо.xlsx', 'Фото': 'x', 'Вид файла': 'файл',
+      'Мой комментарий': 'Нет листа Ашханы — добавьте и пришлите заново' }),
+    r('T-4_' + с, 'Оплатить интернет в кафе', 'нет', 'Назначена', { 'Дедлайн (до)': с + ' 15:00' }),
+    r('T-5_' + с, 'Табличка от Жени', 'файл', 'Выполнена', { 'Дата отчёта': с + ' 09:10', 'Текст отчёта': 'Табличка декабрь.xlsx', 'Фото': 'x' }),
+    r('T-6_' + ис(-1), 'ФОТ за ноябрь', 'файл', 'Принято', { 'Плановая дата': ис(-1), 'Дата отчёта': ис(-1) + ' 16:20', 'Текст отчёта': 'ФОТ ноябрь.xlsx',
+      'Фото': 'x', 'Принято': 'да', 'Дата приёмки': ис(-1) + ' 19:02' }),
+    r('T-7_' + ис(2), 'Выплата учредителю: копим 200 + 200', 'прочла', 'Перенесена', { 'Плановая дата': ис(-1), 'Перенесена на': ис(2), 'Дедлайн (до)': ис(2) + ' 18:00' }),
+  ] };
+}
+// Пример будущей проверки файла (шаг 2): файл не похож на то, что просили, — мягко просим другой.
+function примерПроверки(r, f) {
+  const н = s(r['Название']).toLowerCase(), имя = s(f.name).toLowerCase();
+  const ждём = /выписк/.test(н) ? ['выписк', 'банк', 'statement', '1c', 'kl_to'] : /сальдо/.test(н) ? ['сальдо'] : [];
+  if (!ждём.length) return;
+  const похоже = ждём.some((x) => имя.includes(x));
+  $('check').innerHTML = похоже ? '<div class="check ok">✅ Похоже на то, что нужно.</div>'
+    : '<div class="check bad">🤔 Похоже, файл не тот: ждали «' + э(s(r['Название'])) + '», а это «' + э(f.name) + '». Приложите другой — или отправьте, если уверены.<br><small>(в примере проверка по имени файла; в приложении файл прочитает нейросеть)</small></div>';
+}
+function примерОтправки(r, действие, текст) {
+  if (действие === 'проблема') { r['Статус'] = 'Проблема'; r['Текст отчёта'] = текст; }
+  else if (действие === 'перенос') { тост('В примере: перенесено на завтра'); r['Статус'] = 'Перенесена'; r['Перенесена на'] = 'завтра'; закрыть(); показать(); return; }
+  else { r['Статус'] = 'Выполнена'; r['Текст отчёта'] = текст || (ФАЙЛ ? ФАЙЛ.name : 'Сделано'); r['Дата отчёта'] = Д.сейчас; r['Мой комментарий'] = ''; if (ФАЙЛ) r['Фото'] = 'x'; }
+  отправлено(действие === 'проблема' ? 'Ильнур увидит, что мешает' : 'Ильнур проверит и примет. В примере через 4 секунды «примет».');
+  показать();
+  if (действие === 'готово') setTimeout(() => { r['Статус'] = 'Принято'; r['Принято'] = 'да'; r['Дата приёмки'] = Д.сейчас; показать(); тост('✅ Ильнур принял «' + s(r['Название']) + '» (пример)'); }, 4000);
+}
+
+// ── настройки: тема ──
+function настройки() {
+  const в = своя();
+  открыть('<h3>Настройки</h3><div class="m">Оформление — как в «Помощнике» у Ильнура</div><div class="themes">'
+    + '<button class="th" type="button" data-th="auto" aria-pressed="' + (в === 'auto') + '"><span class="sw" style="background:linear-gradient(90deg,#fff 50%,#0D0E1E 50%)"></span><span><b>Авто</b><small>днём «Одно главное», вечером «Ночное стекло» — как у Ильнура</small></span></button>'
+    + Object.keys(ТЕМЫ).map((k) => '<button class="th" type="button" data-th="' + k + '" aria-pressed="' + (в === k) + '"><span class="sw" style="background:' + ТЕМЫ[k][2] + '"></span><span><b>'
+      + k + ' ' + ТЕМЫ[k][0] + '</b><small>' + ТЕМЫ[k][1] + '</small></span></button>').join('')
+    + '</div><div class="btns"><button class="b2" type="button" id="shut">Закрыть</button></div>');
+}
+
+let тт = 0;
+function тост(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(тт); тт = setTimeout(() => el.classList.remove('on'), 3200); }
+
+document.addEventListener('click', (e) => {
+  const к = (sel) => e.target.closest(sel);
+  let el;
+  if ((el = к('#nav button'))) { ВКЛАДКА = el.dataset.tab; if (Д) показать(); scrollTo(0, 0); return; }
+  if (к('#gear')) { настройки(); return; }
+  if ((el = к('[data-th]'))) { try { localStorage.setItem('mz-tema', el.dataset.th); } catch (x) { /* нет хранилища — до перезагрузки */ } тема(); настройки(); return; }
+  if (к('#shut') || к('#shade')) { закрыть(); return; }
+  if (к('#send')) { отправить('готово'); return; }
+  if (к('#prob')) { отправить('проблема'); return; }
+  if (к('#later')) { отправить('перенос'); return; }
+  if ((el = к('[data-var]'))) { отправить('готово', +el.dataset.var); return; }
+  if ((el = к('.card[data-id], .hero .bt[data-id]'))) { if (el.dataset.ro) return; отчёт(el.dataset.id); return; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') закрыть(); });
+window.addEventListener('hashchange', () => location.reload());
+загрузить();
+</script>
+</body>
+</html>
