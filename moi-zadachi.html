@@ -128,6 +128,21 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .soon p{margin:0;color:var(--mu);font-size:14.5px}
 .soon.lock b::after{content:' 🔒';font-size:13px}
 .priv{border-radius:var(--r);border:1px dashed var(--bd);padding:14px 16px;margin:2px 0 12px;font-size:14.5px;line-height:1.45;color:var(--tx)}
+.askrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.ask1{border:1px solid var(--bd);background:var(--cdi);background-color:var(--cd);box-shadow:var(--sh);border-radius:var(--r);padding:16px 14px;text-align:left;display:grid;gap:3px}
+.ask1 i{font-style:normal;font-size:28px;line-height:1.1}
+.ask1 b{font:var(--nw) 17px/1.2 var(--hf)}
+.ask1 small{color:var(--mu);font-size:13px;line-height:1.3}
+.ask1.main{background:var(--hb);border-color:var(--hbd);box-shadow:var(--hsh);color:var(--ht)}
+.ask1.main small{color:var(--hs)}
+.ask1[aria-disabled=true]{opacity:.55}
+.card.pr .t{font-weight:500;white-space:pre-wrap}
+.card.pr .a{background:var(--okb);color:var(--tx)}
+.recbox{margin-top:10px;padding:11px 12px;border-radius:14px;background:var(--tn);font-size:14.5px;display:flex;align-items:center;gap:10px}
+.recbox.on{background:var(--rdb);color:var(--rd)}
+.recbox .x{margin-left:auto;border:0;background:none;font-size:15px;color:var(--mu);padding:2px 4px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--rd);flex:none;animation:pulse 1s infinite}
+.b2.mic{font-size:16px}
 
 </style>
 </head>
@@ -292,26 +307,145 @@ function показать() {
     все.forEach((r) => { (по[день(r)] = по[день(r)] || []).push(r); });
     h += Object.keys(по).map((д) => блок(д === сегодня() ? 'Сегодня' : дата(д), '', по[д])).join('') || '<div class="empty">Пока пусто.</div>';
   } else {
-    h += '<div class="sec"><h2>🙋 Моё</h2></div>'
-      + '<div class="soon"><b>📝 Попросить Ильнура</b><p>Сказать голосом или написать — Ильнуру придёт карточка. Здесь просьба видна сутки, дальше решает он.</p></div>'
+    h += просьбыВид()
       // Ильнур, 13.12: «хранятся на вашем Google диске… её личные данные, для просмотра Ильнуру недоступно»; «Я не могу её просматривать и редактировать»
       + '<div class="sec"><h2>🔒 Личное</h2><span class="sub">только для вас</span></div>'
       + '<div class="soon lock"><b>🛒 Покупки и заметки</b><p>Свой список покупок и заметки голосом.</p></div>'
       + '<div class="soon lock"><b>⏰ Свои дела</b><p>Напоминания себе — с кнопками «сделала / позже».</p></div>'
       + '<div class="priv">🔒 Покупки, заметки и свои дела — это ваша личная информация: она хранится на <b>вашем</b> Google Диске. '
       + 'Ильнуру она недоступна — он не может её ни просматривать, ни редактировать. Ему уходят только отчёты по задачам и то, что вы '
-      + 'сами отправите через «Попросить Ильнура».</div>'
-      + '<div class="empty">Появится на следующих шагах.</div>';
+      + 'сами отправите через «🙋 Попросить» и «❓ Спросить».</div>'
+      + '<div class="empty">Покупки, заметки и свои дела появятся на следующих шагах.</div>';
   }
   $('main').innerHTML = h;
 }
 function склон(n, a, b, c) { const k = n % 100, l = n % 10; return k >= 11 && k <= 14 ? c : l === 1 ? a : l >= 2 && l <= 4 ? b : c; }
 
+// ── 🙋 Попросить / ❓ Спросить Ильнура (13.12): /webhook/my/ask (build_prosby.py). У неё — сутки, у Ильнура остаётся ──
+// Ильнур, 13.12: «она голосовым пишет мне… И я его одабриваю либо корректирую»; «сутки висит… и потом уже пропадает».
+let ПР = null, ПР_ЖДУ = false, ПИШУ = '', ЗАП = null, РЕК = null;
+const ПР_ИТОГ = { 'отправлено': ['wait', '⏳ ждёт Ильнура'], 'видел': ['ac', '👌 Ильнур принял'], 'взял': ['ok', '✅ Взял в дела'],
+  'завтра': ['ok', '📅 Взял в дела на завтра'], 'да': ['ok', '✅ Да'], 'нет': ['late', '❌ Нет'], 'позже': ['wait', '⏳ Ответит позже'] };
+async function зовПр(тело) {
+  const r = await fetch(N8N + '/webhook/my/ask?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(тело) });
+  const j = await r.json().catch(() => ({ ок: false, ошибка: 'сервер ответил ' + r.status }));
+  if (!j.ок) throw new Error(j.ошибка || 'не получилось');
+  return j;
+}
+async function просьбы() {
+  if (ПР_ЖДУ) return;
+  if (ДЕМО) { ПР = ПР || { можно: true, список: примерПросьб() }; if (ВКЛАДКА === 'mine' && Д) показать(); return; }
+  if (!П.get('w') || !П.get('k')) return;
+  ПР_ЖДУ = true;
+  try { const j = await зовПр({ вид: 'список' }); ПР = { можно: !!j.можно, список: j.список || [] }; }
+  catch (e) { ПР = ПР || { можно: false, список: [], ошибка: e.message || String(e) }; }
+  ПР_ЖДУ = false;
+  if (ВКЛАДКА === 'mine' && Д && !$('sheet').classList.contains('on')) показать();
+}
+function просьбыВид() {
+  if (!ПР) { просьбы(); return '<div class="sec"><h2>🙋 Ильнуру</h2></div><div class="skel"></div>'; }
+  const нельзя = !ПР.можно;
+  let h = '<div class="sec"><h2>🙋 Ильнуру</h2><span>голосом или словами</span></div>'
+    + '<div class="askrow"><button class="ask1 main" type="button" data-ask="просьба"' + (нельзя ? ' aria-disabled="true"' : '') + '><i>🙋</i><b>Попросить</b><small>сделать, купить, решить — Ильнур возьмёт в дела</small></button>'
+    + '<button class="ask1" type="button" data-ask="вопрос"' + (нельзя ? ' aria-disabled="true"' : '') + '><i>❓</i><b>Спросить</b><small>ответит «да», «нет» или словами</small></button></div>';
+  if (ПР.ошибка) h += '<div class="note bad">Не загрузилось: ' + э(ПР.ошибка) + '</div>';
+  else if (нельзя) h += '<div class="note warn">👁 Пока только просмотр: отправлять отсюда Ильнур ещё не включил.</div>';
+  if (ПР.список.length) {
+    h += '<div class="sec"><h2>Отправлено</h2><span>видно здесь сутки — дальше решает Ильнур</span></div>'
+      + ПР.список.map((x) => {
+        const [кл, итог] = ПР_ИТОГ[x.статус] || ПР_ИТОГ['отправлено'];
+        return '<div class="card pr"><span class="ic">' + (x.вид === 'вопрос' ? '❓' : '🙋') + '</span><span class="bd"><span class="t">' + э(x.текст) + '</span>'
+          + '<span class="m"><span class="chip ' + кл + '">' + итог + '</span>' + э(x.когда) + (x.сказано ? ' · 🎤' : '') + '</span>'
+          + (x.ответ ? '<span class="a">💬 Ильнур: ' + э(x.ответ) + '</span>' : '')
+          + '<span class="m">уйдёт отсюда ' + э(x.исчезнет) + '</span></span></div>';
+      }).join('');
+  } else h += '<div class="empty">Здесь будет видно, что вы отправили и что ответил Ильнур.</div>';
+  return h;
+}
+function написать(вид) {
+  if (!ПР || !ПР.можно) { тост('👁 Пока только просмотр — Ильнур ещё не включил отправку'); return; }
+  ПИШУ = вид; ЗАП = null;
+  const вопрос = вид === 'вопрос';
+  открыть('<h3>' + (вопрос ? '❓ Спросить Ильнура' : '🙋 Попросить Ильнура') + '</h3><div class="m">'
+    + (вопрос ? 'Ильнур ответит кнопкой «да / нет / позже» или словами — ответ появится здесь.' : 'Ильнуру придёт карточка: он возьмёт в дела или ответит. Ответ появится здесь.')
+    + '</div><textarea class="fld" id="prt" maxlength="2000" placeholder="' + (вопрос ? 'Например: можно завтра уйти в 16:00?' : 'Например: купить картридж для принтера в бухгалтерию') + '"></textarea>'
+    + '<div id="recbox"></div><div class="btns"><button class="b2 mic" type="button" id="mic">🎤 Сказать голосом</button>'
+    + '<button class="b1" type="button" id="prsend">Отправить Ильнуру</button><button class="b2" type="button" id="shut">Закрыть</button></div>');
+}
+function записьВид() {
+  const box = $('recbox'), mic = $('mic');
+  if (!box) return;
+  const мс = (с) => Math.floor(с / 60) + ':' + String(Math.floor(с % 60)).padStart(2, '0');
+  if (РЕК) { box.className = 'recbox on'; box.innerHTML = '<span class="dot"></span><span>Запись ' + мс((Date.now() - РЕК.с) / 1000) + ' — говорите</span>'; mic.textContent = '⏹ Готово'; return; }
+  mic.textContent = ЗАП ? '🎤 Записать заново' : '🎤 Сказать голосом';
+  if (ЗАП) { box.className = 'recbox'; box.innerHTML = '<span>🎤 Запись ' + мс(ЗАП.сек) + ' — уйдёт вместе с текстом</span><button class="x" type="button" id="recx">✖ убрать</button>'; }
+  else { box.className = ''; box.innerHTML = ''; }
+}
+async function микрофон() {
+  if (РЕК) { РЕК.мр.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { тост('Здесь запись не работает — напишите словами'); return; }
+  let поток;
+  try { поток = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { тост('Нет доступа к микрофону — разрешите его или напишите словами'); return; }
+  const тип = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find((x) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
+  const мр = new MediaRecorder(поток, тип ? { mimeType: тип } : undefined);
+  const куски = [];
+  мр.ondataavailable = (e) => { if (e.data && e.data.size) куски.push(e.data); };
+  мр.onstop = () => {
+    поток.getTracks().forEach((т) => т.stop());
+    const сек = (Date.now() - РЕК.с) / 1000; clearInterval(РЕК.т); РЕК = null;
+    const mime = мр.mimeType || тип || 'audio/webm';
+    if (сек >= 1 && куски.length) ЗАП = { blob: new Blob(куски, { type: mime }), сек, ext: /mp4/.test(mime) ? 'm4a' : /aac/.test(mime) ? 'aac' : /ogg/.test(mime) ? 'ogg' : 'webm' };
+    записьВид();
+  };
+  РЕК = { мр, с: Date.now(), т: setInterval(() => { записьВид(); if (РЕК && Date.now() - РЕК.с > 120000) РЕК.мр.stop(); }, 500) };
+  мр.start();
+  записьВид();
+}
+function вB64(blob) {
+  return new Promise((ok, нет) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => нет(r.error); r.readAsDataURL(blob); });
+}
+async function отправитьПр() {
+  if (ЗАНЯТО) return;
+  if (РЕК) { тост('Сначала нажмите «⏹ Готово»'); return; }
+  const текст = s(($('prt') || {}).value);
+  if (!текст && !ЗАП) { тост(ПИШУ === 'вопрос' ? 'Напишите вопрос или скажите голосом' : 'Напишите, о чём попросить, или скажите голосом'); $('prt').focus(); return; }
+  const b = $('prsend'); ЗАНЯТО = true; b.disabled = true; b.textContent = ЗАП ? 'Расшифровываю и отправляю…' : 'Отправляю…';
+  try {
+    if (ДЕМО) { await new Promise((ok) => setTimeout(ok, 400)); примерПросьбы(ПИШУ, текст || '(голосом) Можно завтра уйти пораньше?', !!ЗАП); }
+    else {
+      const тело = { вид: ПИШУ, текст };
+      if (ЗАП) тело.аудио = { b64: await вB64(ЗАП.blob), ext: ЗАП.ext };
+      const j = await зовПр(тело);
+      ПР = { можно: true, список: j.список || [] };
+    }
+    ЗАНЯТО = false; ЗАП = null;
+    открыть('<div class="done"><div class="big">' + (ПИШУ === 'вопрос' ? '❓' : '🙋') + '</div><b>Ушло Ильнуру</b><p>Ответ появится здесь, во вкладке «Моё».</p>'
+      + '<div class="steps"><span class="on">Отправлено</span><span>Ильнур ответил</span></div></div>'
+      + '<div class="btns"><button class="b1" type="button" id="shut">Хорошо</button></div>');
+    показать();
+  } catch (e) {
+    ЗАНЯТО = false; b.disabled = false; b.textContent = 'Отправить Ильнуру';
+    тост('Не получилось: ' + (e.message || e));
+  }
+}
+function примерПросьб() {
+  return [{ id: 'd1', вид: 'вопрос', текст: 'Можно в пятницу уйти в 16:00? Надо к врачу.', когда: 'сегодня 09:12', сказано: true, статус: 'да', итог: '✅ Да', ответ: 'Да, конечно', исчезнет: 'завтра 09:12' }];
+}
+function примерПросьбы(вид, текст, голос) {
+  const x = { id: 'd' + Date.now(), вид, текст, когда: 'сейчас', сказано: голос, статус: 'отправлено', итог: '', ответ: '', исчезнет: 'завтра' };
+  ПР.список.unshift(x);
+  setTimeout(() => { x.статус = вид === 'вопрос' ? 'да' : 'взял'; x.ответ = вид === 'вопрос' ? '' : 'Хорошо, сделаю'; if (ВКЛАДКА === 'mine') показать(); тост('Ильнур ответил (пример)'); }, 4000);
+}
+setInterval(() => { if (ВКЛАДКА === 'mine' && Д && document.visibilityState === 'visible' && !$('sheet').classList.contains('on')) просьбы(); }, 45000);
+
 // ── окно отчёта ──
 let ОТКР = null, ФАЙЛ = null, ЗАНЯТО = false;
 const запись = (ид) => (Д.журнал || []).find((r) => s(r['ID записи']) === ид);
 function открыть(html) { $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.add('on'); $('shade').classList.add('on'); }
-function закрыть() { $('sheet').classList.remove('on'); $('shade').classList.remove('on'); ОТКР = null; ФАЙЛ = null; }
+function закрыть() { if (РЕК) { РЕК.мр.onstop = null; try { РЕК.мр.stop(); РЕК.мр.stream.getTracks().forEach((т) => т.stop()); } catch (e) { /* уже */ } clearInterval(РЕК.т); РЕК = null; }
+  $('sheet').classList.remove('on'); $('shade').classList.remove('on'); ОТКР = null; ФАЙЛ = null; }
 
 function отчёт(ид) {
   const r = запись(ид); if (!r) return;
@@ -475,8 +609,12 @@ function тост(t) { const el = $('toast'); el.textContent = t; el.classList.a
 document.addEventListener('click', (e) => {
   const к = (sel) => e.target.closest(sel);
   let el;
-  if ((el = к('#nav button'))) { ВКЛАДКА = el.dataset.tab; if (Д) показать(); scrollTo(0, 0); return; }
+  if ((el = к('#nav button'))) { ВКЛАДКА = el.dataset.tab; if (Д) показать(); if (ВКЛАДКА === 'mine' && ПР) просьбы(); scrollTo(0, 0); return; }
   if (к('#gear')) { настройки(); return; }
+  if ((el = к('[data-ask]'))) { написать(el.dataset.ask); return; }
+  if (к('#mic')) { микрофон(); return; }
+  if (к('#recx')) { ЗАП = null; записьВид(); return; }
+  if (к('#prsend')) { отправитьПр(); return; }
   if ((el = к('[data-th]'))) { try { localStorage.setItem('mz-tema', el.dataset.th); } catch (x) { /* нет хранилища — до перезагрузки */ } тема(); настройки(); return; }
   if (к('#shut') || к('#shade')) { закрыть(); return; }
   if (к('#send')) { отправить('готово'); return; }
