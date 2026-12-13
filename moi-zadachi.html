@@ -126,6 +126,9 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .soon{border-radius:var(--r);background:var(--cd);border:1px solid var(--bd);padding:16px;margin-bottom:10px}
 .soon b{display:block;margin-bottom:4px}
 .soon p{margin:0;color:var(--mu);font-size:14.5px}
+.soon.lock b::after{content:' 🔒';font-size:13px}
+.priv{border-radius:var(--r);border:1px dashed var(--bd);padding:14px 16px;margin:2px 0 12px;font-size:14.5px;line-height:1.45;color:var(--tx)}
+
 </style>
 </head>
 <body>
@@ -291,8 +294,13 @@ function показать() {
   } else {
     h += '<div class="sec"><h2>🙋 Моё</h2></div>'
       + '<div class="soon"><b>📝 Попросить Ильнура</b><p>Сказать голосом или написать — Ильнуру придёт карточка. Здесь просьба видна сутки, дальше решает он.</p></div>'
-      + '<div class="soon"><b>🛒 Покупки и заметки</b><p>Свой список покупок и заметки голосом — хранятся на вашем Google Диске.</p></div>'
-      + '<div class="soon"><b>⏰ Свои дела</b><p>Напоминания себе — с кнопками «сделала / позже».</p></div>'
+      // Ильнур, 13.12: «хранятся на вашем Google диске… её личные данные, для просмотра Ильнуру недоступно»; «Я не могу её просматривать и редактировать»
+      + '<div class="sec"><h2>🔒 Личное</h2><span class="sub">только для вас</span></div>'
+      + '<div class="soon lock"><b>🛒 Покупки и заметки</b><p>Свой список покупок и заметки голосом.</p></div>'
+      + '<div class="soon lock"><b>⏰ Свои дела</b><p>Напоминания себе — с кнопками «сделала / позже».</p></div>'
+      + '<div class="priv">🔒 Покупки, заметки и свои дела — это ваша личная информация: она хранится на <b>вашем</b> Google Диске. '
+      + 'Ильнуру она недоступна — он не может её ни просматривать, ни редактировать. Ему уходят только отчёты по задачам и то, что вы '
+      + 'сами отправите через «Попросить Ильнура».</div>'
       + '<div class="empty">Появится на следующих шагах.</div>';
   }
   $('main').innerHTML = h;
