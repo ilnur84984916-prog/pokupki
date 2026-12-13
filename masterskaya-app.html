@@ -515,6 +515,15 @@ textarea::placeholder{color:var(--dim)}
 .selshr{position:absolute;left:50%;bottom:calc(96px + var(--sb));z-index:39;transform:translate(-50%,0);min-height:46px;padding:0 18px;
   border-radius:23px;background:var(--accbtn);color:var(--onacc);font-weight:700;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
 .selshr[hidden]{display:none}
+/* 3.27 (Ильнур, 13.12: «тащу ярлычок… а он перекидывает и выделяет весь нижний текст до конца»): палец с ярлычком попадал на
+   плашку «Переслать», поле ввода или шапку — они стоят в разметке после или до переписки, и выделение прыгало до конца или начала.
+   Пока выделяют — их нет, разговор на весь экран; плашка — только когда ярлычок отпустили. */
+.chat.sel .ch-top,.chat.sel .composer,.chat.sel .down{display:none}
+.chat.sel ~ .selshr{bottom:calc(18px + var(--sb))}
+/* 📋 под готовым текстом (цитата, блок кода): скопировать и сразу переслать */
+.cpy{display:flex;justify-content:flex-end;margin:-1px 0 6px;-webkit-user-select:none;user-select:none}
+.cpb{min-height:34px;padding:0 12px;border-radius:17px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
+.cpb:active{opacity:.7}
 .txprev{margin:0 4px 14px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:14px;
   line-height:1.4;max-height:120px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 .mact{display:flex;gap:4px;width:340px;max-width:100%;margin:0 0 6px}
@@ -1409,11 +1418,31 @@ function рядОтправки(id, i, класс) {
 // в «🧠 Мастерская — сохранённое» рабочего Диска). Старое приложение (нет P.sendText) — ссылками t.me / wa.me / mailto.
 const КУДА_ТЕКСТ = [['telegram', '✈️', 'Telegram'], ['whatsapp', '💬', 'WhatsApp'], ['mail', '✉️', 'Почта'], ['share', '📤', 'Ещё'],
   ['copy', '📋', 'Копировать'], ['disk', '💾', 'На Диск'], ['pc', '🖥', 'На компьютер']];
+// 📋 3.27 (Ильнур, 13.12: «кнопку во всех чатах, чтобы текст, который логически нужно было бы выделить — сообщение кому-то… — под
+// ним удобная кнопка… нажал «Скопировать», и он сразу предлагал бы её и переслать»): готовый текст ИИ даёт цитатой или блоком кода.
+function кнопкиКопировать(txt) {
+  txt.querySelectorAll('blockquote,pre').forEach((бл) => {
+    if (бл.parentNode !== txt || (бл.textContent || '').trim().length < 8) return;
+    const ряд = эл('div', 'cpy'), кн = эл('button', 'cpb', '📋 Копировать');
+    кн.type = 'button'; кн.setAttribute('data-cp', '1');
+    ряд.appendChild(кн);
+    бл.after(ряд);
+  });
+}
+function текстБлока(кн) {
+  const ряд = кн.closest('.cpy'), бл = ряд && ряд.previousElementSibling;
+  return бл ? String(бл.innerText || бл.textContent || '').replace(/\n{3,}/g, '\n\n').trim() : '';
+}
+function скопировать(текст) {
+  if (P && typeof P.sendText === 'function') { try { P.sendText(текст, 'copy'); return true; } catch (e) { /* ниже — браузером */ } }
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(текст).catch(() => {}); return true; }
+  return false;
+}
 function текстСообщения(msg) {
   const txt = msg && msg.querySelector('.txt');
   if (!txt) return '';
   const к = txt.cloneNode(true);
-  к.querySelectorAll('.shr,.kb,.meta').forEach((x) => x.remove());
+  к.querySelectorAll('.shr,.kb,.meta,.cpy').forEach((x) => x.remove());
   return String(к.innerText || к.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
 }
 // 3.23 (Ильнур, 13.12: «когда количество текста увеличилось, эта иконка исчезла»): длинное выделение, протянутое ниже
@@ -1431,7 +1460,7 @@ function выделено() {
   // без значка «📤», времени, кнопок и дат; между сообщениями — пустая строка
   const к = document.createElement('div');
   к.appendChild(r.cloneContents());
-  к.querySelectorAll('.shr,.kb,.meta,.day,.older').forEach((x) => x.remove());
+  к.querySelectorAll('.shr,.kb,.meta,.day,.older,.cpy').forEach((x) => x.remove());
   к.querySelectorAll('.msg').forEach((x) => x.appendChild(document.createTextNode('\n\n')));
   return String(к.textContent || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -1439,7 +1468,7 @@ function текстЛисток(текст, кусок) {
   текст = String(текст || '').trim();
   if (!текст) { тост('Здесь нет текста'); return; }
   С.текстЛистка = текст;
-  листок('<h3>' + (кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
+  листок('<h3>' + (кусок === 'скоп' ? '📋 Скопировано — переслать?' : кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
     + (текст.length > 400 ? '…' : '') + '</div><div class="tiles">'
     + КУДА_ТЕКСТ.map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span style="font-size:26px">' + знак
       + '</span>' + слово + '</button>').join('') + '</div>');
@@ -1478,15 +1507,27 @@ function наДиск(текст, обмен) {
   });
 }
 // Касание кнопки на телефоне само снимает выделение (раньше, чем дойдёт нажатие): текст помним, кнопку прячем не сразу.
-let прятатьВыдел = 0;
+let прятатьВыдел = 0, показатьВыдел = 0;
+// Режим выделения: шапка и поле ввода уходят (разговор встаёт на их место без сдвига текста — прокрутку поправляем на высоту шапки).
+function режимВыделения(вкл) {
+  const чат = $('chat'), м = $('msgs');
+  if (!чат || чат.classList.contains('sel') === вкл) return;
+  const шапка = чат.querySelector('.ch-top'), h = шапка ? шапка.offsetHeight : 0;
+  чат.classList.toggle('sel', вкл);
+  if (м && h) м.scrollTop += вкл ? -h : h;
+}
 document.addEventListener('selectionchange', () => {
   const кн = $('selShr');
   if (!кн) return;
   const в = выделено();
-  clearTimeout(прятатьВыдел);
-  if (в) { С.выделено = в; кн.hidden = false; }
-  else {
-    прятатьВыдел = setTimeout(() => { кн.hidden = true; С.выделено = ''; }, 700);
+  clearTimeout(прятатьВыдел); clearTimeout(показатьВыдел);
+  if (в) {
+    С.выделено = в;
+    режимВыделения(true);
+    кн.hidden = true;                       // пока ярлычок тянут — плашки нет (палец на ней сбивал выделение)
+    показатьВыдел = setTimeout(() => { if (выделено()) кн.hidden = false; }, 650);
+  } else {
+    прятатьВыдел = setTimeout(() => { кн.hidden = true; С.выделено = ''; режимВыделения(false); }, 700);
     if (С.рисоватьПотом) { С.рисоватьПотом = false; рисоватьТему(); }
   }
 });
@@ -1767,6 +1808,7 @@ function пузырь(x, т, гр) {
     const txt = эл('div', 'txt');
     if (ЗНАК_РОДА[x.kind]) txt.appendChild(document.createTextNode(ЗНАК_РОДА[x.kind]));
     txt.appendChild(!свой && x.html ? чистый(x.html) : текстом(x.text));
+    if (!свой) кнопкиКопировать(txt);
     b.appendChild(txt);
     // старое приложение, браузер: у своих фото ссылки не было — открыть в Telegram
     if (естьМедиа && x.ссылка && !x.html) { const a = эл('a', 'tglink', '↗ Открыть в Telegram'); a.setAttribute('data-u', x.ссылка); a.setAttribute('role', 'link'); b.appendChild(a); }
@@ -2145,6 +2187,7 @@ document.addEventListener('click', (e) => {
   if ((el = за('[data-tx]'))) { отправитьТекст(el.getAttribute('data-tx')); return; }
   if ((el = за('[data-shut]'))) { безЛистка(); return; }
   if ((el = за('#selShr'))) { const в = выделено() || С.выделено || ''; el.hidden = true; С.выделено = ''; текстЛисток(в, true); return; }
+  if ((el = за('[data-cp]'))) { const т = текстБлока(el); if (т) { скопировать(т); текстЛисток(т, 'скоп'); } return; }
   if ((el = за('.shr'))) { текстЛисток(текстСообщения(el.closest('.msg')), false); return; }
   if ((el = за('[data-u]'))) { e.preventDefault(); if (С.листок) безЛистка(); мост('open', el.getAttribute('data-u')); return; }
   if ((el = за('[data-mid]'))) { нажатМедиа(el); return; }
