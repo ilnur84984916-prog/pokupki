@@ -509,6 +509,14 @@ textarea::placeholder{color:var(--dim)}
 .mfile.er .fs,.mvid.er .vl{color:var(--red)}
 .mvid.er .vl{background:var(--redbg)}
 /* 📤 3.17: под файлом — сразу в Telegram, WhatsApp, почту, «Ещё» (выбор приложения), «Сохранить» (Загрузки › Помощник) */
+.shr{float:right;position:relative;z-index:2;margin:2px -4px -2px 8px;min-width:38px;min-height:30px;padding:0 8px;border-radius:12px;background:none;color:var(--muted);
+  font-size:15px;line-height:30px;opacity:.75}
+.shr:active{background:var(--press);opacity:1}
+.selshr{position:absolute;left:50%;bottom:calc(96px + var(--sb));z-index:39;transform:translate(-50%,0);min-height:46px;padding:0 18px;
+  border-radius:23px;background:var(--accbtn);color:var(--onacc);font-weight:700;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.selshr[hidden]{display:none}
+.txprev{margin:0 4px 14px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:14px;
+  line-height:1.4;max-height:120px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 .mact{display:flex;gap:4px;width:340px;max-width:100%;margin:0 0 6px}
 .mact button{flex:1 1 0;min-width:0;min-height:48px;padding:5px 2px 4px;border-radius:12px;background:var(--card2);border:1px solid var(--line);
   color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;line-height:1.1}
@@ -648,6 +656,7 @@ textarea::placeholder{color:var(--dim)}
   </div>
   <div class="err" id="err" hidden><span id="errText"></span><button id="errRetry">Повторить</button><button class="x" id="errX" aria-label="Закрыть">✕</button></div>
   <div class="scrim" id="scrim"></div>
+  <button class="selshr" id="selShr" type="button" hidden>📤 Переслать выделенное</button>
   <div class="sheet" id="sheet"></div>
   <div class="toast" id="toast"></div>
   <div class="noapp" id="noapp" hidden><div class="logo">🧠</div><div>Откройте в приложении «Помощник»</div>
@@ -1379,6 +1388,74 @@ function рядОтправки(id, i, класс) {
   });
   return р;
 }
+// 📤 3.22 (Ильнур, 13.12: «пересылку также и выделенных текстовых сообщений в мессенджеры почты и прочее. либо сохранение их
+// на гугл диск»): текст сообщения или выделенный кусок — Telegram, WhatsApp, почта, «Ещё», копировать, «💾 На Диск» (Google-документ
+// в «🧠 Мастерская — сохранённое» рабочего Диска). Старое приложение (нет P.sendText) — ссылками t.me / wa.me / mailto.
+const КУДА_ТЕКСТ = [['telegram', '✈️', 'Telegram'], ['whatsapp', '💬', 'WhatsApp'], ['mail', '✉️', 'Почта'], ['share', '📤', 'Ещё'],
+  ['copy', '📋', 'Копировать'], ['disk', '💾', 'На Диск']];
+function текстСообщения(msg) {
+  const txt = msg && msg.querySelector('.txt');
+  if (!txt) return '';
+  const к = txt.cloneNode(true);
+  к.querySelectorAll('.shr,.kb,.meta').forEach((x) => x.remove());
+  return String(к.innerText || к.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+}
+function выделено() {
+  const s = window.getSelection ? window.getSelection() : null;
+  if (!s || s.isCollapsed || !s.rangeCount) return '';
+  const узел = s.getRangeAt(0).commonAncestorContainer;
+  const эл_ = узел.nodeType === 1 ? узел : узел.parentElement;
+  if (!эл_ || !эл_.closest || !эл_.closest('#msgs')) return '';
+  return String(s.toString() || '').trim();
+}
+function текстЛисток(текст, кусок) {
+  текст = String(текст || '').trim();
+  if (!текст) { тост('Здесь нет текста'); return; }
+  С.текстЛистка = текст;
+  листок('<h3>' + (кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
+    + (текст.length > 400 ? '…' : '') + '</div><div class="tiles">'
+    + КУДА_ТЕКСТ.map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span style="font-size:26px">' + знак
+      + '</span>' + слово + '</button>').join('') + '</div>');
+}
+function отправитьТекст(куда) {
+  const текст = С.текстЛистка || '';
+  if (!текст) return;
+  безЛистка();
+  try { const s = window.getSelection && window.getSelection(); if (s) s.removeAllRanges(); } catch (e) { /* не важно */ }
+  if (куда === 'disk') { наДиск(текст); return; }
+  if (P && typeof P.sendText === 'function') { try { P.sendText(текст, куда); return; } catch (e) { /* ниже — по-старому */ } }
+  const е = encodeURIComponent(текст);
+  if (куда === 'copy') {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(текст).then(() => тост('📋 Скопировано'), () => тост('Не скопировалось'));
+    else тост('Обновите «Помощник» — копировать так ещё нельзя');
+  } else if (куда === 'telegram') мост('open', 'https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + е);
+  else if (куда === 'whatsapp') мост('open', 'https://wa.me/?text=' + е);
+  else if (куда === 'mail') мост('open', 'mailto:?subject=' + encodeURIComponent('Из Мастерской') + '&body=' + е);
+  else if (navigator.share) navigator.share({ text: текст }).catch(() => {});
+  else тост('Обновите «Помощник» — так ещё нельзя');
+}
+function наДиск(текст) {
+  const key = С.открыта;
+  if (!key) return;
+  const т = тема(key), л = изСписка(key);
+  тост('💾 Сохраняю на Диск…');
+  звать({ действие: 'на диск', key, текст, заголовок: имяТемы({ title: т.title || л.title || key, студия: л.студия }) }).then((o) => {
+    if (!o.ок) { тост('Не сохранилось: ' + (o.ошибка || 'нет связи')); return; }
+    листок('<h3>💾 Сохранено на Диск</h3><p>Google-документ «' + esc(o.имя || 'текст') + '» — в папке «🧠 Мастерская — сохранённое» рабочего Диска.</p>'
+      + '<div class="btns"><button class="b2" type="button" data-shut="1">Закрыть</button>'
+      + (o.ссылка ? '<button class="b1" type="button" data-u="' + esc(o.ссылка) + '">Открыть</button>' : '') + '</div>');
+  });
+}
+// Касание кнопки на телефоне само снимает выделение (раньше, чем дойдёт нажатие): текст помним, кнопку прячем не сразу.
+let прятатьВыдел = 0;
+document.addEventListener('selectionchange', () => {
+  const кн = $('selShr');
+  if (!кн) return;
+  const в = выделено();
+  clearTimeout(прятатьВыдел);
+  if (в) { С.выделено = в; кн.hidden = false; }
+  else прятатьВыдел = setTimeout(() => { кн.hidden = true; С.выделено = ''; }, 700);
+});
 function отправитьФайл(id, i, куда) {
   const k = ключМ(id, i);
   if (мф[k] && мф[k].s === 'load') { тост('Уже загружаю…'); return; }
@@ -1675,6 +1752,12 @@ function пузырь(x, т, гр) {
     });
     b.appendChild(kb);
     if (жмём) b.appendChild(эл('div', 'pressed', 'Нажимаю: ' + жмём + '…'));
+  }
+  // 📤 3.22: текст сообщения — переслать, скопировать, на Диск (кнопка у времени; выделенный кусок — плашкой снизу)
+  if (b.querySelector('.txt') && (b.querySelector('.txt').textContent || '').trim()) {
+    const шр = эл('button', 'shr', '📤');
+    шр.type = 'button'; шр.setAttribute('aria-label', 'Переслать текст');
+    b.appendChild(шр);
   }
   b.appendChild(эл('span', 'meta', чм(гр[гр.length - 1].at)));
   return b;
@@ -2022,6 +2105,10 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((el = за('[data-snd]'))) { отправитьФайл(el.getAttribute('data-sid'), +el.getAttribute('data-si') || 0, el.getAttribute('data-snd')); return; }
+  if ((el = за('[data-tx]'))) { отправитьТекст(el.getAttribute('data-tx')); return; }
+  if ((el = за('[data-shut]'))) { безЛистка(); return; }
+  if ((el = за('#selShr'))) { const в = выделено() || С.выделено || ''; el.hidden = true; С.выделено = ''; текстЛисток(в, true); return; }
+  if ((el = за('.shr'))) { текстЛисток(текстСообщения(el.closest('.msg')), false); return; }
   if ((el = за('[data-u]'))) { e.preventDefault(); if (С.листок) безЛистка(); мост('open', el.getAttribute('data-u')); return; }
   if ((el = за('[data-mid]'))) { нажатМедиа(el); return; }
   if ((el = за('[data-pap]'))) {             // свернуть / развернуть папку чатов
