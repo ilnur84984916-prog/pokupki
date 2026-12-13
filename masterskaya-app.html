@@ -1400,13 +1400,24 @@ function текстСообщения(msg) {
   к.querySelectorAll('.shr,.kb,.meta').forEach((x) => x.remove());
   return String(к.innerText || к.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
 }
+// 3.23 (Ильнур, 13.12: «когда количество текста увеличилось, эта иконка исчезла»): длинное выделение, протянутое ниже
+// разговора (к полю ввода), — всё равно выделение в разговоре: берём его часть внутри #msgs, а не прячем кнопку.
 function выделено() {
   const s = window.getSelection ? window.getSelection() : null;
-  if (!s || s.isCollapsed || !s.rangeCount) return '';
-  const узел = s.getRangeAt(0).commonAncestorContainer;
-  const эл_ = узел.nodeType === 1 ? узел : узел.parentElement;
-  if (!эл_ || !эл_.closest || !эл_.closest('#msgs')) return '';
-  return String(s.toString() || '').trim();
+  const м = $('msgs');
+  if (!s || s.isCollapsed || !s.rangeCount || !м) return '';
+  const r0 = s.getRangeAt(0);
+  if (!r0.intersectsNode(м)) return '';
+  const r = r0.cloneRange(), весь = document.createRange();
+  весь.selectNodeContents(м);
+  if (r.compareBoundaryPoints(Range.START_TO_START, весь) < 0) r.setStart(весь.startContainer, весь.startOffset);
+  if (r.compareBoundaryPoints(Range.END_TO_END, весь) > 0) r.setEnd(весь.endContainer, весь.endOffset);
+  // без значка «📤», времени, кнопок и дат; между сообщениями — пустая строка
+  const к = document.createElement('div');
+  к.appendChild(r.cloneContents());
+  к.querySelectorAll('.shr,.kb,.meta,.day,.older').forEach((x) => x.remove());
+  к.querySelectorAll('.msg').forEach((x) => x.appendChild(document.createTextNode('\n\n')));
+  return String(к.textContent || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function текстЛисток(текст, кусок) {
   текст = String(текст || '').trim();
@@ -1454,7 +1465,10 @@ document.addEventListener('selectionchange', () => {
   const в = выделено();
   clearTimeout(прятатьВыдел);
   if (в) { С.выделено = в; кн.hidden = false; }
-  else прятатьВыдел = setTimeout(() => { кн.hidden = true; С.выделено = ''; }, 700);
+  else {
+    прятатьВыдел = setTimeout(() => { кн.hidden = true; С.выделено = ''; }, 700);
+    if (С.рисоватьПотом) { С.рисоватьПотом = false; рисоватьТему(); }
+  }
 });
 function отправитьФайл(id, i, куда) {
   const k = ключМ(id, i);
@@ -1816,6 +1830,9 @@ function рисоватьТему() {
   if (!key) return;
   const т = тема(key), бокс = $('msgs');
   шапкаТемы();
+  // 3.23: пока в разговоре выделен текст, пузыри не перерисовываем и вниз не листаем — иначе выделение пропадает вместе
+  // с кнопкой «📤 Переслать выделенное» (ответ ИИ дописывался, пока Ильнур выделял). Снимут выделение — дорисуем.
+  if (выделено()) { С.рисоватьПотом = true; return; }
   const уНиза = бокс.scrollHeight - бокс.scrollTop - бокс.clientHeight < 140, было = бокс.scrollHeight;
   const вещи = [];
   if (т.ещё && т.строки.length) вещи.push({ k: 'ещё', s: 'e' + (идут['тема:' + key + ':до'] ? 1 : 0), make: () => { const b = эл('button', 'older', идут['тема:' + key + ':до'] ? 'Загружаю…' : '↑ Показать раньше'); b.id = 'older'; return b; } });
