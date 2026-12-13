@@ -32,7 +32,7 @@
   --logo:linear-gradient(135deg,#7C74FF,#4F46E5);
 }
 [data-theme=A]{
-  --font:Inter,system-ui,Roboto,sans-serif; --rad:20px;
+  --font:Inter,"Golos Text",system-ui,Roboto,sans-serif; --rad:20px;
   --page:#F4F5F7; --card:#FFFFFF; --card2:#EEF1F5; --text:#111318; --muted:#5D6472; --dim:#646B78;
   --accent:#1F5BDB; --accbtn:#2563EB; --tonal:#E8EFFD; --line:#E6E8EC; --cardbd:transparent;
   --warn:#A14B05; --red:#C81E1E; --me:#2563EB; --metext:#fff; --plbg:#fff; --plbd:#E6E8EC; --b2bg:#EEF1F5;
@@ -41,7 +41,7 @@
   --logo:linear-gradient(135deg,#5B8CFF,#2563EB);
 }
 [data-theme=B]{
-  color-scheme:dark; --font:Manrope,system-ui,Roboto,sans-serif; --rad:24px;
+  color-scheme:dark; --font:Manrope,"Golos Text",system-ui,Roboto,sans-serif; --rad:24px;
   --page:#0D0E1E; --bgimg:radial-gradient(130% 55% at 50% -12%,#2C2470 0%,#0D0E1E 52%,#07080F 100%); --aif:#0B0C19;
   --card:#15182F; --card2:rgba(255,255,255,.08); --text:#EEF0FF; --muted:#A3A8C3; --dim:#9096B4;
   --accent:#B3A9FF; --accbtn:#6D5CF0; --tonal:rgba(139,124,255,.18); --line:rgba(255,255,255,.09); --cardbd:rgba(255,255,255,.08);
@@ -55,7 +55,7 @@
   --logo:radial-gradient(circle at 36% 30%,#E4DEFF 0%,#8B7CFF 38%,#4B3FD1 80%);
 }
 [data-theme=C]{
-  --font:Onest,system-ui,Roboto,sans-serif; --rad:24px; --aipad:12px 15px 8px;
+  --font:Onest,"Golos Text",system-ui,Roboto,sans-serif; --rad:24px; --aipad:12px 15px 8px;
   --page:#ECEEF2; --card:#FFFFFF; --card2:#F3F4F7; --text:#15171C; --muted:#585F6B; --dim:#5F6672;
   --accent:#1A52E6; --accbtn:#1F5EFF; --tonal:#DCE6FF; --line:#E1E4EA; --cardbd:transparent;
   --warnbg:#FFF1DB; --warn:#8A4B00; --ok:#166534; --okbg:#DCF5E3; --red:#B42318; --redbg:#FDE7E7;
@@ -88,6 +88,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
    часам: скрипт ставит --mk0 = −performance.now() перерисованному блоку, и перерисовка не дёргает лучи. Характер — у тем ниже ——— */
 :root{--mkT:1.6s;--mkS:.18s;--mkE:ease-in-out;--mkF:.7s;--mkFE:ease-out;--dpT:1.2s;--dpE:linear;--ckT:.25s}
 .zi{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.zs{width:18px;height:18px;display:inline-block;vertical-align:-3.5px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.zs+span,.zs+b{margin-left:6px}
+.zs.kd{margin-right:6px;opacity:.8}
+.tile .tic{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--tonal);color:var(--accent)}
+.tile .tic .zi{width:24px;height:24px}
+.mact button i .zs{width:20px;height:20px}
+.emptypic{display:block;width:150px;height:150px;margin:24px auto 6px;object-fit:contain}
+.emptypic.sm{width:120px;height:120px;margin-top:12px}
 .mk{display:block;overflow:visible}
 .mk .r{fill:currentColor;opacity:.24;transform-box:fill-box;transform-origin:50% 100%}
 .mk .r:nth-child(2){--i:1}.mk .r:nth-child(3){--i:2}.mk .r:nth-child(4){--i:3}.mk .r:nth-child(5){--i:4}
@@ -626,9 +634,13 @@ html.pc .nav,html.pc #set{display:none}
   document.addEventListener('visibilitychange', function () { var x = !document.hidden && изПриложения(); if (x) { своя = x; поставить(); } });
 })();
 </script>
+<script>/* 3.28 (13.12, «новый вид листа»): шрифт Golos Text — файлами woff2 рядом на Pages (ms/); на телефоне раньше стоял системный */
+(function(){var b=/github\.io$/.test(location.hostname)?'ms/':'https://ilnur84984916-prog.github.io/pokupki/ms/';window.MS_BASE=b;
+var s=document.createElement('style');s.textContent=[['400','400'],['500','500'],['600','600 900']].map(function(w){return '@font-face{font-family:"Golos Text";src:url('+b+'golos-'+w[0]+'.woff2) format("woff2");font-weight:'+w[1]+';font-display:swap}'}).join('');
+document.head.appendChild(s)})();</script>
 </head>
 <body>
-<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-komanda" viewBox="0 0 24 24"><path d="M13 8A3.5 3.5 0 1 1 6 8A3.5 3.5 0 1 1 13 8ZM3.5 20V18.5A4 4 0 0 1 7.5 14.5H11.5A4 4 0 0 1 15.5 18.5V20M15.5 4.7A3.5 3.5 0 0 1 15.5 11.3M18.5 14.8A4 4 0 0 1 20.5 18.3V20"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol><symbol id="zn-a-uzly" viewBox="0 0 24 24"><path d="M14.6 5.6A2.6 2.6 0 1 1 9.4 5.6A2.6 2.6 0 1 1 14.6 5.6ZM8.4 17.6A2.6 2.6 0 1 1 3.2 17.6A2.6 2.6 0 1 1 8.4 17.6ZM20.8 17.6A2.6 2.6 0 1 1 15.6 17.6A2.6 2.6 0 1 1 20.8 17.6ZM12 8.2V11.6M12 11.6L7.75 15.6M12 11.6L16.25 15.6"/></symbol><symbol id="zn-a-telefon" viewBox="0 0 24 24"><path d="M13.8 6.6V5.5A2.5 2.5 0 0 0 11.3 3H6.5A2.5 2.5 0 0 0 4 5.5V18.5A2.5 2.5 0 0 0 6.5 21H11.3A2.5 2.5 0 0 0 13.8 18.5V16.2M12.9 6.6H18A2.5 2.5 0 0 1 20.5 9.1V11.1A2.5 2.5 0 0 1 18 13.6H14.6L11.9 16.1V13.4A2.5 2.5 0 0 1 10.4 11.1V9.1A2.5 2.5 0 0 1 12.9 6.6ZM7.9 17.6H9.9"/></symbol><symbol id="zn-a-okno" viewBox="0 0 24 24"><path d="M5.5 4.5H18.5A2.5 2.5 0 0 1 21 7V17A2.5 2.5 0 0 1 18.5 19.5H5.5A2.5 2.5 0 0 1 3 17V7A2.5 2.5 0 0 1 5.5 4.5ZM3 9H21M6.2 6.75h.01M9 6.75h.01M11.8 6.75h.01"/></symbol><symbol id="zn-a-chat" viewBox="0 0 24 24"><path d="M15 8.2V7A3 3 0 0 0 12 4H6A3 3 0 0 0 3 7V10A3 3 0 0 0 6 13L4.9 16.1L7.8 13M12.5 10H18A3 3 0 0 1 21 13V15.5A3 3 0 0 1 18 18.5L18.8 21.4L15 18.5H12.5A3 3 0 0 1 9.5 15.5V13A3 3 0 0 1 12.5 10Z"/></symbol><symbol id="zn-a-dokument" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M8.5 13H15.5M8.5 16.5H13"/></symbol><symbol id="zn-a-uchet" viewBox="0 0 24 24"><path d="M4 20.5H20M7 17V12M12 17V6.5M17 17V9.5"/></symbol><symbol id="zn-a-knigi" viewBox="0 0 24 24"><path d="M12 6.6C10.3 5.3 7.8 4.6 4 4.6V18C7.8 18 10.3 18.7 12 20C13.7 18.7 16.2 18 20 18V4.6C16.2 4.6 13.7 5.3 12 6.6ZM12 6.6V20"/></symbol><symbol id="zn-a-yarlyk" viewBox="0 0 24 24"><path d="M3.5 11.9V5.5A2 2 0 0 1 5.5 3.5H11.9L20.1 11.7A2 2 0 0 1 20.1 14.5L14.5 20.1A2 2 0 0 1 11.7 20.1ZM7.9 7.9h.01"/></symbol><symbol id="zn-a-poisk" viewBox="0 0 24 24"><path d="M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5ZM15.3 15.3L20 20"/></symbol><symbol id="zn-a-hlopushka" viewBox="0 0 24 24"><path d="M5.5 10H18.5A2 2 0 0 1 20.5 12V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V12A2 2 0 0 1 5.5 10ZM4.1 10L3.5 7.8L18.4 3.8L19.2 6.6L5.2 10.4M8.4 6.5L10.4 8.9M13.2 5.2L15.2 7.6"/></symbol><symbol id="zn-a-vopros" viewBox="0 0 24 24"><path d="M7 4.5H17A3 3 0 0 1 20 7.5V13A3 3 0 0 1 17 16H10.6L6.5 19.4V16A3 3 0 0 1 4 13V7.5A3 3 0 0 1 7 4.5ZM10.1 8.6A2 2 0 1 1 12.9 10.4C12.3 10.7 12 11.1 12 11.6M12 13.4h.01"/></symbol><symbol id="zn-a-kaska" viewBox="0 0 24 24"><path d="M3 18.5H21M5 18.5V16A7 7 0 0 1 19 16V18.5M10 9.4V13.4M14 9.4V13.4"/></symbol><symbol id="zn-a-rostok" viewBox="0 0 24 24"><path d="M12 21V11M12 14C12 10.6 9.6 8.3 5.5 8.3C5.5 11.7 7.9 14 12 14ZM12 11C12 7.2 14.6 4.6 18.5 4.6C18.5 8.4 15.9 11 12 11Z"/></symbol><symbol id="zn-a-chek" viewBox="0 0 24 24"><path d="M6 3.5H18V20.5L16 19L14 20.5L12 19L10 20.5L8 19L6 20.5ZM9 8H15M9 11.5H15M9 15H12.5"/></symbol><symbol id="zn-a-papka" viewBox="0 0 24 24"><path d="M3.5 7V17.5A2.5 2.5 0 0 0 6 20H18A2.5 2.5 0 0 0 20.5 17.5V10A2.5 2.5 0 0 0 18 7.5H12.2L10.2 4.5H6A2.5 2.5 0 0 0 3.5 7Z"/></symbol><symbol id="zn-a-proverka" viewBox="0 0 24 24"><path d="M9 4.5H7.5A2.5 2.5 0 0 0 5 7V18.5A2.5 2.5 0 0 0 7.5 21H16.5A2.5 2.5 0 0 0 19 18.5V7A2.5 2.5 0 0 0 16.5 4.5H15M10 3H14A1 1 0 0 1 15 4V5A1 1 0 0 1 14 6H10A1 1 0 0 1 9 5V4A1 1 0 0 1 10 3ZM8.8 13.6L11 15.8L15.3 11.4"/></symbol><symbol id="zn-a-grafik" viewBox="0 0 24 24"><path d="M4 4V20H20M7.5 15.5L11 11.5L13.8 14L19.3 7.8M15.6 7.6H19.4V11.4"/></symbol></defs></svg><!--⟦/значки⟧-->
+<!--⟦значки⟧--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="zn-temy" viewBox="0 0 24 24"><path d="M5.5 8H14.5A2.5 2.5 0 0 1 17 10.5V17.5A2.5 2.5 0 0 1 14.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10.5A2.5 2.5 0 0 1 5.5 8ZM7 8V6.5A2.5 2.5 0 0 1 9.5 4H18.5A2.5 2.5 0 0 1 21 6.5V13.5A2.5 2.5 0 0 1 18.5 16H17M6.5 12.5H13.5M6.5 16H10.5"/></symbol><symbol id="zn-pomoshnik" viewBox="0 0 24 24"><path d="M12 4C17 4 20.5 7.2 20.5 11.2C20.5 15.2 17 18.4 12 18.4C10.9 18.4 9.9 18.25 8.95 17.95L4.6 20L5.7 16.3C4.3 14.9 3.5 13.1 3.5 11.2C3.5 7.2 7 4 12 4ZM9 11.2h.01M15 11.2h.01"/></symbol><symbol id="zn-pokupki" viewBox="0 0 24 24"><path d="M3 9.5H21L19.35 18.15A2.2 2.2 0 0 1 17.19 20H6.81A2.2 2.2 0 0 1 4.65 18.15ZM7.5 9.5A4.5 4.5 0 0 1 16.5 9.5M9.5 13V16.5M12 13V16.5M14.5 13V16.5"/></symbol><symbol id="zn-segodnya" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A2.5 2.5 0 0 1 20 8V18A2.5 2.5 0 0 1 17.5 20.5H6.5A2.5 2.5 0 0 1 4 18V8A2.5 2.5 0 0 1 6.5 5.5ZM4 10H20M8.5 3.5V7M15.5 3.5V7M8.6 13.5H10.4A0.6 0.6 0 0 1 11 14.1V15.9A0.6 0.6 0 0 1 10.4 16.5H8.6A0.6 0.6 0 0 1 8 15.9V14.1A0.6 0.6 0 0 1 8.6 13.5Z"/></symbol><symbol id="zn-skazat" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25"/></symbol><symbol id="zn-slushayu" viewBox="0 0 24 24"><path d="M12 4.5A2.75 2.75 0 0 1 14.75 7.25V11.25A2.75 2.75 0 0 1 9.25 11.25V7.25A2.75 2.75 0 0 1 12 4.5ZM6.5 11A5.5 5.5 0 0 0 17.5 11M12 16.5V20M8.75 20H15.25M6.28 5.14L5.04 4.30M17.72 5.14L18.96 4.30"/></symbol><symbol id="zn-napisat" viewBox="0 0 24 24"><path d="M15.2 4.8A2 2 0 0 1 18 4.8L19.2 6A2 2 0 0 1 19.2 8.8L9 19L4.5 19.5L5 15ZM13.5 6.5L17.5 10.5"/></symbol><symbol id="zn-foto" viewBox="0 0 24 24"><path d="M5.5 7.5H7.7L9.2 5H14.8L16.3 7.5H18.5A2.5 2.5 0 0 1 21 10V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10A2.5 2.5 0 0 1 5.5 7.5ZM15.4 13.6A3.4 3.4 0 1 1 8.6 13.6A3.4 3.4 0 1 1 15.4 13.6Z"/></symbol><symbol id="zn-fail" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19"/></symbol><symbol id="zn-skazannoe" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M9 13.5V16M12 11.5V18M15 13.5V16"/></symbol><symbol id="zn-mysli" viewBox="0 0 24 24"><path d="M7 16.5H17A3.5 3.5 0 0 0 17.6 9.55A5.5 5.5 0 0 0 7 9.1A3.7 3.7 0 0 0 7 16.5ZM7.6 19.6h.01M4.6 21.3h.01"/></symbol><symbol id="zn-poryadok" viewBox="0 0 24 24"><path d="M17.97 5.18L13.27 10.78M11.03 8.91L15.51 12.66L14.07 14.38L9.59 10.62L11.03 8.91M9.59 10.62L3.16 15.21L10.67 21.51L14.07 14.38M8.79 13.98L5.53 17.20M10.90 15.75L8.30 19.52"/></symbol><symbol id="zn-dela" viewBox="0 0 24 24"><path d="M3.8 7.2L5.8 9.1L9.2 5.4M12.5 7.3H20.5M12.5 16.7H20.5M8.9 16.7A2.4 2.4 0 1 1 4.1 16.7A2.4 2.4 0 1 1 8.9 16.7Z"/></symbol><symbol id="zn-nastroyki" viewBox="0 0 24 24"><path d="M10.21 5.34L10.59 3.11L13.41 3.11L13.79 5.34A6.9 6.9 0 0 1 15.45 6.02L15.45 6.02L17.29 4.72L19.28 6.71L17.98 8.55A6.9 6.9 0 0 1 18.66 10.21L18.66 10.21L20.89 10.59L20.89 13.41L18.66 13.79A6.9 6.9 0 0 1 17.98 15.45L17.98 15.45L19.28 17.29L17.29 19.28L15.45 17.98A6.9 6.9 0 0 1 13.79 18.66L13.79 18.66L13.41 20.89L10.59 20.89L10.21 18.66A6.9 6.9 0 0 1 8.55 17.98L8.55 17.98L6.71 19.28L4.72 17.29L6.02 15.45A6.9 6.9 0 0 1 5.34 13.79L5.34 13.79L3.11 13.41L3.11 10.59L5.34 10.21A6.9 6.9 0 0 1 6.02 8.55L6.02 8.55L4.72 6.71L6.71 4.72L8.55 6.02A6.9 6.9 0 0 1 10.21 5.34ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/></symbol><symbol id="zn-komanda" viewBox="0 0 24 24"><path d="M13 8A3.5 3.5 0 1 1 6 8A3.5 3.5 0 1 1 13 8ZM3.5 20V18.5A4 4 0 0 1 7.5 14.5H11.5A4 4 0 0 1 15.5 18.5V20M15.5 4.7A3.5 3.5 0 0 1 15.5 11.3M18.5 14.8A4 4 0 0 1 20.5 18.3V20"/></symbol><symbol id="zn-kod" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12L8.5 16.5M15.5 7.5L20 12L15.5 16.5M13.6 5L10.4 19"/></symbol><symbol id="zn-dengi" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM10.2 17V7.5H13.4A2.75 2.75 0 0 1 13.4 13H8.7M8.7 15.2H13.6"/></symbol><symbol id="zn-dom" viewBox="0 0 24 24"><path d="M3.8 11L12 4L20.2 11M6 9.5V18.5A1.5 1.5 0 0 0 7.5 20H16.5A1.5 1.5 0 0 0 18 18.5V9.5M10 20V15.6A2 2 0 0 1 14 15.6V20"/></symbol><symbol id="zn-oformlenie" viewBox="0 0 24 24"><path d="M12 3.5C7.3 3.5 3.5 7.1 3.5 11.6C3.5 16.4 7.3 20.5 12 20.5C13.1 20.5 13.6 19.8 13.6 19C13.6 17.8 12.6 17.4 12.6 16.3C12.6 15.3 13.4 14.6 14.4 14.6H16.4C18.7 14.6 20.5 12.8 20.5 10.5C20.5 6.6 16.7 3.5 12 3.5ZM7.9 11h.01M10.2 7.4h.01M14.6 7.6h.01"/></symbol><symbol id="zn-obnovlenie" viewBox="0 0 24 24"><path d="M19.8 13.2A8 8 0 1 1 17.6 6.4M18.4 2.8L18 6.9L13.9 6.5"/></symbol><symbol id="zn-pomosh" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9.6 9.6A2.5 2.5 0 1 1 13.1 11.9C12.4 12.3 12 12.8 12 13.6V14M12 17h.01"/></symbol><symbol id="zn-mashina" viewBox="0 0 24 24"><path d="M3.5 17V12.8A1.8 1.8 0 0 1 4.3 11.3L6.1 6.9A2 2 0 0 1 8 5.5H16A2 2 0 0 1 17.9 6.9L19.7 11.3A1.8 1.8 0 0 1 20.5 12.8V17ZM6.2 17V19.2M17.8 17V19.2M4.6 11.3H19.4M7.2 14.2h.01M16.8 14.2h.01"/></symbol><symbol id="zn-skrepka" viewBox="0 0 24 24"><path d="M21 11.5L12.4 20.1A5.52 5.52 0 0 1 4.6 12.3L13.2 3.7A3.68 3.68 0 0 1 18.4 8.9L9.8 17.5A1.84 1.84 0 0 1 7.2 14.9L15 7"/></symbol><symbol id="zn-a-uzly" viewBox="0 0 24 24"><path d="M14.6 5.6A2.6 2.6 0 1 1 9.4 5.6A2.6 2.6 0 1 1 14.6 5.6ZM8.4 17.6A2.6 2.6 0 1 1 3.2 17.6A2.6 2.6 0 1 1 8.4 17.6ZM20.8 17.6A2.6 2.6 0 1 1 15.6 17.6A2.6 2.6 0 1 1 20.8 17.6ZM12 8.2V11.6M12 11.6L7.75 15.6M12 11.6L16.25 15.6"/></symbol><symbol id="zn-a-telefon" viewBox="0 0 24 24"><path d="M13.8 6.6V5.5A2.5 2.5 0 0 0 11.3 3H6.5A2.5 2.5 0 0 0 4 5.5V18.5A2.5 2.5 0 0 0 6.5 21H11.3A2.5 2.5 0 0 0 13.8 18.5V16.2M12.9 6.6H18A2.5 2.5 0 0 1 20.5 9.1V11.1A2.5 2.5 0 0 1 18 13.6H14.6L11.9 16.1V13.4A2.5 2.5 0 0 1 10.4 11.1V9.1A2.5 2.5 0 0 1 12.9 6.6ZM7.9 17.6H9.9"/></symbol><symbol id="zn-a-okno" viewBox="0 0 24 24"><path d="M5.5 4.5H18.5A2.5 2.5 0 0 1 21 7V17A2.5 2.5 0 0 1 18.5 19.5H5.5A2.5 2.5 0 0 1 3 17V7A2.5 2.5 0 0 1 5.5 4.5ZM3 9H21M6.2 6.75h.01M9 6.75h.01M11.8 6.75h.01"/></symbol><symbol id="zn-a-chat" viewBox="0 0 24 24"><path d="M15 8.2V7A3 3 0 0 0 12 4H6A3 3 0 0 0 3 7V10A3 3 0 0 0 6 13L4.9 16.1L7.8 13M12.5 10H18A3 3 0 0 1 21 13V15.5A3 3 0 0 1 18 18.5L18.8 21.4L15 18.5H12.5A3 3 0 0 1 9.5 15.5V13A3 3 0 0 1 12.5 10Z"/></symbol><symbol id="zn-a-dokument" viewBox="0 0 24 24"><path d="M7.5 3H13.5L19 8.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3ZM13.5 3V7A1.5 1.5 0 0 0 15 8.5H19M8.5 13H15.5M8.5 16.5H13"/></symbol><symbol id="zn-a-uchet" viewBox="0 0 24 24"><path d="M4 20.5H20M7 17V12M12 17V6.5M17 17V9.5"/></symbol><symbol id="zn-a-knigi" viewBox="0 0 24 24"><path d="M12 6.6C10.3 5.3 7.8 4.6 4 4.6V18C7.8 18 10.3 18.7 12 20C13.7 18.7 16.2 18 20 18V4.6C16.2 4.6 13.7 5.3 12 6.6ZM12 6.6V20"/></symbol><symbol id="zn-a-yarlyk" viewBox="0 0 24 24"><path d="M3.5 11.9V5.5A2 2 0 0 1 5.5 3.5H11.9L20.1 11.7A2 2 0 0 1 20.1 14.5L14.5 20.1A2 2 0 0 1 11.7 20.1ZM7.9 7.9h.01"/></symbol><symbol id="zn-a-poisk" viewBox="0 0 24 24"><path d="M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5ZM15.3 15.3L20 20"/></symbol><symbol id="zn-a-hlopushka" viewBox="0 0 24 24"><path d="M5.5 10H18.5A2 2 0 0 1 20.5 12V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V12A2 2 0 0 1 5.5 10ZM4.1 10L3.5 7.8L18.4 3.8L19.2 6.6L5.2 10.4M8.4 6.5L10.4 8.9M13.2 5.2L15.2 7.6"/></symbol><symbol id="zn-a-vopros" viewBox="0 0 24 24"><path d="M7 4.5H17A3 3 0 0 1 20 7.5V13A3 3 0 0 1 17 16H10.6L6.5 19.4V16A3 3 0 0 1 4 13V7.5A3 3 0 0 1 7 4.5ZM10.1 8.6A2 2 0 1 1 12.9 10.4C12.3 10.7 12 11.1 12 11.6M12 13.4h.01"/></symbol><symbol id="zn-a-kaska" viewBox="0 0 24 24"><path d="M3 18.5H21M5 18.5V16A7 7 0 0 1 19 16V18.5M10 9.4V13.4M14 9.4V13.4"/></symbol><symbol id="zn-a-rostok" viewBox="0 0 24 24"><path d="M12 21V11M12 14C12 10.6 9.6 8.3 5.5 8.3C5.5 11.7 7.9 14 12 14ZM12 11C12 7.2 14.6 4.6 18.5 4.6C18.5 8.4 15.9 11 12 11Z"/></symbol><symbol id="zn-a-chek" viewBox="0 0 24 24"><path d="M6 3.5H18V20.5L16 19L14 20.5L12 19L10 20.5L8 19L6 20.5ZM9 8H15M9 11.5H15M9 15H12.5"/></symbol><symbol id="zn-a-papka" viewBox="0 0 24 24"><path d="M3.5 7V17.5A2.5 2.5 0 0 0 6 20H18A2.5 2.5 0 0 0 20.5 17.5V10A2.5 2.5 0 0 0 18 7.5H12.2L10.2 4.5H6A2.5 2.5 0 0 0 3.5 7Z"/></symbol><symbol id="zn-a-proverka" viewBox="0 0 24 24"><path d="M9 4.5H7.5A2.5 2.5 0 0 0 5 7V18.5A2.5 2.5 0 0 0 7.5 21H16.5A2.5 2.5 0 0 0 19 18.5V7A2.5 2.5 0 0 0 16.5 4.5H15M10 3H14A1 1 0 0 1 15 4V5A1 1 0 0 1 14 6H10A1 1 0 0 1 9 5V4A1 1 0 0 1 10 3ZM8.8 13.6L11 15.8L15.3 11.4"/></symbol><symbol id="zn-a-grafik" viewBox="0 0 24 24"><path d="M4 4V20H20M7.5 15.5L11 11.5L13.8 14L19.3 7.8M15.6 7.6H19.4V11.4"/></symbol><symbol id="zn-share" viewBox="0 0 24 24"><path d="M12 3.5V14M7.5 8L12 3.5L16.5 8M5 12.5V18.5A2 2 0 0 0 7 20.5H17A2 2 0 0 0 19 18.5V12.5"/></symbol><symbol id="zn-copy" viewBox="0 0 24 24"><path d="M9 9H18.5A1.5 1.5 0 0 1 20 10.5V19.5A1.5 1.5 0 0 1 18.5 21H9.5A1.5 1.5 0 0 1 8 19.5V10A1 1 0 0 1 9 9ZM16 9V5.5A1.5 1.5 0 0 0 14.5 4H5.5A1.5 1.5 0 0 0 4 5.5V14.5A1.5 1.5 0 0 0 5.5 16H8"/></symbol><symbol id="zn-ok" viewBox="0 0 24 24"><path d="M5 12.5L10 17.5L19 7"/></symbol><symbol id="zn-x" viewBox="0 0 24 24"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></symbol><symbol id="zn-clock" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 7V12L15 14"/></symbol><symbol id="zn-tg" viewBox="0 0 24 24"><path d="M21 4L3 11L9.5 13.5M21 4L18 19.5L11.5 15M21 4L9.5 13.5M9.5 13.5V19L11.5 15"/></symbol><symbol id="zn-wa" viewBox="0 0 24 24"><path d="M4.5 20L5.6 16.4A8.5 8.5 0 1 1 8.4 19.1ZM9 8.5C9 11.5 11.5 15 15 15.5L16 14L14.4 13L13.6 13.7C12.4 13.2 11.2 12 10.8 10.9L11.5 10L10.5 8.5Z"/></symbol><symbol id="zn-mail" viewBox="0 0 24 24"><path d="M5 5.5H19A2 2 0 0 1 21 7.5V16.5A2 2 0 0 1 19 18.5H5A2 2 0 0 1 3 16.5V7.5A2 2 0 0 1 5 5.5ZM3.5 7L12 13L20.5 7"/></symbol><symbol id="zn-more" viewBox="0 0 24 24"><path d="M8.5 12A2 2 0 1 1 4.5 12A2 2 0 1 1 8.5 12ZM19.5 6A2 2 0 1 1 15.5 6A2 2 0 1 1 19.5 6ZM19.5 18A2 2 0 1 1 15.5 18A2 2 0 1 1 19.5 18ZM8.3 11L15.7 7M8.3 13L15.7 17"/></symbol><symbol id="zn-disk" viewBox="0 0 24 24"><path d="M7 18.5H17.5A4 4 0 0 0 18 10.5A6 6 0 0 0 6.4 9A4.8 4.8 0 0 0 7 18.5ZM12 10.5V16M9.5 13L12 10.5L14.5 13"/></symbol><symbol id="zn-pc" viewBox="0 0 24 24"><path d="M5 4.5H19A2 2 0 0 1 21 6.5V15A2 2 0 0 1 19 17H5A2 2 0 0 1 3 15V6.5A2 2 0 0 1 5 4.5ZM9 20.5H15M12 17V20.5"/></symbol><symbol id="zn-save" viewBox="0 0 24 24"><path d="M12 3.5V14M7.5 9.5L12 14L16.5 9.5M4.5 15.5V18.5A2 2 0 0 0 6.5 20.5H17.5A2 2 0 0 0 19.5 18.5V15.5"/></symbol><symbol id="zn-stop" viewBox="0 0 24 24"><path d="M8 6.5H16A1.5 1.5 0 0 1 17.5 8V16A1.5 1.5 0 0 1 16 17.5H8A1.5 1.5 0 0 1 6.5 16V8A1.5 1.5 0 0 1 8 6.5Z"/></symbol><symbol id="zn-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol></defs></svg><!--⟦/значки⟧-->
 <div class="app" id="app">
   <div class="page" id="page">
     <header class="top">
@@ -638,7 +650,7 @@ html.pc .nav,html.pc #set{display:none}
     </header>
     <div id="srv"></div>
     <div id="list"></div>
-    <div class="hint" id="hint">Проведите пальцем влево — 📅 «Сегодня»</div>
+    <div class="hint" id="hint">Проведите пальцем влево — «Сегодня»</div>
   </div>
   <button class="fab" id="fab" aria-label="Сказать в тему">
     <svg class="zi" aria-hidden="true"><use href="#zn-skazat"/></svg>Сказать
@@ -680,7 +692,7 @@ html.pc .nav,html.pc #set{display:none}
   </div>
   <div class="err" id="err" hidden><span id="errText"></span><button id="errRetry">Повторить</button><button class="x" id="errX" aria-label="Закрыть">✕</button></div>
   <div class="scrim" id="scrim"></div>
-  <button class="selshr" id="selShr" type="button" hidden>📤 Переслать выделенное</button>
+  <button class="selshr" id="selShr" type="button" hidden><svg class="zs" aria-hidden="true"><use href="#zn-share"/></svg><span>Переслать выделенное</span></button>
   <div class="sheet" id="sheet"></div>
   <div class="toast" id="toast"></div>
   <div class="noapp" id="noapp" hidden><div class="logo">🧠</div><div>Откройте в приложении «Помощник»</div>
@@ -1140,7 +1152,7 @@ function рисоватьСписок() {
   $('sub').setAttribute('aria-expanded', String(!!С.ещёСервер));
   if (!o) {
     $('srv').innerHTML = '';
-    $('list').innerHTML = '<div class="empty">' + (С.беда ? 'Темы не загрузились. Нажмите «Повторить» вверху.' : 'Загружаю темы…') + '</div>';
+    $('list').innerHTML = '<div class="empty">' + (С.беда ? картинкаHTML('empty_offline.png') + 'Темы не загрузились. Нажмите «Повторить» вверху.' : 'Загружаю темы…') + '</div>';
     былСписок = '';
     return;
   }
@@ -1156,9 +1168,9 @@ function рисоватьСписок() {
       + (с.видели ? '<br>Отзывался: ' + esc(деньСловами(с.видели).toLowerCase() + ' в ' + чм(с.видели)) : '')
       + (app.версия ? '<br>Приложение: ' + esc(app.версия) : '')
       + (с.насвязи === false ? '<br>Сообщения можно писать — они дождутся в очереди.' : '') + '</div>' : '')
-    + '<div class="meters"><div><div class="mt"><span>💻 Код за день</span><b>' + (+д.код || 0) + ' из ' + (+д.пределКод || 0) + '</b></div><div class="bar'
+    + '<div class="meters"><div><div class="mt"><span>' + зн('zn-kod', 'zs') + ' Код за день</span><b>' + (+д.код || 0) + ' из ' + (+д.пределКод || 0) + '</b></div><div class="bar'
     + (близко(д.код, д.пределКод) ? ' hi' : '') + '"><i style="width:' + доля(+д.код || 0, +д.пределКод || 0) + '%"></i></div></div>'
-    + '<div><div class="mt"><span>💬 Чаты</span><b>' + (+д.чат || 0) + ' из ' + (+д.пределЧат || 0) + '</b></div><div class="bar ' + (близко(д.чат, д.пределЧат) ? 'hi' : 'g')
+    + '<div><div class="mt"><span>' + зн('zn-a-chat', 'zs') + ' Чаты</span><b>' + (+д.чат || 0) + ' из ' + (+д.пределЧат || 0) + '</b></div><div class="bar ' + (близко(д.чат, д.пределЧат) ? 'hi' : 'g')
     + '"><i style="width:' + доля(+д.чат || 0, +д.пределЧат || 0) + '%"></i></div></div></div></button>';
   // «Последние» (09.12, Ильнур: «надо чтоб наверху было три активных последних чата или кода. А может даже и 5… задал вопрос в
   // библиотеку. И она висела наверху во время обработки. А щас опять ушла оттуда»): сверху всё, что ждёт (план, работа, новые,
@@ -1180,7 +1192,7 @@ function рисоватьСписок() {
     + ' <span>' + л.length + '</span><i class="ch">▾</i></button>' + (свёрнуто[имя] ? '' : '<div class="list">' + л.map(строкаТемы).join('') + '</div>'));
   const html = группа('Последние', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код'))
     + папки.map((п) => папка(п, чаты.filter((t) => t.папка === п))).join('') + группа('Чаты', чаты.filter((t) => !t.папка))
-    || '<div class="empty">Тем пока нет.</div>';
+    || '<div class="empty">' + картинкаHTML('empty_inbox.png') + 'Тем пока нет.</div>';
   if (srv + html !== былСписок) { $('srv').innerHTML = srv; $('list').innerHTML = html; фаза($('list')); былСписок = srv + html; }
   тик();
 }
@@ -1274,10 +1286,10 @@ function рисоватьХод() {
       : сост === 'план' ? 'Решите кнопками под планом в переписке.'
         : сост === 'лимит' ? 'Кому продолжить — кнопки в сообщении выше.' + (х.до ? ' Claude вернётся в ' + esc(чм(х.до)) + '.' : '')
           : сост === 'стоп' && !ш.length ? 'Остановлено по «стоп».' : '';
-  const кнопки = сост === 'оборвалось' ? '<button class="main" data-pg="ask">❓ Спросить, что с работой</button><button data-pg="stop">⏹ Остановить</button>'
-    : идёт ? '<button data-pg="more">➕ Дослать</button><button data-pg="stop"' + (сост === 'тихо' ? ' class="main"' : '') + '>⏹ Остановить</button>'
+  const кнопки = сост === 'оборвалось' ? '<button class="main" data-pg="ask">' + зн('zn-a-vopros', 'zs') + '<span>Спросить, что с работой</span></button><button data-pg="stop">' + зн('zn-stop', 'zs') + '<span>Остановить</span></button>'
+    : идёт ? '<button data-pg="more">' + зн('zn-plus', 'zs') + '<span>Дослать</span></button><button data-pg="stop"' + (сост === 'тихо' ? ' class="main"' : '') + '>' + зн('zn-stop', 'zs') + '<span>Остановить</span></button>'
     : сост === 'план' ? '<button data-pg="ok">Свернуть</button>'         // план решают кнопками под ним; здесь — только убрать напоминание
-    : '<button class="main" data-pg="ok">👌 Ок</button>';
+    : '<button class="main" data-pg="ok">' + зн('zn-ok', 'zs') + '<span>Ок</span></button>';
   const низ = [+х.д ? 'Действий: ' + (+х.д) : '', т.занята && т.ждут > 0 ? 'в очереди ещё ' + (+т.ждут) : ''].filter(Boolean);
   const h = '<button class="pg-hd" data-pg="toggle" aria-label="Ход работы: развернуть или свернуть">'
     + (сост === 'работает' ? '<span class="pg-ic run">' + знак('run') + '</span>'
@@ -1357,7 +1369,24 @@ function текстом(s) {
 
 // ——— тема ———
 const эл = (тег, класс, текст) => { const e = document.createElement(тег); if (класс) e.className = класс; if (текст != null) e.textContent = текст; return e; };
-const ЗНАК_РОДА = { голос: '🎤 ', файл: '📎 ', ролик: '🎬 ' };
+const ЗНАК_РОДА = { голос: 'zn-skazat', файл: 'zn-skrepka', ролик: 'zn-a-hlopushka' };
+/** 3.28: свой значок вместо цветного эмодзи — цветом текста, размер по классу (zs — в строке, zi — 24px) */
+/** 3.28: картинка пустого экрана (ChatGPT, как в приложении) — рядом на Pages; не загрузилась — просто нет картинки */
+function картинкаHTML(имя, кл) { return '<img class="emptypic' + (кл ? ' ' + кл : '') + '" alt="" src="' + (window.MS_BASE || 'ms/') + имя + '" onerror="this.remove()">'; }
+function картинкаПусто(имя, кл) { const d = document.createElement('div'); d.innerHTML = картинкаHTML(имя, кл); return d.firstChild; }
+function зн(id, кл) { return '<svg class="' + (кл || 'zi') + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+/** Ведущий эмодзи текста кнопки или строки — значком: ✅ → галка, ✏️ → карандаш, ✖️ ❌ → крестик, ⏳ ⌛ → часы. Остальное — как было. */
+const ЭМОДЗИ_ЗНАК = [[/^(✅|☑️|✔️)\s*/u, 'zn-ok'], [/^✏️?\s*/u, 'zn-napisat'], [/^(✖️?|❌)\s*/u, 'zn-x'], [/^(⏳|⌛)\s*/u, 'zn-clock'],
+  [/^⏹️?\s*/u, 'zn-stop'], [/^➕\s*/u, 'zn-plus'], [/^📤\s*/u, 'zn-share'], [/^📋\s*/u, 'zn-a-proverka']];
+function соЗнаком(эл0, текст) {
+  текст = String(текст == null ? '' : текст);
+  for (const [re, id] of ЭМОДЗИ_ЗНАК) {
+    const m = текст.match(re);
+    if (m && текст.length > m[0].length) { эл0.innerHTML = зн(id, 'zs'); эл0.appendChild(document.createTextNode(' ' + текст.slice(m[0].length))); return эл0; }
+    if (m && id === 'zn-x') { эл0.innerHTML = зн(id, 'zs'); эл0.setAttribute('aria-label', 'Отмена'); return эл0; }   // одинокий «✖️» — крестик
+  }
+  эл0.textContent = текст; return эл0;
+}
 
 // ——— 🖼 фото и файлы в листе (3.08, 11.12) ———
 // Строка журнала несёт медиа: [{вид: фото|видео|аудио|документ, имя, mime, размер, w, h, сек, мини}] — без file_id. Картинку
@@ -1400,7 +1429,7 @@ const большой = (м) => +м.размер > МЕДИА_МБ * 1048576;
 // «сохраняю — потом не найдёшь»): P.sendMedia(строка, i, куда) — приложение качает файл и сразу открывает окно «кому» нужного
 // приложения; «save» — в «Загрузки › Помощник». Старое приложение (нет P.sendMedia) — ряда нет, как раньше.
 const сОтправкой = () => !!(P && typeof P.sendMedia === 'function');
-const КУДА = [['telegram', '✈️', 'Telegram'], ['whatsapp', '💬', 'WhatsApp'], ['mail', '✉️', 'Почта'], ['share', '📤', 'Ещё'], ['save', '💾', 'Сохранить']];
+const КУДА = [['telegram', 'zn-tg', 'Telegram'], ['whatsapp', 'zn-wa', 'WhatsApp'], ['mail', 'zn-mail', 'Почта'], ['share', 'zn-more', 'Ещё'], ['save', 'zn-save', 'Сохранить']];
 function рядОтправки(id, i, класс) {
   const р = эл('div', класс || 'mact');
   КУДА.forEach(([к, знак, слово]) => {
@@ -1408,7 +1437,7 @@ function рядОтправки(id, i, класс) {
     b.type = 'button';
     b.setAttribute('data-snd', к); b.setAttribute('data-sid', String(id)); b.setAttribute('data-si', String(+i || 0));
     b.setAttribute('aria-label', к === 'save' ? 'Сохранить в Загрузки › Помощник' : к === 'share' ? 'Отправить в другое приложение' : 'Отправить в ' + слово);
-    b.appendChild(эл('i', '', знак)); b.appendChild(эл('span', '', слово));
+    const и = эл('i'); и.innerHTML = зн(знак, 'zs'); b.appendChild(и); b.appendChild(эл('span', '', слово));
     р.appendChild(b);
   });
   return р;
@@ -1416,14 +1445,14 @@ function рядОтправки(id, i, класс) {
 // 📤 3.22 (Ильнур, 13.12: «пересылку также и выделенных текстовых сообщений в мессенджеры почты и прочее. либо сохранение их
 // на гугл диск»): текст сообщения или выделенный кусок — Telegram, WhatsApp, почта, «Ещё», копировать, «💾 На Диск» (Google-документ
 // в «🧠 Мастерская — сохранённое» рабочего Диска). Старое приложение (нет P.sendText) — ссылками t.me / wa.me / mailto.
-const КУДА_ТЕКСТ = [['telegram', '✈️', 'Telegram'], ['whatsapp', '💬', 'WhatsApp'], ['mail', '✉️', 'Почта'], ['share', '📤', 'Ещё'],
-  ['copy', '📋', 'Копировать'], ['disk', '💾', 'На Диск'], ['pc', '🖥', 'На компьютер']];
+const КУДА_ТЕКСТ = [['telegram', 'zn-tg', 'Telegram'], ['whatsapp', 'zn-wa', 'WhatsApp'], ['mail', 'zn-mail', 'Почта'], ['share', 'zn-more', 'Ещё'],
+  ['copy', 'zn-copy', 'Копировать'], ['disk', 'zn-disk', 'На Диск'], ['pc', 'zn-pc', 'На компьютер']];
 // 📋 3.27 (Ильнур, 13.12: «кнопку во всех чатах, чтобы текст, который логически нужно было бы выделить — сообщение кому-то… — под
 // ним удобная кнопка… нажал «Скопировать», и он сразу предлагал бы её и переслать»): готовый текст ИИ даёт цитатой или блоком кода.
 function кнопкиКопировать(txt) {
   txt.querySelectorAll('blockquote,pre').forEach((бл) => {
     if (бл.parentNode !== txt || (бл.textContent || '').trim().length < 8) return;
-    const ряд = эл('div', 'cpy'), кн = эл('button', 'cpb', '📋 Копировать');
+    const ряд = эл('div', 'cpy'), кн = эл('button', 'cpb'); кн.innerHTML = зн('zn-copy', 'zs') + '<span>Копировать</span>';
     кн.type = 'button'; кн.setAttribute('data-cp', '1');
     ряд.appendChild(кн);
     бл.after(ряд);
@@ -1468,9 +1497,9 @@ function текстЛисток(текст, кусок) {
   текст = String(текст || '').trim();
   if (!текст) { тост('Здесь нет текста'); return; }
   С.текстЛистка = текст;
-  листок('<h3>' + (кусок === 'скоп' ? '📋 Скопировано — переслать?' : кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
+  листок('<h3>' + (кусок === 'скоп' ? 'Скопировано — переслать?' : кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
     + (текст.length > 400 ? '…' : '') + '</div><div class="tiles">'
-    + КУДА_ТЕКСТ.map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span style="font-size:26px">' + знак
+    + КУДА_ТЕКСТ.map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span class="tic">' + зн(знак)
       + '</span>' + слово + '</button>').join('') + '</div>');
 }
 function отправитьТекст(куда) {
@@ -1787,7 +1816,8 @@ function пузырь(x, т, гр) {
   гр = гр || [x];
   if (x.who === 'бот' || (x.who === 'я' && x.kind === 'кнопка')) {
     const s = эл('div', 'st' + (x.who === 'я' ? ' mine' : ''));
-    s.appendChild(document.createTextNode((x.who === 'я' ? 'Нажато: ' : '') + (x.text || '')));
+    if (x.who === 'я') s.appendChild(document.createTextNode('Нажато: ' + (x.text || '')));
+    else { const в = соЗнаком(document.createElement('span'), x.text || ''); while (в.firstChild) s.appendChild(в.firstChild); }
     s.appendChild(эл('time', '', чм(x.at)));
     return s;
   }
@@ -1795,7 +1825,7 @@ function пузырь(x, т, гр) {
   const b = эл('div', 'msg ' + (свой ? 'me' : 'ai') + (x.kind === 'план' ? ' plan' : ''));
   const ряды = Array.isArray(x.кнопки) ? x.кнопки.filter((r) => Array.isArray(r) && r.length) : [];
   const ждётНажатия = ряды.length && !x.нажато;
-  if (x.kind === 'план' && ждётНажатия && С.состХода !== 'план') b.appendChild(эл('div', 'lbl', '📋 План ждёт решения'));
+  if (x.kind === 'план' && ждётНажатия && С.состХода !== 'план') b.appendChild(эл('div', 'lbl', 'План ждёт решения'));
   const естьМедиа = гр.some((r) => Array.isArray(r.медиа) && r.медиа.length);
   if (естьМедиа && сМедиа()) {               // 3.08: фото и файлы — здесь же; текст — только подпись
     const файлы = [];
@@ -1806,7 +1836,7 @@ function пузырь(x, т, гр) {
     if (подпись) { const txt = эл('div', 'txt'); txt.appendChild(текстом(подпись)); b.appendChild(txt); } else b.classList.add('only');
   } else {
     const txt = эл('div', 'txt');
-    if (ЗНАК_РОДА[x.kind]) txt.appendChild(document.createTextNode(ЗНАК_РОДА[x.kind]));
+    if (ЗНАК_РОДА[x.kind]) { const z = document.createElement('span'); z.innerHTML = зн(ЗНАК_РОДА[x.kind], 'zs kd'); txt.appendChild(z.firstChild); }
     txt.appendChild(!свой && x.html ? чистый(x.html) : текстом(x.text));
     if (!свой) кнопкиКопировать(txt);
     b.appendChild(txt);
@@ -1819,7 +1849,7 @@ function пузырь(x, т, гр) {
     ряды.forEach((r) => {
       const ряд = эл('div', 'kbr');
       r.forEach((к) => {
-        const btn = эл('button', 'kbb', к.т || '…');
+        const btn = соЗнаком(эл('button', 'kbb'), к.т || '…');
         btn.setAttribute('data-d', к.д || ''); btn.setAttribute('data-id', x.id); btn.setAttribute('data-t', к.т || '');
         if (жмём) btn.disabled = true;
         ряд.appendChild(btn);
@@ -1831,7 +1861,7 @@ function пузырь(x, т, гр) {
   }
   // 📤 3.22: текст сообщения — переслать, скопировать, на Диск (кнопка у времени; выделенный кусок — плашкой снизу)
   if (b.querySelector('.txt') && (b.querySelector('.txt').textContent || '').trim()) {
-    const шр = эл('button', 'shr', '📤');
+    const шр = эл('button', 'shr'); шр.innerHTML = зн('zn-share', 'zs');
     шр.type = 'button'; шр.setAttribute('aria-label', 'Переслать текст');
     b.appendChild(шр);
   }
@@ -1841,7 +1871,7 @@ function пузырь(x, т, гр) {
 function своё(ш) {
   const b = эл('div', 'msg me' + (ш.сост === 'идёт' || ш.сост === 'очередь' ? ' pend' : ш.сост === 'сбой' ? ' fail' : ''));
   b.appendChild(эл('div', 'txt', ш.текст));
-  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'очередь' ? '⏳ нет связи — уйдёт сама' : ш.сост === 'сбой'
+  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'очередь' ? 'нет связи — уйдёт сама' : ш.сост === 'сбой'
     ? (ш.файл ? 'не отправлено — нажмите, чтобы выбрать снова' : ш.голос ? (ш.ошибка || 'не расслышал') + ' — нажмите, чтобы сказать снова'
       : 'не отправлено — нажмите, чтобы повторить') : чм(ш.at) + ' ✓'));
   if (ш.сост === 'сбой') b.setAttribute('data-again', ш.n);
@@ -1872,7 +1902,7 @@ function шапкаТемы() {
   const ava = $('chAva'), внутри = аваВнутри(а);
   ava.className = 'ava sm h-' + а.h;
   if (ava._h !== внутри) { ava.innerHTML = внутри; ava._h = внутри; }
-  $('chName').textContent = (л.kind === 'код' || т.kind === 'код' ? '💻 ' : '') + имяТемы({ title: т.title || л.title || key, студия: л.студия });
+  $('chName').textContent = имяТемы({ title: т.title || л.title || key, студия: л.студия });
   const с = (С.список && С.список.сервер) || {};
   $('chSub').textContent = !т.загружена ? 'обновляю…' : с.насвязи === false ? 'сервер не на связи — сообщение дождётся'
     : [л.кто, л.модель].filter(Boolean).join(' · ') || (т.kind === 'код' || л.kind === 'код' ? 'код' : 'чат');
@@ -1912,8 +1942,11 @@ function рисоватьТему() {
   }
   т.шлём.forEach((ш) => вещи.push({ k: 'p:' + ш.n, s: ш.сост, make: () => своё(ш) }));
   if (!т.строки.length && !т.шлём.length) {
-    вещи.push({ k: 'пусто', s: String(т.загружена), make: () => эл('div', 'note', т.загружена
-      ? 'Здесь пока пусто. Напишите или скажите — ответ придёт сюда и в тему Telegram.' : 'Загружаю разговор…') });
+    вещи.push({ k: 'пусто', s: String(т.загружена), make: () => {
+      const н = эл('div', 'note', т.загружена ? 'Здесь пока пусто. Напишите или скажите — ответ придёт сюда.' : 'Загружаю разговор…');
+      if (т.загружена) н.prepend(картинкаПусто('empty_inbox.png', 'sm'));
+      return н;
+    } });
   }
   сверить(бокс, вещи);
   if (т.вниз || (уНиза && !т.раньше)) { бокс.scrollTop = бокс.scrollHeight; $('down').hidden = true; }
@@ -2034,7 +2067,7 @@ function рядКуда() {
     return '<button class="kb' + (k === с.key ? ' on' : '') + '" data-kuda="' + esc(k) + '" aria-pressed="' + (k === с.key) + '"><div class="ava sm h-' + а.h + '">'
       + аваВнутри(а) + '</div><span>' + esc(имяТемы(t)) + '</span></button>';
   };
-  $('kuda').innerHTML = '<div class="kt">🎤 Пишу в <b>' + esc(имяТемы(по(с.key))) + '</b> · тронь значок — уйдёт туда</div><div class="kr">'
+  $('kuda').innerHTML = '<div class="kt">' + зн('zn-skazat', 'zs') + ' Пишу в <b>' + esc(имяТемы(по(с.key))) + '</b> · тронь значок — уйдёт туда</div><div class="kr">'
     + с.ряд.нед.map(значок).join('') + (с.ряд.прочие.length ? '<i class="ksep"></i>' + с.ряд.прочие.map(значок).join('') : '') + '</div>';
   $('kuda').hidden = false; $('app').classList.add('say');
 }
@@ -2395,7 +2428,7 @@ function пк() {
     if (!п) {
       п = document.createElement('div');
       п.className = 'pcrec'; п.id = 'pcrec';
-      п.innerHTML = '<span>🎤</span><b id="pcrT">0:00</b><div class="lv"><i id="pcrL"></i></div><small id="pcrK"></small>'
+      п.innerHTML = '<span>' + зн('zn-skazat', 'zs') + '</span><b id="pcrT">0:00</b><div class="lv"><i id="pcrL"></i></div><small id="pcrK"></small>'
         + '<button class="no" id="pcrNo" type="button">Отмена</button><button class="go" id="pcrGo" type="button">Отправить</button>';
       $('app').appendChild(п);
       п.querySelector('#pcrNo').onclick = () => стоп(false);
