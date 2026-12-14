@@ -591,10 +591,61 @@ textarea::placeholder{color:var(--dim)}
 html.pc body{background:var(--card2)}
 html.pc .app{left:max(0px,calc(50% - 440px));right:max(0px,calc(50% - 440px));box-shadow:0 0 0 1px var(--line)}
 html.pc #set,html.pc #hint,html.pc .nb[data-go=pomoshnik]{display:none}
-html.pc .nav{grid-template-columns:repeat(3,1fr)}
+html.pc .nav{grid-template-columns:repeat(4,1fr)}
+.nb[data-go=komanda]{display:none}
+html.pc .nb[data-go=komanda]{display:flex}
+#pcTeam{padding:0 0 calc(80px + var(--sb));overflow:hidden}
+#pcTeam iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+.pcv .mv.dt{color:var(--muted)}
+.pcv .card.kr.hot{border-color:var(--red)}
+.pcv .it.code{width:100%;text-align:left}
 #pcBell[hidden]{display:none}
+/* 🔎 14.12, компьютер: поиск по темам и переписке (Ctrl+K) */
+.find{display:flex;align-items:center;gap:8px;margin:6px 12px 2px;padding:0 6px 0 14px;height:44px;border-radius:14px;
+  background:var(--card);border:1px solid var(--cardbd);box-shadow:var(--shadow)}
+.find[hidden]{display:none}
+.find .zi{width:18px;height:18px;color:var(--muted);flex:none}
+.find input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:400 15.5px var(--font)}
+.find input::placeholder{color:var(--muted)}
+.find kbd{font:600 11.5px var(--font);color:var(--muted);border:1px solid var(--cardbd);border-radius:6px;padding:2px 6px}
+.find button{border:0;background:transparent;color:var(--muted);font-size:18px;width:32px;height:32px;border-radius:10px;cursor:pointer}
+.find button[hidden],.find.on kbd{display:none}
+.fnd{display:block;width:100%;text-align:left;padding:11px 16px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.fnd:first-child{border-top:0}
+.fnd:hover{background:var(--card2)}
+.fnd .ft{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:3px}
+.fnd .ft span{color:var(--muted);white-space:nowrap}
+.fnd .fx{font-size:14.5px;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+.fnd mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.empty.sm{margin:14px 24px;font-size:14px}
+#msgs > .hit{position:relative}
+#msgs > .hit::after{content:'';position:absolute;inset:-4px;border-radius:18px;box-shadow:0 0 0 3px var(--accent);pointer-events:none;
+  opacity:0;animation:hit 2.4s ease-out}
+@keyframes hit{0%,40%{opacity:1}100%{opacity:0}}
 #pcBell.off{opacity:.4}
 #pcBell.on{color:var(--accent)}
+/* 🖥 14.12, широкий экран (Ильнур: «делай 1 2 3 4 5»): две колонки — темы и вкладки слева, тема / «Сегодня» / «Покупки» /
+   «Команда» справа, как Telegram на компьютере. Уже 1100 px — прежняя колонка. */
+@media (min-width:1100px){
+  html.pc .app{--lw:380px;left:max(0px,calc(50% - 720px));right:max(0px,calc(50% - 720px))}
+  html.pc .page{right:auto;width:var(--lw);border-right:1px solid var(--line)}
+  html.pc .app.in-chat .page{transform:none;opacity:1}
+  html.pc .app.in-chat .fab,html.pc .app.in-chat .nav{opacity:1;pointer-events:auto}
+  html.pc .nav,html.pc .kuda{right:auto;width:var(--lw)}
+  html.pc .fab{right:auto;left:calc(var(--lw) - 16px);transform:translateX(-100%)}
+  html.pc .fab:active{transform:translateX(-100%) scale(.96)}
+  html.pc .chat{left:var(--lw);transform:none;visibility:visible;transition:none;box-shadow:none}
+  html.pc .chat:not(.open)::after{content:'Выберите тему слева';position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:var(--bgimg);color:var(--muted);font-size:17px;font-weight:600}
+  html.pc .chat:not(.open) *{visibility:hidden}
+  html.pc #back{display:none}
+  html.pc .pcv{left:var(--lw)}
+  html.pc #pcTeam{padding:0}
+  html.pc .app.pcv-on .chat{visibility:hidden}
+  html.pc .app.pcv-on .chat *{visibility:hidden}
+  html.pc .row.cur{background:var(--nbon)}
+  html.pc .row.cur::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+}
 .chat.drop::after{content:'Отпустите — отправлю в тему';position:absolute;inset:8px;z-index:30;display:flex;align-items:center;justify-content:center;border:2px dashed var(--accent);border-radius:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);font-weight:700;font-size:18px;color:var(--accent);pointer-events:none}
 /* 🖥 3.29: «Сегодня» и «Покупки» на компьютере — экраны поверх списка тем, вкладки внизу */
 .pcv{position:absolute;inset:0;z-index:19;overflow-y:auto;overflow-x:hidden;background:var(--bgimg);padding:calc(10px + var(--st)) 0 calc(110px + var(--sb))}
@@ -695,11 +746,13 @@ document.head.appendChild(s)})();</script>
       <button class="ib" id="set" aria-label="Настройки приложения"><svg class="zi" aria-hidden="true"><use href="#zn-nastroyki"/></svg></button>
     </header>
     <div id="srv"></div>
+    <div class="find" id="find" hidden><svg class="zi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="findIn" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Поиск по темам и переписке" aria-label="Поиск по темам и переписке"><kbd>Ctrl K</kbd><button id="findX" type="button" hidden aria-label="Очистить поиск">✕</button></div>
     <div id="list"></div>
     <div class="hint" id="hint">Проведите пальцем влево — «Сегодня»</div>
   </div>
   <section class="pcv" id="pcDay" hidden aria-label="Сегодня"></section>
   <section class="pcv" id="pcBuy" hidden aria-label="Покупки"></section>
+  <section class="pcv" id="pcTeam" hidden aria-label="Команда"></section>
   <button class="fab" id="fab" aria-label="Сказать в тему">
     <svg class="zi" aria-hidden="true"><use href="#zn-skazat"/></svg>Сказать
   </button>
@@ -709,6 +762,7 @@ document.head.appendChild(s)})();</script>
     <button class="nb" data-go="pomoshnik"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-pomoshnik"/></svg></span>Помощник</button>
     <button class="nb" data-go="pokupki"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-pokupki"/></svg></span>Покупки</button>
     <button class="nb" data-go="segodnya"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-segodnya"/></svg></span>Сегодня</button>
+    <button class="nb" data-go="komanda"><span class="zw"><svg class="zi" aria-hidden="true"><use href="#zn-komanda"/></svg></span>Команда</button>
   </nav>
 
   <section class="chat" id="chat" aria-hidden="true">
@@ -1158,6 +1212,55 @@ function имяТемы(t) {
 // акцентом; работа — «В работе · 2 из 5 · 3:14» и живой знак в аватаре; очередь — «В очереди: N»; новые — только число.
 // Старый сервер без «хода» — «В работе · 3 мин: читаю …» из статуса.
 const безРаботаю = (s) => String(s || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '').replace(/^(?:Работаю|Работает)(?![а-яё])[\s:·,—-]*/i, '').trim();
+// 🔎 Поиск (14.12, компьютер; Ильнур: «делай 1 2 3 4 5»): темы — по названию сразу, сообщения — с сервера (действие «поиск»,
+// task-control/masterskaya/приложение.js мсПрилПоиск), свежие первыми. Нажатие — тема, а найденное сообщение подсвечено, если оно
+// среди загруженных.
+const нормПоиск = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е');
+function поискHTML(темы) {
+  const н = нормПоиск(С.поиск);
+  const подходят = темы.filter((t) => нормПоиск(имяТемы(t)).includes(н) || нормПоиск(t.папка).includes(н) || нормПоиск(t.key) === н);
+  let h = подходят.length ? '<div class="sec">Темы <span>' + подходят.length + '</span></div><div class="list">' + подходят.map(строкаТемы).join('') + '</div>' : '';
+  if (С.поиск.length < 2) return h || '<div class="empty sm">Напишите ещё букву…</div>';
+  const р = С.найдено && С.найдено.текст === С.поиск ? С.найдено : null;
+  const заг = '<div class="sec">Сообщения' + (р && р.найдено && р.найдено.length ? ' <span>' + р.найдено.length + '</span>' : '') + '</div>';
+  if (!р) return h + заг + '<div class="empty sm">Ищу в переписке…</div>';
+  if (р.ошибка) return h + заг + '<div class="empty sm">Не получилось: ' + esc(р.ошибка) + '</div>';
+  if (!р.найдено.length) return h + (h ? заг + '<div class="empty sm">В переписке не нашлось.</div>' : '<div class="empty">Ничего не нашлось.</div>');
+  const имя = (key) => { const t = темы.find((x) => x.key === key); return t ? имяТемы(t) : key; };
+  return h + заг + '<div class="list">' + р.найдено.map((x) => {
+    const о = String(x.отрывок || ''), с = Math.max(0, +x.с || 0), д = Math.max(0, +x.д || 0);
+    return '<button class="fnd" data-key="' + esc(x.key) + '" data-id="' + esc(x.id) + '"><div class="ft"><b>' + esc(имя(x.key)) + '</b><span>'
+      + (x.who === 'я' ? 'вы' : x.who === 'ии' ? 'ИИ' : 'бот') + ' · ' + esc(когдаКоротко(x.at)) + '</span></div><div class="fx">'
+      + esc(о.slice(0, с)) + '<mark>' + esc(о.slice(с, с + д)) + '</mark>' + esc(о.slice(с + д)) + '</div></button>';
+  }).join('') + '</div>';
+}
+let искатьТ = 0;
+function искать(v) {
+  const было = С.поиск || '';
+  С.поиск = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  $('findX').hidden = !С.поиск;
+  $('find').classList.toggle('on', !!С.поиск);
+  if (С.поиск !== было) { былСписок = ''; рисоватьСписок(); if (!было) $('list').scrollTop = 0; }
+  clearTimeout(искатьТ);
+  if (С.поиск.length < 2 || (С.найдено && С.найдено.текст === С.поиск)) return;
+  const текст = С.поиск;
+  искатьТ = setTimeout(() => звать({ действие: 'поиск', текст }).then((о) => {
+    if (С.поиск !== текст) return;
+    С.найдено = о && о.ок ? { текст, найдено: Array.isArray(о.найдено) ? о.найдено : [] } : { текст, ошибка: (о && о.ошибка) || 'нет ответа' };
+    былСписок = ''; рисоватьСписок();
+  }), 400);
+}
+function открытьНайденное(key, id) {
+  if (document.querySelector('.app.pcv-on')) { const b = document.querySelector('#nav .nb[data-go="temy"]'); if (b) b.click(); }
+  if (С.открыта !== key) { if (С.открыта) закрытьТему(); открытьТему(key); }
+  const до = Date.now() + 8000;
+  const найти = () => {
+    const el = Array.prototype.find.call($('msgs').children, (x) => x._k === 'r:' + id);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); return; }
+    if (Date.now() < до && С.открыта === key) setTimeout(найти, 300);
+  };
+  setTimeout(найти, 150);
+}
 function строкаТемы(t) {
   const а = аваТемы(t);
   const п = t.последнее || {};
@@ -1175,7 +1278,7 @@ function строкаТемы(t) {
   else if (t.ждут > 0) низ = передаю(t) ? 'Передаю на сервер…' : 'В очереди: ' + (+t.ждут);
   else if (п.text) низ = (п.who === 'я' ? '<span class="you">Вы: </span>' : '') + esc(String(п.text).slice(0, 160));
   else низ = 'Пока пусто — напишите или скажите';
-  return '<button class="row" data-key="' + esc(t.key) + '">'
+  return '<button class="row' + (С.открыта === t.key ? ' cur' : '') + '" data-key="' + esc(t.key) + '">'
     + '<div class="ava h-' + а.h + (живо ? ' ' + живо : '') + '">' + ава + '</div>'
     + '<div class="mid"><div class="l1"><span class="name">' + esc(имяТемы(t)) + '</span><span class="time' + (t.новых > 0 ? ' hot' : '') + '">'
     + esc(когдаКоротко(п.at)) + '</span></div>'
@@ -1242,7 +1345,7 @@ function рисоватьСписок() {
   const свёрнуто = хран.взять('мс:папки') || {};
   const папка = (имя, л) => (!л.length ? '' : '<button class="sec pap' + (свёрнуто[имя] ? ' shut' : '') + '" data-pap="' + esc(имя) + '">' + esc(имя)
     + ' <span>' + л.length + '</span><i class="ch">▾</i></button>' + (свёрнуто[имя] ? '' : '<div class="list">' + л.map(строкаТемы).join('') + '</div>'));
-  const html = группа('Последние', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код'))
+  const html = С.поиск ? поискHTML(темы) : группа('Последние', сейчас) + группа('Код', прочие.filter((t) => t.kind === 'код'))
     + папки.map((п) => папка(п, чаты.filter((t) => t.папка === п))).join('') + группа('Чаты', чаты.filter((t) => !t.папка))
     || '<div class="empty">' + картинкаHTML('empty_inbox.png') + 'Тем пока нет.</div>';
   if (srv + html !== былСписок) { $('srv').innerHTML = srv; $('list').innerHTML = html; фаза($('list')); былСписок = srv + html; }
@@ -2010,7 +2113,9 @@ function открытьТему(key) {
   const т = тема(key);
   С.открыта = key; т.вниз = true;
   const л = изСписка(key);
-  if (л.новых) { л.новых = 0; хран.класть('мс:список', С.список); рисоватьСписок(); }
+  const былиНовые = !!л.новых;
+  if (былиНовые) { л.новых = 0; хран.класть('мс:список', С.список); }
+  if (былиНовые || document.documentElement.classList.contains('pc')) рисоватьСписок();   // 🖥 две колонки: подсветить открытую
   ['title', 'kind', 'ссылка'].forEach((k) => { if (!т[k] && л[k]) т[k] = л[k]; });
   if (!т.загружена) { т.занята = !!л.занята; т.статус = л.статус || ''; т.ждут = +л.ждут || 0; т.ход = л.ход || null; }
   $('inp').value = ''; подсказка(''); высота();
@@ -2313,7 +2418,16 @@ document.addEventListener('click', (e) => {
     else if (ш) сказать(С.открыта, ш.текст, ш);
     return;
   }
-  if ((el = за('.row'))) { открытьТему(el.getAttribute('data-key')); return; }
+  if ((el = за('.fnd'))) { открытьНайденное(el.getAttribute('data-key'), el.getAttribute('data-id')); return; }
+  if ((el = за('#findX'))) { $('findIn').value = ''; искать(''); $('findIn').focus(); return; }
+  if ((el = за('.row'))) {
+    const к = el.getAttribute('data-key');
+    if (document.querySelector('.app.pcv-on')) { const b = document.querySelector('#nav .nb[data-go="temy"]'); if (b) b.click(); }
+    if (С.открыта === к) return;
+    if (С.открыта) закрытьТему();
+    открытьТему(к);
+    return;
+  }
   if (за('#srvB') || за('.top .ttl')) { С.ещёСервер = !С.ещёСервер; былСписок = ''; рисоватьСписок(); return; }
   if ((el = за('[data-go]'))) { const куда = el.getAttribute('data-go'); if (куда !== 'temy' || document.documentElement.classList.contains('pc')) мост('go', куда); return; }
   if (за('#set')) { мост('go', 'nastroiki'); return; }
@@ -2381,10 +2495,17 @@ $('inp').addEventListener('keydown', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (!document.documentElement.classList.contains('pc') || e.defaultPrevented) return;
-  if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-3]$/.test(e.code)) {
-    const куда = ['temy', 'pokupki', 'segodnya'][+e.code.slice(5) - 1];
+  if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-4]$/.test(e.code)) {
+    const куда = ['temy', 'pokupki', 'segodnya', 'komanda'][+e.code.slice(5) - 1];
     const b = document.querySelector('#nav .nb[data-go="' + куда + '"]');
     if (b) { e.preventDefault(); b.click(); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyK') {
+    e.preventDefault();
+    if (document.querySelector('.app.pcv-on')) { const b = document.querySelector('#nav .nb[data-go="temy"]'); if (b) b.click(); }
+    if (С.открыта && window.innerWidth < 1100) закрытьТему();
+    $('findIn').focus(); $('findIn').select();
     return;
   }
   const идётЗапись = document.getElementById('pcrec');
@@ -2394,6 +2515,11 @@ document.addEventListener('keydown', (e) => {
     else if (document.querySelector('.app.pcv-on')) { const b = document.querySelector('#nav .nb[data-go="temy"]'); if (b) { b.click(); e.preventDefault(); } }
     else if (С.открыта) { закрытьТему(); e.preventDefault(); }
   }
+});
+$('findIn').addEventListener('input', () => искать($('findIn').value));
+$('findIn').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('findIn').value) { $('findIn').value = ''; искать(''); } else $('findIn').blur(); }
+  else if (e.key === 'Enter') { e.preventDefault(); const п = document.querySelector('#list .row, #list .fnd'); if (п) п.click(); }
 });
 $('msgs').addEventListener('scroll', () => { const b = $('msgs'); if (b.scrollHeight - b.scrollTop - b.clientHeight < 60) $('down').hidden = true; }, { passive: true });
 
@@ -2440,7 +2566,7 @@ function входПК() {
   h.split('&').forEach((x) => { const i = x.indexOf('='); if (i > 0) п[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); });
   const годен = (u) => /^https:\/\/[^\s"'<>]+$/.test(String(u || ''));
   if (п.k) {
-    const в = { k: String(п.k).trim(), n: годен(п.n) ? String(п.n).replace(/\/?$/, '/') : '', g: годен(п.g) ? String(п.g) : '' };
+    const в = { k: String(п.k).trim(), n: годен(п.n) ? String(п.n).replace(/\/?$/, '/') : '', g: годен(п.g) ? String(п.g) : '', a: /^[A-Za-z0-9._~-]{16,}$/.test(String(п.a || '')) ? String(п.a) : '' };
     try { localStorage.setItem(ПК_ПАМЯТЬ, JSON.stringify(в)); } catch (e) { /* без памяти — до закрытия окна */ }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* адрес останется с ключом */ }
     return в;
@@ -2519,8 +2645,8 @@ function значокПК() {
 // нажатия — те же, что у телефона: дело и карточка — phone-press {m, d, t} (task:done / task:move / кнопка карточки), «купил» —
 // widget-dela?купил=, привычка — widget-dela?привычка=, добавить в список — phone-text {t, to: pokupki}. Отметка дела ждёт 4 с —
 // «Отменить», как на телефоне. ———
-function пкДела(запрос) {
-  let д = null, грузим = false, ошибка = '', вид = 'temy', таймер = 0;
+function пкДела(запрос, админка) {
+  let д = null, грузим = false, ошибка = '', вид = 'temy', таймер = 0, админТаб = '';
   const н = {};                                 // нажатое: ключ → {сост: ждёт|идёт|ок|сбой, т, до, что, группа, текст}
   const ЖДАТЬ = 4000, ДЕРЖАТЬ = 15 * 60000;
   const ДН = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -2555,6 +2681,24 @@ function пкДела(запрос) {
       рисовать(); позже(3); позже(35); позже(95);   // бот записывает нажатие чуть позже ответа, сторож карточек — раз в минуту
     };
     if (сразу) пуск(); else setTimeout(пуск, ЖДАТЬ);
+    рисовать();
+  }
+  // 💳 Кредит (как телефон, Kredit/WidgetAction): «оплатил» / «завтра» / «ок» — 4 секунды «Отменить», потом widget-dela?кредит=…;
+  // «💳 Кредиты» отмечает и гасит кнопки той же карточки в Telegram, в ответ — свежая сводка.
+  function кредит(x, d) {
+    const ключ = 'k:' + x.oid + ':' + x.к;
+    const я = н[ключ] = { сост: 'ждёт', т: Date.now(), до: Date.now() + ЖДАТЬ, d };
+    setTimeout(async () => {
+      if (н[ключ] !== я) return;
+      я.сост = 'идёт'; рисовать();
+      let o = null;
+      try { o = await запрос('widget-dela', { кредит: x.oid, срок: x.к, отметка: d }, null, 60000); } catch (e) { o = null; }
+      const кр = o && o.кредит, сводка = !!(o && o.ок && o.сегодня != null);
+      if (сводка) д = o;
+      if (сводка && (!кр || кр.ок)) { я.сост = 'ок'; я.т = Date.now(); }
+      else { delete н[ключ]; тост('Не отметилось: ' + ((кр && кр.ответ) || (o && o.ошибка) || 'нет связи')); }
+      рисовать();
+    }, ЖДАТЬ);
     рисовать();
   }
   function отменить(ключ) { if (н[ключ] && н[ключ].сост === 'ждёт') { delete н[ключ]; рисовать(); } }
@@ -2603,7 +2747,8 @@ function пкДела(запрос) {
     return '<div class="it' + кл + (можно ? '' : ' soft') + '" data-id="' + esc(x.id) + '"><button class="ck" data-act="done" data-id="' + esc(x.id) + '" data-m="' + esc(x.m) + '" aria-label="Сделал"' + (можно ? '' : ' disabled') + '>'
       + зн('zn-ok', 'zs') + '</button><span class="t">' + esc(x.что) + (под ? '<span class="s">' + esc(под) + '</span>' : '') + '</span>'
       + (о && о.сост === 'ждёт' ? '<button class="mv" data-act="undo" data-k="' + esc(ключ) + '">Отменить</button>'
-        : !о && !мв ? (x.время ? '<span class="tm">' + esc(x.время) + '</span>' : '') + (можно ? '<button class="mv" data-act="move" data-id="' + esc(x.id) + '" data-m="' + esc(x.m) + '">На завтра</button>' : '') : '')
+        : !о && !мв ? (x.время ? '<span class="tm">' + esc(x.время) + '</span>' : '') + (можно ? '<button class="mv" data-act="move" data-id="' + esc(x.id) + '" data-m="' + esc(x.m) + '">На завтра</button>' : '')
+          + (админка ? '<button class="mv dt" data-act="date" data-id="' + esc(x.id) + '" title="Перенести на любую дату — в «Команде»">Дата…</button>' : '') : '')
       + '</div>';
   }
   function карточка(к) {
@@ -2629,7 +2774,28 @@ function пкДела(запрос) {
     const карт = (д.карточки || []).filter((к) => !решены.has(+к.m) || н['c:' + к.m]);
     const см = д.смена || {};
     if (см.сегодня || см.завтра) h += '<div class="line">' + з('zn-dom') + ' Охрана: сегодня ' + esc(см.сегодня || '—') + ' · завтра ' + esc(см.завтра || '—') + '</div>';
+    const тп = д.тепло, гр = (v) => (v == null || isNaN(+v) ? '?' : String((+v).toFixed(1)).replace('.', ','));
+    if (тп && тп.статус) h += тп.статус === 'норма' ? '<div class="line">🌡 Зал кафе ' + гр(тп.t) + ' °C' + (+тп.проверено > 40 ? ' · давно не проверяли' : '') + '</div>'
+      : '<div class="line warn">' + (тп.статус === 'холодно' ? '🥶 В зале ' + гр(тп.t) + ' °C' + (тп.с ? ' — с ' + esc(тп.с) : '') : тп.статус === 'токен' ? '🔑 Токен Яндекса не работает' : '⚠️ Датчик в зале не на связи') + '</div>';
     if (карт.length) h += '<div class="grp">Ждут вас · ' + карт.length + '</div>' + карт.map(карточка).join('');
+    const кр = (д.кредиты || []).filter((x) => x && x.oid && x.к);
+    if (кр.length) h += '<div class="grp' + (кр.some((x) => x.срочно) ? ' red' : '') + '">Кредиты · ' + кр.length + '</div>' + кр.map((x) => {
+      const о = н['k:' + x.oid + ':' + x.к], руб = (v) => (+v > 0 ? Math.round(+v).toLocaleString('ru-RU') + ' ₽' : '');
+      const под = [руб(x.сумма), x.вид === 'льгота' && +x.долг > 0 ? 'долг по выписке ' + руб(x.долг) : '', x.что].filter(Boolean).join(' · ');
+      const кнопки = [[x.вид === 'глянуть' ? '✓ Посмотрел' : '✓ Оплатил', 'оплатил'], ['⏰ Завтра', 'завтра'], ['👌 Ок', 'ок']];
+      return '<div class="card kr' + (x.срочно ? ' hot' : '') + (о && о.сост === 'ок' ? ' done' : '') + '"><div class="ct"><b>💳 ' + esc(x.карта || 'Кредит') + (x.когда ? ' — ' + esc(x.когда) : '') + '</b>'
+        + (под ? '\n' + esc(под) : '') + '</div>'
+        + (о ? '<div class="pressed">' + (о.сост === 'ок' ? '✓ Отмечено' : о.сост === 'идёт' ? 'Отмечаю…' : 'Отмечу через секунду') + '</div>' : '')
+        + (о && о.сост === 'ждёт' ? '<div class="kbr"><button class="kbb" data-act="undo" data-k="' + esc('k:' + x.oid + ':' + x.к) + '">Отменить</button></div>'
+          : о ? '' : '<div class="kbr">' + кнопки.map(([т, dd]) => '<button class="kbb" data-act="kredit" data-oid="' + esc(x.oid) + '" data-k="' + esc(x.к) + '" data-d="' + dd + '">' + т + '</button>').join('') + '</div>')
+        + '</div>';
+    }).join('');
+    const код = ((С.список || {}).темы || []).filter((x) => x && x.ход && x.ход.сост && (x.ход.сост !== 'готово' || Date.now() - (+x.ход.к || 0) < 15 * 60000));
+    if (код.length) h += '<div class="grp">Код · ' + код.length + '</div>' + код.map((x) => {
+      const х = x.ход, слово = { работает: 'работает', план: 'ждёт решения по плану', лимит: 'лимит — ждёт', ошибка: 'не вышло', стоп: 'остановлено', готово: 'готово' }[х.сост] || х.сост;
+      return '<button class="it code" data-act="tema" data-key="' + esc(x.key) + '"><span class="t">' + esc(имяТемы(x)) + '<span class="s">' + esc(слово) + (шагСлово(х) ? ' · ' + esc(шагСлово(х)) : '')
+        + (х.итог && х.сост !== 'работает' ? ' · ' + esc(String(х.итог).slice(0, 90)) : '') + '</span></span><span class="tm">' + (х.сост === 'работает' ? '●' : х.сост === 'готово' ? '✓' : '!') + '</span></button>';
+    }).join('');
     const пр = сп.просрочено || [], се = сп.сегодня || [], пв = ((д.привычки || {}).сегодня) || [];
     if (пр.length) h += '<div class="grp red">Просрочено · ' + пр.length + '</div>' + пр.map((x) => строкаДела(x, true)).join('');
     const здесь = се.filter((x) => н['d:' + x.id] && н['d:' + x.id].сост === 'ок').length;   // отмечено с компьютера, сервер ещё не пересчитал
@@ -2649,7 +2815,7 @@ function пкДела(запрос) {
     const люди = ((д.команда || {}).люди) || [];
     if (люди.length) h += '<div class="grp">Команда</div><div class="line">' + люди.map((л) => esc(л.кто) + ' ' + (+л.сделано || 0) + '/' + (+л.всего || 0)
       + (+л.просрочено ? ' · ⛔ ' + (+л.просрочено) : '') + (+л.проблемы ? ' · ⚠️ ' + (+л.проблемы) : '')).join('<br>') + '</div>';
-    if (!карт.length && !пр.length && !се.length && !пв.length) h += пусто('empty_done.png', 'На сегодня всё');
+    if (!карт.length && !пр.length && !се.length && !пв.length && !кр.length) h += пусто('empty_done.png', 'На сегодня всё');
     return h;
   }
   function рисоватьПокупки() {
@@ -2688,13 +2854,27 @@ function пкДела(запрос) {
       const нов = $('pcAdd'); if (нов) { нов.value = т; if (фокус) нов.focus(); нов.onkeydown = (e) => { if (e.key === 'Enter') добавить(нов); }; }
     }
   }
-  function открыть(куда) {
-    вид = куда === 'segodnya' || куда === 'pokupki' ? куда : 'temy';
-    $('pcDay').hidden = вид !== 'segodnya'; $('pcBuy').hidden = вид !== 'pokupki';
+  // 👥 «Команда» (14.12): админка (admin.html с Pages) в том же окне — дела сотрудников, приёмка, перенос на дату. Ключ админки — из
+  // ссылки бота (a=…); нет — подсказка. Вкладка админки помнится, пока окно открыто.
+  function команда(таб) {
+    const к = $('pcTeam');
+    if (!админка) { к.innerHTML = '<div class="vh"><h2>Команда</h2></div>' + пусто('empty_offline.png', 'Нужна свежая ссылка: в личном боте — «🖥 Мастерская на компьютере» → «Открыть». В ней теперь и ключ админки.'); return; }
+    const т = таб || админТаб || 'дела';
+    let ф = к.querySelector('iframe');
+    if (ф && т === админТаб) return;
+    админТаб = т;
+    const база = String(window.MS_BASE || 'ms/').replace(/ms\/$/, '') + 'admin.html';   // рядом с листом на Pages (адрес — у шрифта)
+    if (!ф) { к.innerHTML = ''; ф = document.createElement('iframe'); ф.title = 'Команда'; к.appendChild(ф); }
+    ф.src = база + '?key=' + encodeURIComponent(админка) + '&t=' + encodeURIComponent(т);
+  }
+  function открыть(куда, таб) {
+    вид = ['segodnya', 'pokupki', 'komanda'].includes(куда) ? куда : 'temy';
+    $('pcDay').hidden = вид !== 'segodnya'; $('pcBuy').hidden = вид !== 'pokupki'; $('pcTeam').hidden = вид !== 'komanda';
+    if (вид === 'komanda') команда(таб);
     $('app').classList.toggle('pcv-on', вид !== 'temy');
     document.querySelectorAll('#nav .nb').forEach((b) => b.classList.toggle('on', b.getAttribute('data-go') === вид));
     clearInterval(таймер);
-    if (вид !== 'temy') {
+    if (вид !== 'temy' && вид !== 'komanda') {
       рисовать();
       if (вид === 'pokupki' && $('pcAdd')) $('pcAdd').focus();   // сразу печатать, что купить
       обновить();
@@ -2709,6 +2889,9 @@ function пкДела(запрос) {
     if (act === 'refresh') обновить();
     else if (act === 'done') { const к = н['d:' + id]; if (к && к.сост === 'ждёт') отменить('d:' + id); else if (!к || к.сост === 'сбой') жать('d:' + id, b.getAttribute('data-m'), 'task:done:' + id, '✅ Выполнено'); }
     else if (act === 'undo') отменить(b.getAttribute('data-k'));
+    else if (act === 'kredit') { const x = ((д || {}).кредиты || []).find((k) => k.oid === b.getAttribute('data-oid') && k.к === b.getAttribute('data-k')); if (x) кредит(x, b.getAttribute('data-d')); }
+    else if (act === 'date') открыть('komanda', 'я');
+    else if (act === 'tema') { открыть('temy'); window.onPomoOpen(b.getAttribute('data-key')); }
     else if (act === 'move') жать('m:' + id, b.getAttribute('data-m'), 'task:move:' + id, '➡️ На завтра', true);
     else if (act === 'card') жать('c:' + b.getAttribute('data-m'), b.getAttribute('data-m'), b.getAttribute('data-d'), b.getAttribute('data-t'), true);
     else if (act === 'more') b.closest('.card').classList.add('open'), b.remove();
@@ -2731,6 +2914,7 @@ function пк() {
   const вход = входПК(), ключ = String(вход.k || ''), ПК_N8N = String(вход.n || ''), ПК_ПЕРЕСЫЛКА = String(вход.g || '');
   if (ключ.length < 16 || !ПК_N8N) return null;
   document.documentElement.classList.add('pc');
+  $('find').hidden = false;
   значокПК();
   пкКолокол();
   class Сеть extends Error {}
@@ -2805,7 +2989,7 @@ function пк() {
   }
 
   // ——— 🎤 голос: запись микрофона в WAV 16 кГц и отправка в тему ———
-  let зап = null;
+  let зап = null, держу = null;     // держу — идёт удержание Ctrl+Пробел (14.12)
   function панель() {
     let п = document.getElementById('pcrec');
     if (!п) {
@@ -2823,9 +3007,15 @@ function пк() {
   async function начать(key, title) {
     if (зап) { тост('Уже записываю'); return; }
     const id = 'pc' + Date.now();
+    if (держу) держу.пошло = true;
     let поток;
     try { поток = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch (e) { тост('Микрофон не дали — разрешите его в адресной строке'); рек({ key, id, state: 'off' }); return; }
+    catch (e) { держу = null; тост('Микрофон не дали — разрешите его в адресной строке'); рек({ key, id, state: 'off' }); return; }
+    // Ctrl+Пробел отпустили, пока браузер давал микрофон (в первый раз он спрашивает разрешение) — не записываем.
+    if (держу && держу.отпущено) {
+      поток.getTracks().forEach((x) => x.stop()); держу = null; рек({ key, id, state: 'off' });
+      тост('Микрофон есть — держите Ctrl+Пробел, пока говорите'); return;
+    }
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const ист = ctx.createMediaStreamSource(поток), узел = ctx.createScriptProcessor(4096, 1, 1);
     зап = { key, title, id, поток, ctx, ист, узел, куски: [], частота: ctx.sampleRate, с: Date.now() };
@@ -2973,9 +3163,27 @@ function пк() {
       else if (how === 'share' && navigator.share) navigator.share({ text: String(text || '') }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(String(text || '')).then(() => тост('📋 Скопировано'), () => тост('Не скопировалось'));
     },
-    go(where) { дела.открыть(where); }
+    go(where, tab) { дела.открыть(where, tab); }
   };
-  const дела = пкДела(запрос);
+  // 🎤 Голос клавишей (14.12, Ильнур: «делай 1 2 3 4 5»): держите Ctrl+Пробел — запись в открытую тему (нет открытой — туда же,
+  // куда кнопка «Сказать»), отпустили — ушло; короче 0,4 с — отмена. Окно потеряло фокус посреди записи — как «отпустили».
+  const отпустить = () => { const д = держу; держу = null; стоп(!!д && Date.now() - д.с >= 400); };
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || !e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (e.repeat || держу || зап) return;
+    держу = { с: Date.now(), отпущено: false, пошло: false };
+    if (С.открыта && !document.querySelector('.app.pcv-on')) голосом(С.открыта); else сказатьСразу();
+    if (!держу.пошло) держу = null;          // темы ещё не загрузились и т. п. — запись не началась
+  });
+  const отпуск = (e) => {
+    if (!держу || (e && e.type === 'keyup' && e.code !== 'Space' && e.key !== 'Control')) return;
+    if (e && e.type === 'keyup') e.preventDefault();
+    if (зап) отпустить(); else if (держу.пошло) держу.отпущено = true; else держу = null;
+  };
+  document.addEventListener('keyup', отпуск);
+  window.addEventListener('blur', отпуск);
+  const дела = пкДела(запрос, String(вход.a || ''));
   window.addEventListener('keydown', (e) => { if (зап && e.key === 'Escape') стоп(false); });
   window.__пк = pomo;      // для проверки (test_masterskaya_pc.js)
   pomo.__стр = { грузитьСписок, грузитьТему, звонкиВкл: пкЗвонкиВкл, открыта: () => С.открыта };   // для проверки уведомлений
