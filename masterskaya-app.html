@@ -2982,6 +2982,53 @@ function пк() {
     a.href = ф.url; a.download = имя || ф.имя || 'файл';
     document.body.appendChild(a); a.click(); a.remove();
   }
+  // имя файла для компьютера: из сообщения (оно же на экране), иначе из ответа сервера, иначе «файл.<расширение по типу>»
+  function имяФайла(id, i, ф) {
+    let м = null;
+    for (const к in С.темы) { const x = (С.темы[к].строки || []).find((r) => String(r.id) === String(id)); if (x) { м = (x.медиа || [])[+i || 0]; break; } }
+    const имя = String((м && м.имя) || ф.имя || '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+    if (имя) return имя;
+    const тип = String((м && м.mime) || ф.тип || '').toLowerCase();
+    const РАСШ = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3',
+      'audio/ogg': 'ogg', 'text/plain': 'txt', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx' };
+    return 'файл' + (РАСШ[тип] ? '.' + РАСШ[тип] : '');
+  }
+  // листок «куда отправить» на компьютере: «Поделиться» Windows (там Telegram и WhatsApp, если стоят), картинку — в буфер
+  // (Ctrl+V в чате), сохранить с настоящим именем и открыть мессенджер — дальше перетащить файл в чат
+  function листокПК(how, ф, имя, файлы) {
+    const КУДА = { telegram: ['Telegram', 'https://web.telegram.org/'], whatsapp: ['WhatsApp', 'https://web.whatsapp.com/'], mail: ['письмо', 'https://mail.google.com/mail/?view=cm'] };
+    const [слово, адрес] = КУДА[how] || ['нужное окно', ''];
+    const делиться = !!(файлы && navigator.canShare && (() => { try { return navigator.canShare({ files: файлы }); } catch (e) { return false; } })());
+    const картинка = !!(файлы && /^image\//.test(файлы[0].type) && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+    листок('<h3>Отправить в ' + esc(слово) + '</h3><div class="txprev">📎 ' + esc(имя) + '</div><div class="btns" style="grid-template-columns:1fr">'
+      + (делиться ? '<button class="b1" type="button" id="pcShare">📤 Поделиться — выбрать ' + esc(слово) + '</button>' : '')
+      + (картинка ? '<button class="' + (делиться ? 'b2' : 'b1') + '" type="button" id="pcClip">📋 Скопировать картинку — вставите Ctrl+V</button>' : '')
+      + '<button class="' + (делиться || картинка ? 'b2' : 'b1') + '" type="button" id="pcSave">💾 Сохранить «' + esc(имя.length > 40 ? имя.slice(0, 37) + '…' : имя) + '»'
+      + (адрес ? ' и открыть ' + esc(слово) : '') + '</button>'
+      + '<button class="b2" type="button" data-shut="1">Закрыть</button></div>');
+    const кн = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+    кн('pcShare', () => { безЛистка(); navigator.share({ files: файлы }).catch((e) => { if (!e || e.name !== 'AbortError') { скачать(ф, имя); тост('Не открылось — файл «' + имя + '» в «Загрузках»'); } }); });
+    кн('pcClip', async () => {
+      безЛистка();
+      try {
+        let b = файлы[0];
+        if (b.type !== 'image/png') {     // в буфер браузер кладёт только PNG
+          const im = await createImageBitmap(b), хол = document.createElement('canvas');
+          хол.width = im.width; хол.height = im.height; хол.getContext('2d').drawImage(im, 0, 0);
+          b = await new Promise((r) => хол.toBlob(r, 'image/png'));
+        }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+        тост('📋 Картинка скопирована — откройте чат в ' + слово + ' и нажмите Ctrl+V');
+      } catch (e) { скачать(ф, имя); тост('Не скопировалось — файл «' + имя + '» в «Загрузках»'); }
+    });
+    кн('pcSave', () => {
+      безЛистка();
+      скачать(ф, имя);
+      if (адрес) window.open(адрес, '_blank', 'noopener');
+      тост('Файл «' + имя + '» в «Загрузках» — перетащите его в чат' + (адрес ? ' ' + слово : ''));
+    });
+  }
   async function взятьФайл(id, i) {
     медиа({ id, i, state: 'load', pct: 10 });
     try { const ф = await файл(id, i, false); медиа({ id, i, state: 'load', pct: 100 }); return ф; }
@@ -3146,14 +3193,17 @@ function пк() {
       const ф = await взятьФайл(id, i);
       if (!ф) return;
       медиа({ id, i, state: 'open' });
-      if (how === 'save') { скачать(ф); тост('💾 Сохранено в «Загрузки»'); return; }
+      const имя = имяФайла(id, i, ф);
+      if (how === 'save') { скачать(ф, имя); тост('💾 Сохранено в «Загрузки»: ' + имя); return; }
+      // 14.12 (Ильнур: «переслать через WhatsApp, через Telegram… выходило сохранение файла… название — просто «файл»»): окно
+      // «Поделиться» Windows открывается только по свежему нажатию (а файл качался дольше), и имя терялось — заголовок с именем
+      // браузер странице не показывает. Теперь файл готовится заранее, имя — из самого сообщения, а выбор — листком с кнопками.
+      let файлы = null;
       try {
         const b = await (await fetch(ф.url)).blob();
-        const файлы = [new File([b], ф.имя || 'файл', { type: b.type || ф.тип })];
-        if (navigator.canShare && navigator.canShare({ files: файлы })) { await navigator.share({ files: файлы }); return; }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-      скачать(ф);
-      тост('Файл в «Загрузках» — перетащите его в ' + ({ telegram: 'Telegram', whatsapp: 'WhatsApp', mail: 'письмо' }[how] || 'нужное окно'));
+        файлы = [new File([b], имя, { type: b.type || ф.тип || '' })];
+      } catch (e) { /* ниже — только сохранить */ }
+      листокПК(how, ф, имя, файлы);
     },
     sendText(text, how) {
       const е = encodeURIComponent(String(text || ''));
