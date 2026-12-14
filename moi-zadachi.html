@@ -143,6 +143,42 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .recbox .x{margin-left:auto;border:0;background:none;font-size:15px;color:var(--mu);padding:2px 4px}
 .dot{width:11px;height:11px;border-radius:50%;background:var(--rd);flex:none;animation:pulse 1s infinite}
 .b2.mic{font-size:16px}
+/* ❗ Поправить — замечания по учёту (14.12) */
+.nav button i{position:relative}
+.nav .bdg{position:absolute;top:-5px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--rd);color:#fff;font:700 11px/18px system-ui,sans-serif;padding:0 5px}
+.zmbn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--wn) 35%,transparent);background:var(--wb);color:var(--wn);padding:13px 14px;margin:-6px 0 14px;font-size:15px}
+.zmbn b{font-size:16px}.zmbn small{display:block;font-size:13px;opacity:.85}.zmbn .go{margin-left:auto;font-size:20px}
+.zin{border-radius:var(--r);background:var(--tn);padding:14px 16px;margin-bottom:6px;font-size:14.5px;line-height:1.45}
+.zin b{display:block;font:var(--nw) 17px/1.25 var(--hf);margin-bottom:4px}
+.zin p{margin:0}
+.zin .upd{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--mu);font-size:13px}
+.zin .upd button{border:0;background:none;color:var(--ac);font:inherit;font-weight:600;padding:2px 4px}
+.card.zm .t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.zwh{display:block;margin-top:6px;color:var(--tx);font-size:13.5px;opacity:.8}
+.zbar{display:flex;gap:4px;margin-top:10px}
+.zbar i{flex:1;height:5px;border-radius:3px;background:var(--cd2)}
+.zbar i.ok{background:var(--ok)}.zbar i.cur{background:var(--ac)}
+.zbl{display:block;margin-top:5px;color:var(--mu);font-size:12.5px}
+.zst{position:relative;padding:0 0 16px 42px}
+.zst::before{content:'';position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--ln)}
+.zst:last-child::before{display:none}
+.zst.do .n{background:var(--tn);color:var(--ac)}
+.zst .n{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--cd2);color:var(--mu);display:grid;place-items:center;font-weight:700;font-size:14px}
+.zst.ok .n{background:var(--okb);color:var(--ok)}
+.zst.cur .n{background:var(--ab);color:var(--on)}
+.zst h4{margin:5px 0 6px;font:var(--nw) 16px/1.25 var(--hf)}
+.zst p{margin:0;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.zst ol{margin:0;padding-left:20px;font-size:15px;line-height:1.45}.zst li{margin:3px 0}
+.zw{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:6px}
+.zw span{padding:3px 10px;border-radius:99px;background:var(--cd2);font-size:13.5px}
+.zw i{color:var(--mu);font-style:normal;font-size:13px}
+.zo{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.zo a{text-decoration:none;color:var(--tx);padding:9px 12px;font-size:14px}
+.zans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.zans button[aria-pressed=true]{border-color:var(--ac);background:var(--tn);color:var(--ac)}
+.zans button[aria-disabled=true]{opacity:.5}
+.zbox{padding:10px 12px;border-radius:14px;font-size:14.5px;margin-bottom:12px;line-height:1.4}
+.zbox.bad{background:var(--rdb);color:var(--rd)}.zbox.wait{background:var(--wb);color:var(--wn)}.zbox.ok{background:var(--okb);color:var(--ok)}.zbox.ac{background:var(--tn);color:var(--tx)}
 
 </style>
 </head>
@@ -158,6 +194,7 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 </div>
 <nav class="nav" id="nav">
   <button type="button" data-tab="today" aria-current="page"><i>☀️</i>Сегодня</button>
+  <button type="button" data-tab="fix" id="navfix" hidden><i>❗</i>Поправить</button>
   <button type="button" data-tab="history"><i>🗂</i>История</button>
   <button type="button" data-tab="mine"><i>🙋</i>Моё</button>
 </nav>
@@ -234,8 +271,9 @@ function значок(r) {
 const деньги = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 async function загрузить() {
-  if (ДЕМО) { Д = пример(); показать(); return; }
+  if (ДЕМО) { Д = пример(); показать(); замечания(); return; }
   if (!П.get('w') || !П.get('k')) { $('main').innerHTML = '<div class="note bad">Ссылка неполная. Откройте её из сообщения бота ещё раз.</div>'; return; }
+  if (!ЗМ) замечания(true);          // параллельно с задачами
   try {
     const r = await fetch(N8N + '/webhook/my/data?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')));
     const j = await r.json().catch(() => ({ ошибка: 'сервер ответил ' + r.status }));
@@ -296,11 +334,14 @@ function показать() {
         + (главное ? 'Первым — «' + э(s(главное['Название'])) + '»' + (s(главное['Дедлайн (до)']) ? ', ' + э(срок(главное['Дедлайн (до)'])) : '') : '') + '</p>'
         + (главное ? '<button class="bt" type="button" data-id="' + э(s(главное['ID записи'])) + '">Сделать отчёт</button>' : '')
         : '<b>Всё сдано 🎉</b><p>' + (у.length ? 'У Ильнура на проверке: ' + у.length : 'Новых отчётов на сегодня нет') + '</p>') + '</div>';
+    h += зБаннер();
     if (в.length) h += блок('↩️ Поправить', 'Ильнур вернул', в);
     h += блок('Ждёт отчёта', ж1.length ? String(ж1.length) : '', ж1, в.length ? '' : 'Ничего не ждёт — хорошо.');
     if (у.length) h += блок('⏳ У Ильнура', 'отправлено, ждёт проверки', у);
     if (п.length) h += блок('✅ Принято сегодня', '', п);
     if (скоро.length) h += блок('🔜 Скоро', '', скоро);
+  } else if (ВКЛАДКА === 'fix') {
+    h += зВкладка();
   } else if (ВКЛАДКА === 'history') {
     const все = ж.filter((r) => день(r) <= сегодня()).sort((a, b) => (день(b) + s(b['Дата отчёта'])).localeCompare(день(a) + s(a['Дата отчёта']))).slice(0, 60);
     const по = {};
@@ -439,6 +480,167 @@ function примерПросьбы(вид, текст, голос) {
   setTimeout(() => { x.статус = вид === 'вопрос' ? 'да' : 'взял'; x.ответ = вид === 'вопрос' ? '' : 'Хорошо, сделаю'; if (ВКЛАДКА === 'mine') показать(); тост('Ильнур ответил (пример)'); }, 4000);
 }
 setInterval(() => { if (ВКЛАДКА === 'mine' && Д && document.visibilityState === 'visible' && !$('sheet').classList.contains('on')) просьбы(); }, 45000);
+
+// ── ❗ Поправить: замечания по учёту прихода и табелю (14.12; Ильнур: «вопросы… в гугл таблицах по учету прихода продуктов
+// и табель… автоматически обновлялись… удобно понять что ей и где надо было исправить… пошагово и визуально»).
+// Те же замечания, что в листе «📋 Замечания» её таблицы: /webhook/my/ask {вид: замечания | ответ замечания} → «📋 Замечания учёта».
+// Ответ отсюда = ответ в листе (F/G) — проверка идёт сама; пока Ильнур не дал приложение (ПРОСЬБЫ_ДАНО) — только просмотр.
+let ЗМ = null, ЗМ_ЖДУ = false, ЗОТВ = '';
+const З_ИСТ = [[/^табел/i, '🧾'], [/^расч/i, '💳'], [/^уч[её]т/i, '📦'], [/^план|^пф/i, '💰']];
+const З_ШАГ = { 'отправлено': 0, 'проверка': 3, 'пф': 3, 'Ильнуру': 3, 'принято': 4 };
+const З_ЧИП = { 'отправлено': ['late', 'ждёт вас'], 'проверка': ['ac', '🔎 проверяем'], 'пф': ['ac', '🔎 сверяем с ПланФактом'],
+  'Ильнуру': ['wait', '⏳ у Ильнура'], 'принято': ['ok', '✅ принято'] };
+async function замечания(тихо) {
+  if (ЗМ_ЖДУ) return;
+  if (ДЕМО) { ЗМ = ЗМ || примерЗамечаний(); зНав(); if (Д && ['fix', 'today'].includes(ВКЛАДКА) && !$('sheet').classList.contains('on')) показать(); return; }
+  if (!П.get('w') || !П.get('k')) return;
+  ЗМ_ЖДУ = true;
+  try {
+    const j = await зовПр({ вид: 'замечания' });
+    ЗМ = j.ссылка ? { список: j.замечания || [], ссылка: j.ссылка, отвечать: !!j.отвечать, когда: Date.now() } : { нет: true };
+  } catch (e) { if (!тихо || !ЗМ) ЗМ = Object.assign({}, ЗМ || { список: [] }, { ошибка: e.message || String(e) }); }
+  ЗМ_ЖДУ = false;
+  зНав();
+  if (Д && ['fix', 'today'].includes(ВКЛАДКА) && !$('sheet').classList.contains('on')) показать();
+}
+const зЖдут = () => (ЗМ && ЗМ.список ? ЗМ.список.filter((x) => x.статус === 'отправлено') : []);
+function зНав() {
+  const b = $('navfix'); if (!b) return;
+  b.hidden = !ЗМ || ЗМ.нет;
+  const n = зЖдут().length;
+  b.querySelector('i').innerHTML = '❗' + (n ? '<em class="bdg">' + n + '</em>' : '');
+}
+function зБаннер() {
+  const n = зЖдут().length; if (!n) return '';
+  return '<button class="zmbn" type="button" data-go="fix"><span style="font-size:24px">❗</span><span><b>' + n + ' ' + склон(n, 'замечание', 'замечания', 'замечаний')
+    + ' по учёту</b><small>что и где исправить — по шагам</small></span><span class="go">›</span></button>';
+}
+function зИст(x) { const г = (x.где && x.где[0] && x.где[0][0]) || ''; const н = З_ИСТ.find(([re]) => re.test(г)); return н ? н[1] : '📋'; }
+function зГдеHTML(ц) { return '<div class="zw">' + ц.map((x, i) => (i ? '<i>›</i>' : '') + '<span>' + э(x) + '</span>').join('') + '</div>'; }
+function зПолоса(x) {
+  const ш = З_ШАГ[x.статус] === undefined ? 0 : З_ШАГ[x.статус];
+  return '<span class="zbar">' + [0, 1, 2, 3].map((i) => '<i class="' + (i < ш ? 'ok' : i === ш ? 'cur' : '') + '"></i>').join('') + '</span>';
+}
+function зПодпись(x) {
+  if (x.статус === 'отправлено') return x.круг ? '🔁 Проверка: ещё не так — поправьте и отметьте снова' : 'Шаг 1 из 4 — найти, исправить, отметить';
+  if (x.статус === 'Ильнуру') return 'Вы ответили «' + э(x.ответ) + '» — решает Ильнур';
+  if (x.статус === 'принято') return 'Готово — проверка приняла';
+  return 'Вы отметили «' + э(x.ответ) + '» — проверка идёт сама';
+}
+function зКарточка(x) {
+  const [кл, ч] = З_ЧИП[x.статус] || ['', x.статусТекст];
+  const где = (x.где || [])[0] || [];
+  return '<button class="card zm" type="button" data-zm="' + x.номер + '"><span class="ic">' + зИст(x) + '</span><span class="bd">'
+    + '<span class="t">№' + x.номер + ' · ' + э(x.что) + '</span>'
+    + (где.length ? '<span class="zwh">📍 ' + э(где.join(' › ')) + ((x.где || []).length > 1 ? ' и ещё' : '') + '</span>' : '')
+    + '<span class="m"><span class="chip ' + кл + '">' + э(ч) + '</span>' + (x.круг && x.статус === 'отправлено' ? '<span class="chip late">🔁 ' + x.круг + '-й круг</span>' : '') + э(x.дата) + '</span>'
+    + зПолоса(x) + '<span class="zbl">' + зПодпись(x) + '</span></span><span class="go">›</span></button>';
+}
+function зВкладка() {
+  if (!ЗМ) { замечания(); return '<div class="skel"></div><div class="skel"></div>'; }
+  const все = ЗМ.список || [];
+  const гр = (ст) => все.filter((x) => ст.includes(x.статус));
+  const ждут = гр(['отправлено']), пров = гр(['проверка', 'пф']), иль = гр(['Ильнуру']), прин = гр(['принято']);
+  const к = ЗМ.когда ? new Date(ЗМ.когда) : null;
+  let h = '<div class="zin"><b>❗ Что поправить в учёте</b><p>Ошибки, которые нашла проверка в табеле и расчётах. В каждом — по шагам: где, что не так '
+    + 'и как исправить. Исправили — отметьте здесь, проверка придёт сама.</p><div class="upd">'
+    + (к ? 'Обновлено ' + String(к.getHours()).padStart(2, '0') + ':' + String(к.getMinutes()).padStart(2, '0') + ' · само каждые 2 минуты' : 'Пример')
+    + '<button type="button" id="zre">🔄 Обновить</button></div></div>';
+  if (ЗМ.ошибка) h += '<div class="note bad">Не загрузилось: ' + э(ЗМ.ошибка) + '</div>';
+  if (!ЗМ.отвечать && !ДЕМО && все.length) h += '<div class="note warn">👁 Просмотр: отметить «Исправила» пока можно только в таблице — лист «📋 Замечания», колонка «Ваш ответ».</div>';
+  if (!все.length && !ЗМ.ошибка) return h + '<div class="done"><div class="big">🎉</div><b>Исправлять нечего</b><p>Новые замечания появятся здесь сами.</p></div>';
+  const сек = (заг, под, сп) => сп.length ? '<div class="sec"><h2>' + заг + '</h2><span>' + под + '</span></div>' + сп.map(зКарточка).join('') : '';
+  h += сек('Ждут вас', ждут.length ? String(ждут.length) : '', ждут) || '<div class="empty">Сейчас ничего не ждёт — всё отмечено.</div>';
+  h += сек('🔎 На проверке', 'проверка идёт сама', пров) + сек('⏳ У Ильнура', 'вы ответили — решает он', иль) + сек('✅ Принято', 'за 3 дня', прин);
+  return h;
+}
+function зОкно(номер) {
+  const x = ((ЗМ && ЗМ.список) || []).find((z) => z.номер === номер); if (!x) return;
+  ЗОТВ = '';
+  const ждёт = x.статус === 'отправлено';
+  const шаги4 = [];
+  const шаг = (i, заг, тело) => шаги4.push('<div class="zst ' + (ждёт ? (i <= 4 ? 'do' : '') : 'ok') + '"><span class="n">' + (ждёт ? i : '✓') + '</span><h4>' + заг + '</h4>' + тело + '</div>');
+  let h = '<h3>Замечание №' + x.номер + '</h3><div class="m">' + э([x.дата, (З_ЧИП[x.статус] || [0, x.статусТекст])[1]].filter(Boolean).join(' · ')) + '</div>';
+  if (x.статус === 'отправлено' && x.круг && x.проверка) h += '<div class="zbox bad">🔁 Проверка: ещё не так — ' + э(x.проверка) + '</div>';
+  else if (x.статус === 'Ильнуру') h += '<div class="zbox wait">⏳ Вы ответили «' + э(x.ответ) + '»' + (x.комментарий ? ': ' + э(x.комментарий) : '') + '. Ильнур посмотрит и решит.</div>';
+  else if (x.статус === 'проверка' || x.статус === 'пф') h += '<div class="zbox ac">🔎 Вы отметили «' + э(x.ответ) + '». ' + (x.статус === 'пф' ? 'Сверяю с ПланФактом' : 'Проверяю таблицу') + ' — ответ придёт сам, обычно за 10 минут.</div>';
+  else if (x.статус === 'принято') h += '<div class="zbox ok">✅ Принято' + (x.проверка ? ': ' + э(x.проверка) : '') + '</div>';
+  const откр = (x.открыть || []).map((o) => '<a class="b2" href="' + э(o.ссылка) + '" target="_blank" rel="noopener">Открыть ' + э(o.имя.toLowerCase() === 'учёт' ? 'учёт' : o.имя) + ' ↗</a>');
+  if (ЗМ.ссылка) откр.push('<a class="b2" href="' + э(ЗМ.ссылка) + '" target="_blank" rel="noopener">📋 Лист «Замечания» ↗</a>');
+  шаг(1, '📍 Где', ((x.где || []).length ? x.где.map(зГдеHTML).join('') : '<p>' + э(x.гдеТекст || '—') + '</p>') + (откр.length ? '<div class="zo">' + откр.join('') + '</div>' : ''));
+  шаг(2, '❗ Что не так', '<p>' + э(x.что) + '</p>');
+  const шаги = x.шаги && x.шаги.length ? x.шаги : [x.как];
+  шаг(3, '🛠 Как исправить', шаги.length > 1 ? '<ol>' + шаги.map((s1) => '<li>' + э(s1) + '</li>').join('') + '</ol>' : '<p>' + э(шаги[0] || '') + '</p>');
+  if (ждёт) {
+    const нельзя = !ЗМ.отвечать && !ДЕМО, ад = нельзя ? ' aria-disabled="true"' : '';
+    const кн = [['Исправила', '✅ Исправила']].concat(x.пф ? [['Исправила в ПФ', '✅ В ПланФакте']] : [], [['Не согласна', '✖️ Не согласна'], ['Вопрос', '❓ Вопрос']]);
+    шаг(4, '✍️ Отметить', '<div class="zans">' + кн.map(([v, т]) => '<button class="b2" type="button" data-zans="' + э(v) + '" aria-pressed="false"' + ад + '>' + т + '</button>').join('') + '</div>'
+      + '<label class="fl" for="ztx">Комментарий</label><textarea class="fld" id="ztx" maxlength="800" placeholder="Можно оставить пустым"' + (нельзя ? ' disabled' : '') + '></textarea>'
+      + (нельзя ? '<div class="zbox wait" style="margin-top:10px">👁 Пока только просмотр: отметьте в таблице — лист «📋 Замечания», колонка «Ваш ответ».</div>' : ''));
+    шаг(5, '🔎 Проверка', '<p>Придёт сама: проверка посмотрит таблицу и напишет здесь «✅ принято» или что ещё не так.</p>');
+    h += '<div class="zsts">' + шаги4.join('') + '</div><div class="btns">' + (нельзя ? '' : '<button class="b1" type="button" id="zsend" data-n="' + x.номер + '">Отметить</button>') + '<button class="b2" type="button" id="shut">Закрыть</button></div>';
+  } else {
+    шаг(4, '✍️ Вы отметили', '<p>«' + э(x.ответ) + '»' + (x.комментарий ? ' — ' + э(x.комментарий) : '') + '</p>');
+    h += '<div class="zsts">' + шаги4.join('') + '</div><div class="btns"><button class="b2" type="button" id="shut">Закрыть</button></div>';
+  }
+  открыть(h);
+}
+function зВыбор(el) {
+  if (el.getAttribute('aria-disabled') === 'true') { тост('👁 Пока только просмотр — отметьте в таблице, лист «📋 Замечания»'); return; }
+  ЗОТВ = el.dataset.zans;
+  document.querySelectorAll('[data-zans]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+  const tx = $('ztx'), нужно = ЗОТВ === 'Не согласна' || ЗОТВ === 'Вопрос';
+  $('zsend').textContent = нужно ? 'Отправить Ильнуру' : 'Отметить';
+  if (tx) { tx.placeholder = нужно ? (ЗОТВ === 'Вопрос' ? 'Что непонятно? Ильнур прочитает' : 'Почему не согласны? Ильнур прочитает') : 'Можно оставить пустым'; if (нужно) tx.focus(); }
+}
+async function зОтправить(номер) {
+  if (ЗАНЯТО) return;
+  if (!ЗОТВ) { тост('Выберите: «Исправила», «Не согласна» или «Вопрос»'); return; }
+  const комм = s(($('ztx') || {}).value);
+  if ((ЗОТВ === 'Не согласна' || ЗОТВ === 'Вопрос') && комм.length < 3) { тост('Напишите в комментарии, почему — Ильнур прочитает'); $('ztx').focus(); return; }
+  const b = $('zsend'); ЗАНЯТО = true; b.disabled = true; b.textContent = 'Отправляю…';
+  try {
+    let з;
+    if (ДЕМО) { await new Promise((ok) => setTimeout(ok, 400)); з = примерОтвета(номер, ЗОТВ, комм); }
+    else з = (await зовПр({ вид: 'ответ замечания', номер, ответ: ЗОТВ, комментарий: комм })).замечание;
+    if (з) ЗМ.список = ЗМ.список.map((x) => (x.номер === номер ? з : x));
+    ЗАНЯТО = false; зНав();
+    const к_ильнуру = з && з.статус === 'Ильнуру';
+    открыть('<div class="done"><div class="big">' + (к_ильнуру ? '🙋' : '✅') + '</div><b>' + (к_ильнуру ? 'Ушло Ильнуру' : 'Отмечено') + '</b><p>'
+      + (к_ильнуру ? 'Он посмотрит ваш ответ и решит. Видно здесь, во вкладке «Поправить».' : 'Проверка посмотрит таблицу сама — обычно за 10 минут. Итог появится здесь.') + '</p>'
+      + '<div class="steps"><span class="on">Исправила</span><span class="on">Отметила</span><span>' + (к_ильнуру ? 'Ильнур' : 'Проверка') + '</span><span>Принято</span></div></div>'
+      + '<div class="btns"><button class="b1" type="button" id="shut">Хорошо</button></div>');
+    показать();
+  } catch (e) {
+    ЗАНЯТО = false; b.disabled = false; b.textContent = 'Отметить';
+    тост('Не получилось: ' + (e.message || e));
+  }
+}
+function примерЗамечаний() {
+  const с = (n, ст, доп) => Object.assign({ номер: n, дата: '12.12', статус: ст, статусТекст: ст, круг: 0, проверка: '', ответ: '', комментарий: '', пф: false, открыть: [] }, доп);
+  const т = [{ имя: 'Табель', ссылка: '#' }], р = [{ имя: 'Расчёты', ссылка: '#' }];
+  return { ссылка: '#', отвечать: true, когда: 0, список: [
+    с(29, 'отправлено', { что: 'В ПланФакте платёж от 17.11 на 4 500 ₽ («чай», частное лицо) не внесён в «Оплаты».', где: [['Расчёты', 'ПланФакт', '17.11'], ['Расчёты', 'Журнал', '14.11 Чай Айша 4 500 ₽']],
+      гдеТекст: '', шаги: ['Если это оплата «Чай Айша» за 14.11 — внесите её в «Оплаты»: поставщик «Чай Айша», наличные, 17.11, 4 500 ₽.', 'Если нет — напишите в комментарии, что это за платёж.'], открыть: р }),
+    с(25, 'отправлено', { круг: 1, проверка: 'премия у Салавата за 03.11 всё ещё 0 ₽', пф: true, что: 'У Салавата 15 560 ₽ от 03.11 записаны как зарплата, а в ПланФакте платёж с упоминанием премии.',
+      где: [['Табель', 'Выплаты', 'строка 85']], шаги: ['Сверьте по расходнику, одна ли это выплата.', 'Разнесите зарплату и премию по подтверждённым суммам.'], открыть: т }),
+    с(21, 'Ильнуру', { ответ: 'Вопрос', комментарий: 'Расходника за 30.10 нет — у кого спросить?', что: 'В выплате 20 000 ₽ указана Раиля, а в ID — Венера-апа.',
+      где: [['Табель', 'Выплаты', 'строка 76']], шаги: ['По расходнику подтвердить получателя и дату.', 'Проверить, за какой месяц сумма уменьшила сальдо.'], открыть: т }),
+    с(18, 'принято', { ответ: 'Исправила', проверка: 'в «Выплатах» теперь одна строка на 3 000 ₽', что: 'Выплата Гульназ 3 000 ₽ за 20.11 записана дважды.',
+      где: [['Табель', 'Выплаты', 'строки 61–62']], шаги: ['Удалить лишнюю строку.'], открыть: т }),
+  ] };
+}
+function примерОтвета(номер, ответ, комм) {
+  const x = ЗМ.список.find((z) => z.номер === номер);
+  const з = Object.assign({}, x, { ответ, комментарий: комм, статус: /не согл|вопрос/i.test(ответ) ? 'Ильнуру' : ответ === 'Исправила в ПФ' ? 'пф' : 'проверка' });
+  if (['проверка', 'пф'].includes(з.статус)) setTimeout(() => {
+    ЗМ.список = ЗМ.список.map((z) => (z.номер === номер ? Object.assign({}, z, { статус: 'принято', проверка: 'в таблице всё сходится (пример)' }) : z));
+    зНав(); if (!$('sheet').classList.contains('on')) показать(); тост('✅ №' + номер + ' принято (пример)');
+  }, 4000);
+  return з;
+}
+setInterval(() => { if (Д && ЗМ && !ЗМ.нет && document.visibilityState === 'visible' && !$('sheet').classList.contains('on')) замечания(true); }, 120000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Д && ЗМ && !ЗМ.нет && ЗМ.когда && Date.now() - ЗМ.когда > 60000) замечания(true); });
 
 // ── окно отчёта ──
 let ОТКР = null, ФАЙЛ = null, ЗАНЯТО = false;
@@ -609,7 +811,11 @@ function тост(t) { const el = $('toast'); el.textContent = t; el.classList.a
 document.addEventListener('click', (e) => {
   const к = (sel) => e.target.closest(sel);
   let el;
-  if ((el = к('#nav button'))) { ВКЛАДКА = el.dataset.tab; if (Д) показать(); if (ВКЛАДКА === 'mine' && ПР) просьбы(); scrollTo(0, 0); return; }
+  if ((el = к('#nav button, [data-go]'))) { ВКЛАДКА = el.dataset.tab || el.dataset.go; if (Д) показать(); if (ВКЛАДКА === 'mine' && ПР) просьбы(); if (ВКЛАДКА === 'fix' && ЗМ && ЗМ.когда && Date.now() - ЗМ.когда > 60000) замечания(true); scrollTo(0, 0); return; }
+  if ((el = к('[data-zm]'))) { зОкно(+el.dataset.zm); return; }
+  if ((el = к('[data-zans]'))) { зВыбор(el); return; }
+  if ((el = к('#zsend'))) { зОтправить(+el.dataset.n); return; }
+  if (к('#zre')) { if (ДЕМО) тост('В примере обновлять нечего'); else { тост('Обновляю…'); замечания(); } return; }
   if (к('#gear')) { настройки(); return; }
   if ((el = к('[data-ask]'))) { написать(el.dataset.ask); return; }
   if (к('#mic')) { микрофон(); return; }
