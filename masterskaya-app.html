@@ -977,7 +977,19 @@ function деньСловами(at) {
 }
 
 // ——— полоса ошибки, всплывашка, листок ———
+// Ошибки сети телефон отдаёт словами Android («failed to connect to script.google.com … after 15000ms», «Unable to resolve host»):
+// Ильнур 15.12 — «сервер жалуется какой-то гугл скрипт… after 15000 ms». Переводим на понятный: чаще всего это интернет телефона.
+function человечно(т) {
+  т = String(т == null ? '' : т);
+  return т
+    .replace(/(Unable to resolve host|UnknownHost)[^)]*?(?=\s*\(\d|$)/i, 'телефон не находит сайты — интернет на телефоне сейчас не работает (проверьте Wi-Fi или мобильную сеть)')
+    .replace(/failed to connect to .*?after \d+\s*ms/i, 'за 15 секунд не достучаться — слабый или выключенный интернет на телефоне')
+    .replace(/(connection closed|Connection reset|unexpected end of stream|Software caused connection abort)[^)]*?(?=\s*\(\d|$)/i, 'связь оборвалась — плохой интернет на телефоне, попробуйте ещё раз')
+    .replace(/(SocketTimeoutException|timed out|\btimeout\b)[^)]*?(?=\s*\(\d|$)/i, 'сервер долго не отвечал — интернет слабый или сервер занят');
+}
+window.__человечно = человечно;   // для проверки (test_masterskaya_ui.js)
 function беда(текст, повтор, род) {
+  текст = человечно(текст);
   С.беда = { текст, повтор, род: род || 'дело' };
   $('errText').textContent = текст;
   $('errRetry').hidden = !повтор;
@@ -989,7 +1001,7 @@ function безБеды(род) {
 let тостТ = 0;
 function тост(текст) {
   const t = $('toast');
-  t.textContent = текст; t.classList.add('on');
+  t.textContent = человечно(текст); t.classList.add('on');
   clearTimeout(тостТ); тостТ = setTimeout(() => t.classList.remove('on'), 2600);
 }
 function листок(html) {
