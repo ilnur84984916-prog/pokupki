@@ -977,7 +977,7 @@ function деньСловами(at) {
 }
 
 // ——— полоса ошибки, всплывашка, листок ———
-// Ошибки сети телефон отдаёт словами Android («failed to connect to script.google.com … after 15000ms», «Unable to resolve host»):
+// Ошибки сети телефон отдаёт словами Android («failed to connect to <адрес пересылки> … after 15000ms», «Unable to resolve host»):
 // Ильнур 15.12 — «сервер жалуется какой-то гугл скрипт… after 15000 ms». Переводим на понятный: чаще всего это интернет телефона.
 function человечно(т) {
   т = String(т == null ? '' : т);
