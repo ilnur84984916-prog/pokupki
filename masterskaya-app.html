@@ -237,6 +237,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .msgs>*{flex:none}
 .msgs>:first-child{margin-top:auto}
 .new{animation:pop .25s var(--ease)}
+/* 1.49 (16.12): черновик ответа — пока Claude пишет («Вопросы»): метка «пишет…» дышит, текст дописывается на месте */
+.msg.ai.draft{border-style:dashed}
+.msg.ai.draft .dlb{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.msg.ai.draft .dlb i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.4s infinite}
 .day{align-self:center;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line);
   padding:4px 12px;border-radius:999px;margin:6px 0}
 .older{align-self:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
@@ -265,6 +269,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .txt blockquote.fold{max-height:4.4em;overflow:hidden;position:relative;cursor:pointer}
 .txt blockquote.fold::after{content:"показать ▾";position:absolute;right:0;bottom:0;padding:0 4px 0 18px;font-size:12.5px;color:var(--accent);
   background:linear-gradient(90deg,transparent,var(--aif) 35%)}
+.txt blockquote.fold.one{max-height:1.55em}.txt blockquote.fold.one::after{display:none}
 .txt blockquote.fold.all{max-height:none}.txt blockquote.fold.all::after{display:none}
 .spoiler{background:var(--muted);color:transparent;border-radius:4px;cursor:pointer}
 .spoiler.all{background:none;color:inherit}
@@ -1511,7 +1516,8 @@ function чистый(html) {
       const el = document.createElement(тег);
       if (тег === 'a') { el.setAttribute('data-u', адрес); el.setAttribute('role', 'link'); }
       if (спойлер) el.className = 'spoiler';
-      if (тег === 'blockquote' && n.hasAttribute('expandable')) el.className = 'fold';
+      // 16.12 (Ильнур: «ответы каждого ИИ полностью сверни… чтоб не мелькало»): цитата с первой строкой «▸ …» — одной строкой
+      if (тег === 'blockquote' && n.hasAttribute('expandable')) el.className = /^\s*▸/.test(n.textContent || '') ? 'fold one' : 'fold';
       идти(n, el);
       в.appendChild(el);
     });
@@ -1622,7 +1628,7 @@ const КУДА_ТЕКСТ = [['telegram', 'zn-tg', 'Telegram'], ['whatsapp', 'zn
 // ним удобная кнопка… нажал «Скопировать», и он сразу предлагал бы её и переслать»): готовый текст ИИ даёт цитатой или блоком кода.
 function кнопкиКопировать(txt) {
   txt.querySelectorAll('blockquote,pre').forEach((бл) => {
-    if (бл.parentNode !== txt || (бл.textContent || '').trim().length < 8) return;
+    if (бл.parentNode !== txt || (бл.textContent || '').trim().length < 8 || бл.classList.contains('one')) return;
     const ряд = эл('div', 'cpy'), кн = эл('button', 'cpb'); кн.innerHTML = зн('zn-copy', 'zs') + '<span>Копировать</span>';
     кн.type = 'button'; кн.setAttribute('data-cp', '1');
     ряд.appendChild(кн);
@@ -2049,6 +2055,36 @@ function пузырь(x, т, гр) {
   b.appendChild(эл('span', 'meta', чм(гр[гр.length - 1].at)));
   return b;
 }
+// 1.49 (16.12, Ильнур: «интересна идея постепенного вывода информации»): черновик ответа — простая разметка Claude (жирный, код,
+// заголовки, списки) без ссылок и картинок; окончательный ответ придёт обычным сообщением и заменит черновик.
+function черновикHTML(т) {
+  const эк = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const куски = String(т || '').split('```');
+  return куски.map((к, i) => {
+    if (i % 2) return '<pre><code>' + эк(к.replace(/^[^\n]*\n/, '')) + '</code></pre>';
+    return эк(к).split('\n').map((с) => {
+      let x = с.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      const з = x.match(/^#{1,6}\s+(.*)$/);
+      if (з) x = '<b>' + з[1] + '</b>';
+      return x;
+    }).join('\n');
+  }).join('');
+}
+function пузырьЧерновика() {
+  const b = эл('div', 'msg ai draft');
+  const м = эл('div', 'dlb'); м.appendChild(document.createElement('i')); м.appendChild(document.createTextNode('пишет…'));
+  b.appendChild(м);
+  b.appendChild(эл('div', 'txt'));
+  return b;
+}
+function черновикНаМесте(бокс, черн) {
+  const el = Array.prototype.find.call(бокс.children, (x) => x._k === 'draft');
+  if (!el || el._t === черн) return;
+  el._t = черн;
+  const txt = el.querySelector('.txt');
+  txt.innerHTML = '';
+  txt.appendChild(чистый(черновикHTML(черн)));
+}
 function своё(ш) {
   const b = эл('div', 'msg me' + (ш.сост === 'идёт' || ш.сост === 'очередь' ? ' pend' : ш.сост === 'сбой' ? ' fail' : ''));
   b.appendChild(эл('div', 'txt', ш.текст));
@@ -2089,7 +2125,8 @@ function шапкаТемы() {
     : [л.кто, л.модель].filter(Boolean).join(' · ') || (т.kind === 'код' || л.kind === 'код' ? 'код' : 'чат');
   $('tg').hidden = !(т.ссылка || л.ссылка);
   const род = (т.kind || л.kind) === 'код' ? 'код' : 'чат';
-  const чипы = КОМАНДЫ[род].map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
+  const чипы = ((ОБОИМ_ТЕМЫ.includes(key) ? [ОБОИМ] : []).concat(КОМАНДЫ[род]))
+    .map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
   if ($('chips')._h !== чипы) { $('chips').innerHTML = чипы; $('chips')._h = чипы; }
   const занята = т.занята || т.ждут > 0;
   $('work').hidden = рисоватьХод() || !занята;
@@ -2098,6 +2135,9 @@ function шапкаТемы() {
   // знак «Рассвет» слева уже говорит «работает» — значок из начала статуса не повторяем (сам текст — как прислал сервер)
   $('workText').textContent = т.занята ? (String(т.статус || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '') || 'Работает…') + (т.ждут > 0 ? ' · в очереди ещё ' + т.ждут : '') : передаю(т) ? 'Передаю на сервер…' : 'В очереди: ' + т.ждут + ' — возьмёт, как освободится';
 }
+// черновик показываем, пока тема работает и ответа ещё нет (ответ пришёл — ход уже «готово», черновик не нужен)
+const черновикТемы = (т) => (т && т.занята && т.ход && т.ход.сост === 'работает' && typeof т.ход.черн === 'string' && т.ход.черн.trim()
+  ? т.ход.черн : '');
 function рисоватьТему() {
   const key = С.открыта;
   if (!key) return;
@@ -2122,6 +2162,8 @@ function рисоватьТему() {
       make: () => пузырь(x, т, гр) });
   }
   т.шлём.forEach((ш) => вещи.push({ k: 'p:' + ш.n, s: ш.сост, make: () => своё(ш) }));
+  const черн = черновикТемы(т);
+  if (черн) вещи.push({ k: 'draft', s: '1', make: пузырьЧерновика });
   if (!т.строки.length && !т.шлём.length) {
     вещи.push({ k: 'пусто', s: String(т.загружена), make: () => {
       const н = эл('div', 'note', т.загружена ? 'Здесь пока пусто. Напишите или скажите — ответ придёт сюда.' : 'Загружаю разговор…');
@@ -2130,6 +2172,7 @@ function рисоватьТему() {
     } });
   }
   сверить(бокс, вещи);
+  if (черн) черновикНаМесте(бокс, черн);
   if (т.вниз || (уНиза && !т.раньше)) { бокс.scrollTop = бокс.scrollHeight; $('down').hidden = true; }
   else if (т.раньше) бокс.scrollTop += бокс.scrollHeight - было;
   else if (бокс.scrollHeight > было + 4) $('down').hidden = false;
@@ -2175,9 +2218,18 @@ function отправить() {
   t.value = ''; подсказка(''); высота();
   сказать(С.открыта, текст);
 }
+// 1.49 (16.12): в «❓ Вопросах» — чип «🤝 спросить обоих»: набранный вопрос (или последний вопрос темы, если строка пуста)
+// разбирают ChatGPT и Claude, Claude сводит итог — сюда же, в «Вопросы»
+const ОБОИМ = '🤝 спросить обоих', ОБОИМ_ТЕМЫ = ['voprosy1', 'voprosy2'];
 function команда(к) {
   const key = С.открыта;
   if (!key) return;
+  if (к === ОБОИМ) {
+    const t = $('inp'), текст = t.value.trim();
+    if (текст) { t.value = ''; подсказка(''); высота(); }
+    сказать(key, текст ? '🤝 Спросить обоих: ' + текст : '🤝 Спросить обоих');
+    return;
+  }
   if (СПРОСИТЬ[к]) {
     листок('<h3>' + esc(к[0].toUpperCase() + к.slice(1)) + '?</h3><p>' + esc(СПРОСИТЬ[к]) + '</p><div class="btns"><button class="b2" data-sheet="x">Нет</button>'
       + '<button class="b1" data-sheet="cmd" data-cmd-ok="' + esc(к) + '">Да</button></div>');
@@ -2362,7 +2414,7 @@ function такт() {
   С.часто = часто;
   if (С.открыта) {
     const т = тема(С.открыта);
-    const шаг = частоТема(С.открыта) ? ШАГ_ЧАСТО
+    const шаг = частоТема(С.открыта) || черновикТемы(т) ? ШАГ_ЧАСТО
       : (т.занята || т.ждут > 0 || т.шлём.some((ш) => ш.сост !== 'сбой' && ш.сост !== 'очередь') || Object.keys(т.жмём).length) ? ШАГ_РАБОТЫ : ШАГ_ТЕМЫ;
     if (сейчас - т.спрошено >= шаг) грузитьТему(С.открыта);
     else if (пкЗвонкиВкл() && сейчас - С.спрошено >= 60000) грузитьСписок();     // 🔔 другие темы — раз в минуту
