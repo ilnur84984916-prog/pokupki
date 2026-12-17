@@ -1157,6 +1157,56 @@
       return '';
     },
     scroll: function () { window.scrollBy(0, Math.max(800, window.innerHeight * 2)); return document.body.scrollHeight; },
+    // 17.12 (Ильнур: «агент… опять не может, разберись»): кадастровую карту НСПД рисует видеокарта (canvas / WebGL) — снимок
+    // «Помощника» (рисование WebView в картинку) её не видит: лист выходит белым, «🧭 снимок страницы: пусто». Здесь страница
+    // сама собирает свои большие canvas в одну картинку: 2D — как есть, WebGL — в кадре сразу после своей перерисовки (её
+    // вызывает resize). Итог — в window.__podborКадр: {jpg, w, h, canvas} | {нет} | {ошибка}; забрать — canvasShotResult().
+    canvasShot: function (maxW) {
+      window.__podborКадр = '';
+      var итог = function (r) { if (!window.__podborКадр) window.__podborКадр = JSON.stringify(r); };
+      try {
+        var W = window.innerWidth || document.documentElement.clientWidth, H = window.innerHeight || document.documentElement.clientHeight;
+        var list = [].filter.call(document.querySelectorAll('canvas'), function (c) {
+          var r = c.getBoundingClientRect();
+          return r.width * r.height > W * H * 0.15 && r.bottom > 0 && r.right > 0 && r.top < H && r.left < W;
+        });
+        if (!list.length) { итог({ нет: 'на странице нет карты (canvas)' }); return 'нет'; }
+        var собрать = function () {
+          var к = Math.min(1, (maxW || 1080) / W), out = document.createElement('canvas');
+          out.width = Math.max(1, Math.round(W * к)); out.height = Math.max(1, Math.round(H * к));
+          var g = out.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
+          var взято = 0;
+          list.forEach(function (c) {
+            var r = c.getBoundingClientRect();
+            try { g.drawImage(c, r.left * к, r.top * к, r.width * к, r.height * к); взято++; } catch (e) { /* чужая или пустая */ }
+          });
+          try {
+            var px = g.getImageData(0, 0, out.width, out.height).data, первый = -1, разных = 0;
+            for (var y = 0; y < 12; y++) for (var x = 0; x < 12; x++) {
+              var i = ((Math.floor((y + 0.5) * out.height / 12) * out.width) + Math.floor((x + 0.5) * out.width / 12)) * 4;
+              var цвет = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+              if (первый < 0) первый = цвет; else if (цвет !== первый) разных++;
+            }
+            if (!разных) return { ошибка: 'пусто (карта не нарисовалась)' };
+            for (var q = 0.75; q >= 0.35; q -= 0.1) {
+              var d = out.toDataURL('image/jpeg', q).split(',')[1] || '';
+              if (d.length <= 600000) return { jpg: d, w: out.width, h: out.height, canvas: взято };
+            }
+            return { ошибка: 'снимок слишком большой' };
+          } catch (e) { return { ошибка: 'плитки чужого сайта — страница не даёт снять (' + ((e && e.name) || 'ошибка') + ')' }; }
+        };
+        // карта перерисовывается в ближайшем кадре (её вызов кадра встал раньше нашего) — снимаем в том же кадре, сразу после неё
+        try { window.dispatchEvent(new Event('resize')); } catch (e) { /* старый браузер */ }
+        requestAnimationFrame(function () {
+          var r = собрать();
+          if (r.jpg) итог(r); else requestAnimationFrame(function () { итог(собрать()); });
+        });
+        setTimeout(function () { итог(собрать()); }, 2500);           // в фоне кадры могут не идти — тогда так
+        return 'жду';
+      } catch (e) { итог({ ошибка: String((e && e.message) || e).slice(0, 120) }); return 'ошибка'; }
+    },
+    canvasShotResult: function () { return window.__podborКадр || ''; },
     // Снимок непонятной страницы — сессии разработки: подписи кнопок (без цифр — там бывает адрес), ссылки, сколько цен,
     // кусок вокруг первой цены и начало текста страницы. Куки, адрес доставки и имя сюда не попадают.
     diag: function () {
