@@ -1610,29 +1610,31 @@ function чистый(html) {
   const t = document.createElement('template');
   t.innerHTML = String(html);
   const out = document.createDocumentFragment();
-  (function идти(из, в) {
+  // 18.12 (Ильнур: «агент… дал варианты шкафов… ссылки были неактивны»): голый адрес в оформленном ответе — тоже ссылка
+  // (раньше ссылкой становился только адрес в ответе без оформления); внутри <a>, <code>, <pre> — как есть
+  (function идти(из, в, безСсылок) {
     Array.prototype.forEach.call(из.childNodes, (n) => {
-      if (n.nodeType === 3) { в.appendChild(document.createTextNode(n.nodeValue)); return; }
+      if (n.nodeType === 3) { в.appendChild(безСсылок ? document.createTextNode(n.nodeValue) : текстом(n.nodeValue)); return; }
       if (n.nodeType !== 1) return;
       const имя = String(n.nodeName).toUpperCase();
       if (ВОН[имя]) return;
       const тег = МОЖНО[имя];
-      if (!тег) { идти(n, в); return; }
+      if (!тег) { идти(n, в, безСсылок); return; }
       if (тег === 'br') { в.appendChild(document.createTextNode('\n')); return; }
       const спойлер = имя === 'TG-SPOILER' || (имя === 'SPAN' && /(^|\s)tg-spoiler(\s|$)/.test(n.getAttribute('class') || ''));
-      if (тег === 'span' && !спойлер) { идти(n, в); return; }
+      if (тег === 'span' && !спойлер) { идти(n, в, безСсылок); return; }
       let адрес = '';
-      if (тег === 'a') { адрес = String(n.getAttribute('href') || '').trim(); if (!АДРЕС.test(адрес)) { идти(n, в); return; } }
+      if (тег === 'a') { адрес = String(n.getAttribute('href') || '').trim(); if (!АДРЕС.test(адрес)) { идти(n, в, true); return; } }
       if (тег === 'pre') { const таб = таблицаИзPre(n.textContent || ''); if (таб) { в.appendChild(таб); return; } }
       const el = document.createElement(тег);
       if (тег === 'a') { el.setAttribute('data-u', адрес); el.setAttribute('role', 'link'); }
       if (спойлер) el.className = 'spoiler';
       // 16.12 (Ильнур: «ответы каждого ИИ полностью сверни… чтоб не мелькало»): цитата с первой строкой «▸ …» — одной строкой
       if (тег === 'blockquote' && n.hasAttribute('expandable')) el.className = /^\s*▸/.test(n.textContent || '') ? 'fold one' : 'fold';
-      идти(n, el);
+      идти(n, el, безСсылок || тег === 'a' || тег === 'code' || тег === 'pre');
       в.appendChild(el);
     });
-  })(t.content, out);
+  })(t.content, out, false);
   return out;
 }
 function текстом(s) {
