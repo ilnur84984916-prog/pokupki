@@ -11,7 +11,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.0'
+$ВЕРСИЯ = '1.1'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -53,7 +53,7 @@ function Чисто([string]$т) { return ([string]$т -replace '\s+', ' ').Trim
 # ───────────────────────────── Windows: экран, мышь, клавиатура, окна (в проверке — подделка) ─────────────────────────────
 if (-not $Тест) {
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, WindowsBase
-  Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+  $КодCs = @'
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -265,6 +265,21 @@ namespace RukiPc {
   }
 }
 '@
+  # ⚡ 19.12 «Ускорение»: собранный код — в файле рядом (ruki-pc-<отпечаток>.dll): следующий запуск не ждёт сборки 1–3 с.
+  # Не вышло (антивирус, нет места) — собираем в памяти, как раньше.
+  $Собрано = $false
+  try {
+    $отп = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($КодCs + $PSVersionTable.PSVersion))).Replace('-', '').Substring(0, 12)
+    $Dll = Join-Path $Папка ('ruki-pc-' + $отп + '.dll')
+    if (-not (Test-Path -LiteralPath $Dll)) {
+      Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition $КодCs -OutputAssembly $Dll -OutputType Library -ErrorAction Stop
+    }
+    if (-not ('RukiPc.W' -as [type])) { Add-Type -LiteralPath $Dll -ErrorAction Stop }
+    $Собрано = [bool]('RukiPc.W' -as [type])
+    Get-ChildItem -LiteralPath $Папка -Filter 'ruki-pc-*.dll' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $Dll } |
+      Remove-Item -Force -ErrorAction SilentlyContinue
+  } catch { $Собрано = $false }
+  if (-not $Собрано) { Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition $КодCs }
   [RukiPc.W]::Dpi()
 }
 
