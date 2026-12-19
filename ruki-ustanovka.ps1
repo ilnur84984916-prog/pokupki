@@ -34,6 +34,19 @@ if (-not (Test-Path $mf)) {
 $версия = ([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($mf)) | ConvertFrom-Json).version
 Скажи ("✅ Расширение $версия — в папке $Ext") 'Green'
 
+# 2а. имя компьютера (19.12; Ильнур: «Делай компьютеры») — «Ноутбук», «Кафе»: в теме Мастерской потом «через кафе: …». Один раз:
+# komp.json рядом с расширением (обновление его не трогает); расширение берёт имя оттуда. Поменять — в окошке «Рук».
+$Имя = Join-Path $Ext 'komp.json'
+if (-not (Test-Path $Имя)) {
+  $комп = if ($env:COMPUTERNAME) { $env:COMPUTERNAME } else { 'Компьютер' }
+  $ответ = if ($env:RUKI_IMYA) { $env:RUKI_IMYA } elseif ($БезОкон) { '' } else { Read-Host "Как назвать этот компьютер? Например: Ноутбук, Кафе, Дом (Enter — «$комп»)" }
+  $ответ = ([string]$ответ -replace '[\x00-\x1f<>"]', ' ').Trim()
+  if ($ответ.Length -gt 30) { $ответ = $ответ.Substring(0, 30) }
+  if (-not $ответ) { $ответ = $комп }
+  [IO.File]::WriteAllText($Имя, (@{ 'имя' = $ответ } | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding($false)))
+  Скажи ("✅ Этот компьютер в Мастерской — «$ответ» (поменять — значок «Руки» → «Этот компьютер»)") 'Green'
+}
+
 # 3. задача: раз в час, скрыто
 if (-not $БезЗадачи) {
   $готово = $false
