@@ -11,7 +11,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.1'
+$ВЕРСИЯ = '1.2'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -109,6 +109,7 @@ namespace RukiPc {
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
     [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
 
     public static void Dpi() {
       try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch (Exception) { }
@@ -209,6 +210,18 @@ namespace RukiPc {
       return o;
     }
     public static Okno Fore() { IntPtr h = GetForegroundWindow(); return h == IntPtr.Zero ? null : Info(h); }
+    // 🖱 19.12: где в окне Chrome сама страница (без вкладок и адресной строки) — чтобы настоящая мышь шла точно к месту нажатия
+    public static int[] View(long hl) {
+      int[] best = null; long area = 0;
+      EnumChildWindows(new IntPtr(hl), delegate (IntPtr c, IntPtr l) {
+        StringBuilder cl = new StringBuilder(256); GetClassName(c, cl, 256);
+        if (cl.ToString() != "Chrome_RenderWidgetHostHWND" || !IsWindowVisible(c)) return true;
+        RECT r; GetWindowRect(c, out r); long a = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
+        if (a > area) { area = a; best = new int[] { r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top }; }
+        return true;
+      }, IntPtr.Zero);
+      return best;
+    }
     public static List<Okno> Windows() {
       List<Okno> list = new List<Okno>();
       EnumWindows(delegate (IntPtr h, IntPtr l) {
@@ -317,8 +330,10 @@ function W-Плашка([bool]$вкл) {
 function W-Насос { if (-not $Тест) { try { [RukiPc.W]::Pump() } catch { } } }
 function Окно-Из($о) {
   if ($null -eq $о) { return $null }
-  if ($Тест) { return @{ h = [long]$о.h; заголовок = [string]$о.заголовок; процесс = [string]$о.процесс; класс = [string]$о.класс; свёрнуто = [bool]$о.свёрнуто } }
-  return @{ h = [long]$о.H; заголовок = [string]$о.Title; процесс = [string]$о.Proc; класс = [string]$о.Cls; свёрнуто = [bool]$о.Min }
+  if ($Тест) { return @{ h = [long]$о.h; заголовок = [string]$о.заголовок; процесс = [string]$о.процесс; класс = [string]$о.класс; свёрнуто = [bool]$о.свёрнуто
+                          x = [int]$о.x; y = [int]$о.y; w = [int]$о.w; ht = [int]$о.ht; вид = $о.вид } }
+  return @{ h = [long]$о.H; заголовок = [string]$о.Title; процесс = [string]$о.Proc; класс = [string]$о.Cls; свёрнуто = [bool]$о.Min
+            x = [int]$о.X; y = [int]$о.Y; w = [int]$о.W; ht = [int]$о.Ht }
 }
 function W-Окна {
   if ($Тест) { $ф = Фейк; return @($ф.окна | ForEach-Object { Окно-Из $_ }) }
@@ -329,6 +344,10 @@ function W-Активное {
   return (Окно-Из ([RukiPc.W]::Fore()))
 }
 function W-Вперёд([long]$h) { if ($Тест) { Действие "окно $h"; return $true }; return [RukiPc.W]::Activate($h) }
+function W-Страница($о) { # @(x, y, w, h) самой страницы в окне Chrome; нет — $null
+  if ($Тест) { if ($о.вид) { return @([int]$о.вид[0], [int]$о.вид[1], [int]$о.вид[2], [int]$о.вид[3]) }; return $null }
+  return [RukiPc.W]::View([long]$о.h)
+}
 
 # UI Automation: что есть в окне — кнопки, поля, пункты; на Linux — из подделки
 $ТИПЫ = @{ Button = 'кнопка'; SplitButton = 'кнопка'; Edit = 'поле'; ComboBox = 'список'; ListItem = 'пункт'; MenuItem = 'меню';
@@ -637,7 +656,7 @@ $СИН = @{ screen = 'экран'; windows = 'окна'; window = 'окно'; e
   run = 'запусти'; 'открой' = 'запусти'; ps = 'повершелл'; powershell = 'повершелл'; 'пш' = 'повершелл'; scroll = 'колесо'; 'листай' = 'колесо';
   drag = 'тащи'; text = 'текст'; shot = 'снимок'; hover = 'мышь'; 'наведи' = 'мышь'; wait = 'жди'; ping = 'пинг'; type2 = 'впиши' }
 $КОМАНДЫ = @('экран', 'снимок', 'окна', 'окно', 'элементы', 'текст', 'нажми', 'впиши', 'клик', 'двойной', 'правый', 'мышь', 'тащи', 'колесо',
-  'печатай', 'клавиши', 'запусти', 'повершелл', 'жди', 'пинг')
+  'печатай', 'клавиши', 'запусти', 'повершелл', 'жди', 'пинг', 'укажи')
 function Кадр($р) { # снимок после шага (агент смотрит сам, Ильнуру не уходит)
   Start-Sleep -Milliseconds 550
   $р.снимок = 'data:image/jpeg;base64,' + (Снимок-Б64); $р.кадр = $true
@@ -671,6 +690,17 @@ function Центр($эл) {
   $x = [int]($эл.x + $эл.w / 2); $y = [int]($эл.y + $эл.h / 2)
   $вне = ($x -lt $Сост.x0 -or $y -lt $Сост.y0 -or $x -ge $Сост.x0 + $Сост.w -or $y -ge $Сост.y0 + $Сост.h)
   return @($x, $y, $вне)
+}
+# 🖱 1.2 (19.12, Ильнур: «мышь курсор не двигался. мышь стояла на месте. Исправь»): шаги без нажатия — переключить окно, запустить
+# программу, прочитать окно — тоже ведут настоящую мышь: к заголовку окна, с которым Руки сейчас работают. Не нажимает.
+function К-Окну($о, [bool]$всегда) {
+  if ($null -eq $о -or $о.свёрнуто -or [int]$о.w -lt 40 -or [int]$о.ht -lt 30) { return }
+  $м = W-Курсор
+  $внутри = ([int]$м[0] -ge $о.x -and [int]$м[0] -lt $о.x + $о.w -and [int]$м[1] -ge $о.y -and [int]$м[1] -lt $о.y + $о.ht)
+  if ($внутри -and -not $всегда) { return }
+  $x = [int]($о.x + $о.w / 2); $y = [int]($о.y + [Math]::Min(16, [int]($о.ht / 2)))
+  $x = [Math]::Max($Сост.x0 + 3, [Math]::Min($Сост.x0 + $Сост.w - 4, $x)); $y = [Math]::Max($Сост.y0 + 3, [Math]::Min($Сост.y0 + $Сост.h - 4, $y))
+  W-Мышь $x $y
 }
 function Нажать-Точку([int]$x, [int]$y, [string]$кнопка, [int]$раз) {
   W-Мышь $x $y
@@ -728,6 +758,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
       Окно-Проверить $о 'окно'
       Стоп-Проверить
       $вышло = W-Вперёд ([long]$о.h)
+      if ($вышло) { К-Окну $о $true }
       $Сост.элементы = @()
       $т = if ($вышло) { '🪟 Активно «' + $о.заголовок + '». Что в нём нажать — `система элементы`.' } else { '⚠️ Windows не дала поднять «' + $о.заголовок + '» — нажми на него мышью: `система экран`, потом `система клик X Y`.' }
       $ответ = @{ текст = $т }
@@ -736,6 +767,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
     { $_ -in @('элементы', 'текст') } {
       if ($null -eq $акт) { throw 'активного окна нет — `система окна`' }
       Окно-Проверить $акт $что
+      К-Окну $акт $false
       $найдено = W-Элементы ([long]$акт.h)
       $все = @($найдено.список)
       if ($что -eq 'текст') {
@@ -892,7 +924,35 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
     'запусти' {
       $о = Запустить $р $да
       $Сост.элементы = @()
-      if ($кадр) { Start-Sleep -Milliseconds 1500; return (Кадр $о) }; return $о
+      $было = if ($акт) { [long]$акт.h } else { 0 }
+      $ч = [Diagnostics.Stopwatch]::StartNew(); $новое = $null
+      while ($ч.ElapsedMilliseconds -lt $(if ($Тест) { 300 } else { 3000 })) {
+        $а = W-Активное
+        if ($а -and [long]$а.h -ne $было) { $новое = $а; break }
+        W-Насос; Start-Sleep -Milliseconds 100
+      }
+      if ($новое) { К-Окну $новое $true }
+      if ($кадр) { Start-Sleep -Milliseconds $(if ($новое) { 500 } else { 1500 }); return (Кадр $о) }; return $о
+    }
+    'укажи' {
+      # 🖱 1.2: нажатие на странице в Chrome (расширение жмёт без мыши Windows) — настоящая мышь едет туда же, окно агента — вперёд.
+      # `укажи <доля X> <доля Y> <заголовок вкладки…>`; доли — от размера страницы (0…1). Мышь в углу — «⛔», и расширение не жмёт.
+      if ($р.Count -lt 3 -or $р[0] -notmatch '^[\d.]+$' -or $р[1] -notmatch '^[\d.]+$') { throw 'как: `укажи <доля X> <доля Y> <заголовок вкладки>`' }
+      Стоп-Проверить
+      $ки = [Globalization.CultureInfo]::InvariantCulture
+      $дх = [Math]::Min(1.0, [Math]::Max(0.0, [double]::Parse($р[0], $ки))); $ду = [Math]::Min(1.0, [Math]::Max(0.0, [double]::Parse($р[1], $ки)))
+      $заг = Чисто ((@($р | Select-Object -Skip 2) -join ' '))
+      if ($заг.Length -gt 40) { $заг = $заг.Substring(0, 40) }
+      $хромы = @(W-Окна | Where-Object { (Чисто $_.процесс) -match '^(chrome|msedge|yandex|browser)$' })
+      $о = $хромы | Where-Object { $заг -and (Чисто $_.заголовок).Contains($заг) } | Sort-Object @{ e = { if ($акт -and $_.h -eq $акт.h) { 0 } else { 1 } } } | Select-Object -First 1
+      if (-not $о) { return @{ текст = '🖱 Окно Chrome со страницей не нашёл — мышь осталась на месте.'; мимо = $true } }
+      if (-not $акт -or [long]$акт.h -ne [long]$о.h) { $null = W-Вперёд ([long]$о.h) }
+      $с = W-Страница $о
+      if (-not $с) { $с = @(([int]$о.x + 8), ([int]$о.y + [int]([int]$о.ht * 0.12)), ([int]$о.w - 16), ([int]([int]$о.ht * 0.86))) }
+      $x = [int]([int]$с[0] + $дх * [int]$с[2]); $y = [int]([int]$с[1] + $ду * [int]$с[3])
+      if ($x -le $Сост.x0 + 2 -and $y -le $Сост.y0 + 2) { $x = $Сост.x0 + 3; $y = $Сост.y0 + 3 }
+      W-Мышь $x $y
+      return @{ текст = ('🖱 Мышь — к месту на странице @' + (ВКадр $x $y) + '.') }
     }
     'повершелл' { return (ПШ ($р -join ' ') $да) }
   }
