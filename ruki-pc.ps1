@@ -1,0 +1,948 @@
+﻿# 🖐 «Руки Мастерской» — весь компьютер (19.12; Ильнур: «надо чтоб руки могли по моему запросу лазить везде сайты меню пуск
+# настройки и прочее, повершелл. полноценная замена пользователя. без оплат и паролей»; на вопросы: «1. ноутбук этот 2. Можно
+# 3. повершел которые без вопроса сразу. И пока оставим да на каждую через мастерскую»).
+#
+# Программа для расширения «Руки» (native messaging Chrome): Chrome запускает её сам, когда агенту нужен экран, мышь, клавиатура,
+# окна, «Пуск» или PowerShell, и закрывает, когда расширение отключилось. Своего порта нет, ничего не слушает, без прав
+# администратора, ничего не ставит — Windows PowerShell 5.1 и .NET. Ставит и обновляет её ruki-obnovit.ps1 (раз в час).
+# Правила: оплату и банки — никогда; пароли не вписывает; решающие кнопки («Сохранить», «Удалить», «Провести»…), ввод в консоль
+# и «Выполнить», PowerShell, который что-то меняет, — только с «да» Ильнура (флаг «да» ставит n8n по его ответу в теме).
+# Мышь в левый верхний угол экрана — Руки стоят 3 минуты. RUKI_PC_TEST=1 — проверка без Windows (test_ruki_pc.js).
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$WarningPreference = 'SilentlyContinue'
+$ВЕРСИЯ = '1.0'
+$Тест = [bool]$env:RUKI_PC_TEST
+$Аргументы = @($args)
+$Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+$ЖурналФ = if ($env:RUKI_PC_LOG) { $env:RUKI_PC_LOG } else { Join-Path $Папка 'ruki-pc.log' }
+$КАДР_Ш = 1600; $КАДР_В = 1000
+
+# Оплату не трогаем никогда, даже с «да»; банки — окна с такими заголовками; решающие — только с «да».
+$БАНК = 'сбербанк|sberbank|сбер ?бизнес|т-банк|tbank|тинькофф|tinkoff|альфа.?банк|alfa.?bank|альфа-клик|alfa-click|\bвтб\b|\bvtb\b|' +
+        'газпромбанк|райффайзен|raiffeisen|совкомбанк|почта банк|росбанк|мтс банк|озон банк|ozon bank|уралсиб|ак барс|akbars|' +
+        'банк-клиент|клиент-банк|интернет-банк|ibank|юmoney|yoomoney|qiwi|webmoney'
+$ОПЛАТА = '^(оплатить|оплата|оплачу|перевести|перевод денег|pay|pay now|оформить и оплатить)(?![а-яёa-z])'
+$РЕШАЮЩИЕ = '^(оформить|подтвердить|отправить|записаться|забронировать|заказать|купить|сделать заказ|подать|подписать|удалить|' +
+            'стереть|очистить|отменить заказ|сохранить|записать|провести|применить|установить|переустановить|сбросить|' +
+            'восстановить|форматировать|завершить|перезагрузить|выключить компьютер|send|submit|place order|checkout|book|buy|' +
+            'order|confirm|delete|remove|erase|save|apply|install|uninstall|reset|format|restart|shut ?down|end task)(?![а-яёa-z])'
+$ПАРОЛЬ_ОКНО = 'парол|password|учетн\S* данн|учётн\S* данн|credential|безопасность windows|windows security|пин-код|pin-код|\bpin\b'
+$КОНСОЛЬ = '^(cmd|powershell|powershell_ise|pwsh|windowsterminal|wt|conhost|openconsole|bash|wsl|ubuntu\S*|regedit|mmc|gpedit)$'
+$ОПАСНЫЕ_ПРОГ = '^(cmd|powershell|powershell_ise|pwsh|wt|windowsterminal|regedit|regedt32|gpedit|diskpart|format|mmc|bcdedit|reg|' +
+                'sc|net|net1|schtasks|taskkill|shutdown|cipher|wmic|msiexec|rundll32|mshta|wscript|cscript|certutil|bitsadmin|' +
+                'vssadmin|wbadmin|takeown|icacls|attrib|del|erase|rd|rmdir)(\.exe)?$'
+# в PowerShell — никогда, даже с «да»: пароли, ключи, секреты
+$СЕКРЕТЫ = 'credential|securestring|password|парол|secret|секрет|bitlocker|recoverypassword|clipboard|\btoken|токен|\.ssh|id_rsa|' +
+           '\.kdbx|wallet|cookies|login data|\.n8nkey|writer_secret|dpapi|protectdata|wlan|wi-?fi.*key|netsh'
+
+# Имена переменных PowerShell не различают регистр: $сост в функции затёр бы это состояние — локальные называть иначе.
+$Сост = @{ x0 = 0; y0 = 0; w = 0; h = 0; масштаб = 1.0; окна = @(); элементы = @(); стопДо = [datetime]::MinValue; последнее = [datetime]::Now }
+$Script:Действия = New-Object System.Collections.Generic.List[string]
+
+function Запись([string]$т) {
+  try {
+    Add-Content -LiteralPath $ЖурналФ -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $т) -Encoding UTF8
+    if ((Get-Item -LiteralPath $ЖурналФ).Length -gt 300KB) {
+      $х = Get-Content -LiteralPath $ЖурналФ -Tail 300 -Encoding UTF8; Set-Content -LiteralPath $ЖурналФ -Value $х -Encoding UTF8
+    }
+  } catch { }
+}
+function Чисто([string]$т) { return ([string]$т -replace '\s+', ' ').Trim().ToLower().Replace('ё', 'е') }
+
+# ───────────────────────────── Windows: экран, мышь, клавиатура, окна (в проверке — подделка) ─────────────────────────────
+if (-not $Тест) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, WindowsBase
+  Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace RukiPc {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct IU { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+  [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public IU u; }
+
+  public class Okno { public long H; public string Title; public string Proc; public string Cls; public int X; public int Y; public int W; public int Ht; public bool Min; }
+
+  public class Over : Form {
+    public Over() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { CreateParams cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x80 | 0x20 | 0x8 | 0x80000; return cp; } }
+  }
+
+  public static class W {
+    public delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
+    [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] i, int size);
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+    [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr h, uint a);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+
+    public static void Dpi() {
+      try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch (Exception) { }
+      try { SetProcessDPIAware(); } catch (Exception) { }
+    }
+
+    public static int[] Cursor() { POINT p; GetCursorPos(out p); return new int[] { p.X, p.Y }; }
+    public static int[] Screen() { Rectangle r = SystemInformation.VirtualScreen; return new int[] { r.X, r.Y, r.Width, r.Height }; }
+
+    static string Jpeg(Bitmap b, long q) {
+      ImageCodecInfo codec = null;
+      foreach (ImageCodecInfo c in ImageCodecInfo.GetImageEncoders()) if (c.MimeType == "image/jpeg") codec = c;
+      EncoderParameters ep = new EncoderParameters(1);
+      ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, q);
+      using (MemoryStream ms = new MemoryStream()) { b.Save(ms, codec, ep); return Convert.ToBase64String(ms.ToArray()); }
+    }
+
+    static void DrawCursor(Graphics g, int x, int y, float k) {
+      PointF[] p = new PointF[] { new PointF(0, 0), new PointF(0, 17), new PointF(4.5f, 13), new PointF(7.5f, 20), new PointF(10.5f, 18.5f), new PointF(7.5f, 12), new PointF(13, 12) };
+      for (int i = 0; i < p.Length; i++) p[i] = new PointF(x + p[i].X * k, y + p[i].Y * k);
+      g.SmoothingMode = SmoothingMode.AntiAlias;
+      using (Brush w = new SolidBrush(Color.White)) g.FillPolygon(w, p);
+      using (Pen b = new Pen(Color.Black, 1.5f * k)) g.DrawPolygon(b, p);
+    }
+
+    // Снимок всего экрана (все мониторы) с мышью, ужатый до maxW×maxH, JPEG в base64
+    public static string Shot(int maxW, int maxH, long q) {
+      Rectangle r = SystemInformation.VirtualScreen;
+      double s = Math.Min(1.0, Math.Min((double)maxW / r.Width, (double)maxH / r.Height));
+      int ow = Math.Max(1, (int)Math.Round(r.Width * s)), oh = Math.Max(1, (int)Math.Round(r.Height * s));
+      using (Bitmap full = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) {
+        using (Graphics g = Graphics.FromImage(full)) {
+          g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
+          POINT p; GetCursorPos(out p);
+          DrawCursor(g, p.X - r.X, p.Y - r.Y, (float)Math.Max(1.0, 1.0 / Math.Max(s, 0.3)));
+        }
+        if (s >= 0.999) return Jpeg(full, q);
+        using (Bitmap small = new Bitmap(ow, oh, PixelFormat.Format24bppRgb)) {
+          using (Graphics g2 = Graphics.FromImage(small)) { g2.InterpolationMode = InterpolationMode.HighQualityBicubic; g2.DrawImage(full, 0, 0, ow, oh); }
+          return Jpeg(small, q);
+        }
+      }
+    }
+
+    // Мышь — видно глазом: плавно, ~250 мс
+    public static void Move(int x, int y, int ms) {
+      POINT p; GetCursorPos(out p);
+      int steps = Math.Max(1, ms / 15);
+      for (int i = 1; i <= steps; i++) {
+        double t = (double)i / steps; t = t < 0.5 ? 2 * t * t : 1 - Math.Pow(-2 * t + 2, 2) / 2;
+        SetCursorPos((int)Math.Round(p.X + (x - p.X) * t), (int)Math.Round(p.Y + (y - p.Y) * t));
+        Thread.Sleep(15);
+      }
+      SetCursorPos(x, y);
+    }
+    static void Mouse(uint flags, int data) {
+      INPUT[] i = new INPUT[1]; i[0].type = 0; i[0].u.mi.dwFlags = flags; i[0].u.mi.mouseData = unchecked((uint)data);
+      SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+    }
+    public static void MouseButton(string b, bool down) {
+      uint f = b == "right" ? (down ? 0x8u : 0x10u) : b == "middle" ? (down ? 0x20u : 0x40u) : (down ? 0x2u : 0x4u);
+      Mouse(f, 0);
+    }
+    public static void Click(string b, int count) {
+      for (int i = 0; i < count; i++) { MouseButton(b, true); Thread.Sleep(35); MouseButton(b, false); Thread.Sleep(count > 1 ? 70 : 40); }
+    }
+    public static void Wheel(int clicks) { Mouse(0x0800, clicks * 120); }
+
+    static bool Ext(ushort vk) { return (vk >= 0x21 && vk <= 0x28) || vk == 0x2D || vk == 0x2E || vk == 0x5B || vk == 0x5C || vk == 0x6F || vk == 0x90 || vk == 0xA3 || vk == 0xA5; }
+    public static void Key(ushort vk, bool up) {
+      INPUT[] i = new INPUT[1]; i[0].type = 1; i[0].u.ki.wVk = vk; i[0].u.ki.wScan = (ushort)MapVirtualKey(vk, 0);
+      i[0].u.ki.dwFlags = (up ? 2u : 0u) | (Ext(vk) ? 1u : 0u);
+      SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+    }
+    public static void Combo(ushort[] vks) {
+      for (int i = 0; i < vks.Length; i++) { Key(vks[i], false); Thread.Sleep(25); }
+      for (int i = vks.Length - 1; i >= 0; i--) { Key(vks[i], true); Thread.Sleep(15); }
+    }
+    public static void TypeText(string s) {
+      foreach (char ch in s) {
+        if (ch == '\r') continue;
+        if (ch == '\n') { Combo(new ushort[] { 0x0D }); continue; }
+        INPUT[] i = new INPUT[2];
+        i[0].type = 1; i[0].u.ki.wScan = ch; i[0].u.ki.dwFlags = 0x4;
+        i[1] = i[0]; i[1].u.ki.dwFlags = 0x4 | 0x2;
+        SendInput(2, i, Marshal.SizeOf(typeof(INPUT)));
+        Thread.Sleep(6);
+      }
+    }
+
+    static Okno Info(IntPtr h) {
+      Okno o = new Okno(); o.H = h.ToInt64();
+      int n = GetWindowTextLength(h); StringBuilder sb = new StringBuilder(n + 2); GetWindowText(h, sb, n + 2); o.Title = sb.ToString();
+      StringBuilder cl = new StringBuilder(256); GetClassName(h, cl, 256); o.Cls = cl.ToString();
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      try { o.Proc = Process.GetProcessById((int)pid).ProcessName; } catch (Exception) { o.Proc = ""; }
+      RECT r; GetWindowRect(h, out r); o.X = r.Left; o.Y = r.Top; o.W = r.Right - r.Left; o.Ht = r.Bottom - r.Top; o.Min = IsIconic(h);
+      return o;
+    }
+    public static Okno Fore() { IntPtr h = GetForegroundWindow(); return h == IntPtr.Zero ? null : Info(h); }
+    public static List<Okno> Windows() {
+      List<Okno> list = new List<Okno>();
+      EnumWindows(delegate (IntPtr h, IntPtr l) {
+        if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true;
+        if ((GetWindowLong(h, -20) & 0x80) != 0) return true;
+        int cloaked = 0; try { DwmGetWindowAttribute(h, 14, out cloaked, 4); } catch (Exception) { }
+        if (cloaked != 0 || GetWindowTextLength(h) == 0) return true;
+        Okno o = Info(h);
+        if (o.Cls == "Progman" || o.Cls == "Shell_TrayWnd" || o.Cls == "RukiOver") return true;
+        list.Add(o);
+        return true;
+      }, IntPtr.Zero);
+      return list;
+    }
+    public static bool Activate(long hl) {
+      IntPtr h = new IntPtr(hl);
+      if (IsIconic(h)) ShowWindow(h, 9);
+      IntPtr fg = GetForegroundWindow(); uint pid; uint t = GetWindowThreadProcessId(fg, out pid); uint me = GetCurrentThreadId();
+      bool att = t != me && AttachThreadInput(me, t, true);
+      BringWindowToTop(h); bool ok = SetForegroundWindow(h);
+      if (att) AttachThreadInput(me, t, false);
+      if (!ok || GetForegroundWindow() != h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
+      Thread.Sleep(120);
+      return GetForegroundWindow() == h;
+    }
+
+    // Видно, что работают Руки: плашка внизу экрана и кружок на месте нажатия (в снимки не попадают)
+    static Over banner;
+    static string bannerText = "";
+    public static void Banner(string text) {
+      if (banner == null || banner.IsDisposed) {
+        banner = new Over(); banner.BackColor = Color.FromArgb(28, 28, 32); banner.Opacity = 0.9;
+        banner.Paint += delegate (object s, PaintEventArgs e) {
+          e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+          using (Font f = new Font("Segoe UI", 10f)) using (Brush br = new SolidBrush(Color.White)) e.Graphics.DrawString(bannerText, f, br, 14, 7);
+        };
+      }
+      bannerText = text;
+      Size sz; using (Font f = new Font("Segoe UI", 10f)) sz = TextRenderer.MeasureText(text, f);
+      Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
+      banner.Bounds = new Rectangle(wa.Left + (wa.Width - sz.Width - 28) / 2, wa.Bottom - sz.Height - 14 - 16, sz.Width + 28, sz.Height + 14);
+      if (!banner.Visible) { banner.Show(); try { SetWindowDisplayAffinity(banner.Handle, 0x11); } catch (Exception) { } }
+      banner.Invalidate(); Application.DoEvents();
+    }
+    public static void BannerHide() { if (banner != null && !banner.IsDisposed && banner.Visible) { banner.Hide(); Application.DoEvents(); } }
+    public static void Pump() { Application.DoEvents(); }
+    public static void Ripple(int x, int y) {
+      Over f = new Over(); f.BackColor = Color.Magenta; f.TransparencyKey = Color.Magenta; f.Bounds = new Rectangle(x - 22, y - 22, 44, 44);
+      f.Paint += delegate (object s, PaintEventArgs e) { using (Pen p = new Pen(Color.FromArgb(255, 140, 0), 4)) e.Graphics.DrawEllipse(p, 4, 4, 35, 35); };
+      f.Show(); try { SetWindowDisplayAffinity(f.Handle, 0x11); } catch (Exception) { }
+      DateTime t = DateTime.Now; while ((DateTime.Now - t).TotalMilliseconds < 320) { Application.DoEvents(); Thread.Sleep(15); }
+      f.Close(); f.Dispose(); Application.DoEvents();
+    }
+  }
+}
+'@
+  [RukiPc.W]::Dpi()
+}
+
+# Подделка для проверки на Linux: состояние экрана — из файла RUKI_PC_FAKE (перечитывается на каждую команду), действия — в журнал ответа
+$Script:ФейкМышь = $null
+function Фейк { if ($env:RUKI_PC_FAKE -and (Test-Path -LiteralPath $env:RUKI_PC_FAKE)) { return (Get-Content -LiteralPath $env:RUKI_PC_FAKE -Raw -Encoding UTF8 | ConvertFrom-Json) }; return $null }
+function Действие([string]$т) { $Script:Действия.Add($т) }
+$ФЕЙК_JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=='
+
+function W-Экран { # @(x0, y0, w, h)
+  if (-not $Тест) { return [RukiPc.W]::Screen() }
+  $ф = Фейк; if ($ф -and $ф.экран) { return @([int]$ф.экран.x, [int]$ф.экран.y, [int]$ф.экран.w, [int]$ф.экран.h) }
+  return @(0, 0, 1920, 1080)
+}
+function W-Курсор {
+  if (-not $Тест) { return [RukiPc.W]::Cursor() }
+  if ($null -eq $Script:ФейкМышь) { $ф = Фейк; $Script:ФейкМышь = if ($ф -and $ф.курсор) { @([int]$ф.курсор[0], [int]$ф.курсор[1]) } else { @(500, 400) } }
+  return $Script:ФейкМышь
+}
+function W-Снимок([long]$качество) {
+  if ($Тест) { Действие 'снимок'; return $ФЕЙК_JPEG }
+  return [RukiPc.W]::Shot($КАДР_Ш, $КАДР_В, $качество)
+}
+function W-Мышь([int]$x, [int]$y) { if ($Тест) { $Script:ФейкМышь = @($x, $y); Действие "мышь $x,$y"; return }; [RukiPc.W]::Move($x, $y, 260) }
+function W-Кнопка([string]$к, [bool]$вниз) { if ($Тест) { Действие ("кнопка $к " + $(if ($вниз) { 'вниз' } else { 'вверх' })); return }; [RukiPc.W]::MouseButton($к, $вниз) }
+function W-Клик([string]$к, [int]$раз) { if ($Тест) { Действие "клик $к x$раз"; return }; [RukiPc.W]::Click($к, $раз) }
+function W-Колесо([int]$щелчков) { if ($Тест) { Действие "колесо $щелчков"; return }; [RukiPc.W]::Wheel($щелчков) }
+function W-Клавиши([int[]]$vk) { if ($Тест) { Действие ('клавиши ' + (($vk | ForEach-Object { '{0:X2}' -f $_ }) -join '+')); return }; [RukiPc.W]::Combo([uint16[]]$vk) }
+function W-Печать([string]$т) { if ($Тест) { Действие ('печать ' + $т.Length + ' зн.'); return }; [RukiPc.W]::TypeText($т) }
+function W-Волна([int]$x, [int]$y) { if ($Тест) { Действие "волна $x,$y"; return }; try { [RukiPc.W]::Ripple($x, $y) } catch { } }
+function W-Плашка([bool]$вкл) {
+  if ($Тест) { return }
+  try { if ($вкл) { [RukiPc.W]::Banner('Руки Мастерской работают на этом компьютере  ·  остановить: мышь в левый верхний угол экрана') } else { [RukiPc.W]::BannerHide() } } catch { }
+}
+function W-Насос { if (-not $Тест) { try { [RukiPc.W]::Pump() } catch { } } }
+function Окно-Из($о) {
+  if ($null -eq $о) { return $null }
+  if ($Тест) { return @{ h = [long]$о.h; заголовок = [string]$о.заголовок; процесс = [string]$о.процесс; класс = [string]$о.класс; свёрнуто = [bool]$о.свёрнуто } }
+  return @{ h = [long]$о.H; заголовок = [string]$о.Title; процесс = [string]$о.Proc; класс = [string]$о.Cls; свёрнуто = [bool]$о.Min }
+}
+function W-Окна {
+  if ($Тест) { $ф = Фейк; return @($ф.окна | ForEach-Object { Окно-Из $_ }) }
+  return @([RukiPc.W]::Windows() | ForEach-Object { Окно-Из $_ })
+}
+function W-Активное {
+  if ($Тест) { $ф = Фейк; if (-not $ф) { return $null }; return (Окно-Из (@($ф.окна) | Where-Object { [long]$_.h -eq [long]$ф.активное } | Select-Object -First 1)) }
+  return (Окно-Из ([RukiPc.W]::Fore()))
+}
+function W-Вперёд([long]$h) { if ($Тест) { Действие "окно $h"; return $true }; return [RukiPc.W]::Activate($h) }
+
+# UI Automation: что есть в окне — кнопки, поля, пункты; на Linux — из подделки
+$ТИПЫ = @{ Button = 'кнопка'; SplitButton = 'кнопка'; Edit = 'поле'; ComboBox = 'список'; ListItem = 'пункт'; MenuItem = 'меню';
+           TabItem = 'вкладка'; CheckBox = 'галочка'; RadioButton = 'выбор'; Hyperlink = 'ссылка'; TreeItem = 'ветка'; DataItem = 'ячейка';
+           Text = 'текст'; Document = 'документ'; Spinner = 'число'; Slider = 'ползунок'; HeaderItem = 'заголовок'; Custom = 'элемент' }
+function Описать-Эл($эл) {
+  try {
+    $c = $эл.Cached
+    $тип = ([string]$c.ControlType.ProgrammaticName) -replace '^ControlType\.', ''
+    if (-not $ТИПЫ.ContainsKey($тип)) { return $null }
+    $р = $c.BoundingRectangle
+    if ($c.IsOffscreen -or $р.IsEmpty -or [double]::IsInfinity($р.Width) -or $р.Width -lt 2 -or $р.Height -lt 2) { return $null }
+    $имя = ([string]$c.Name -replace '\s+', ' ').Trim()
+    $знач = ''
+    if (-not $c.IsPassword) {
+      try { $в = $эл.GetCachedPropertyValue([System.Windows.Automation.ValuePattern]::ValueProperty); if ($в -is [string]) { $знач = ($в -replace '\s+', ' ').Trim() } } catch { }
+    }
+    if (-not $имя -and -not $знач -and $тип -notin @('Edit', 'ComboBox', 'Document')) { return $null }
+    if ($тип -eq 'Custom' -and -not $имя) { return $null }
+    return @{ имя = $имя; тип = $тип; x = [int]$р.X; y = [int]$р.Y; w = [int]$р.Width; h = [int]$р.Height; пароль = [bool]$c.IsPassword;
+              вкл = [bool]$c.IsEnabled; знач = $знач; эл = $эл }
+  } catch { return $null }
+}
+function W-Элементы([long]$h) {
+  if ($Тест) {
+    $ф = Фейк; $все = @()
+    if ($ф -and $ф.элементы -and $ф.элементы.("$h")) {
+      $все = @($ф.элементы.("$h") | ForEach-Object { @{ имя = [string]$_.имя; тип = [string]$_.тип; x = [int]$_.x; y = [int]$_.y; w = [int]$_.w; h = [int]$_.h;
+        пароль = [bool]$_.пароль; вкл = $true; знач = [string]$_.знач; эл = $null } })
+    }
+    return @{ список = $все; обрезано = $false }
+  }
+  $A = [System.Windows.Automation.AutomationElement]
+  $cr = New-Object System.Windows.Automation.CacheRequest
+  foreach ($п in @($A::NameProperty, $A::ControlTypeProperty, $A::BoundingRectangleProperty, $A::IsOffscreenProperty, $A::IsPasswordProperty,
+                   $A::IsEnabledProperty, $A::ClassNameProperty, [System.Windows.Automation.ValuePattern]::ValueProperty)) { $cr.Add($п) }
+  $cr.TreeFilter = [System.Windows.Automation.Automation]::ControlViewCondition
+  $обход = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  $корни = New-Object System.Collections.Generic.List[object]
+  # открытые меню и всплывающие списки — отдельные окна поверх остальных: их первыми
+  try {
+    $cr.Push()
+    try {
+      $меню = $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
+        (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Menu)))
+    } finally { $cr.Pop() }
+    foreach ($м in $меню) { $корни.Add($м) }
+  } catch { }
+  try { $корни.Add(($A::FromHandle([IntPtr]$h)).GetUpdatedCache($cr)) } catch { }
+  $итог = New-Object System.Collections.Generic.List[object]
+  $часы = [Diagnostics.Stopwatch]::StartNew(); $узлов = 0; $обрезано = $false
+  $стек = New-Object System.Collections.Generic.Stack[object]
+  for ($i = $корни.Count - 1; $i -ge 0; $i--) { $стек.Push(@($корни[$i], 0)) }
+  while ($стек.Count) {
+    if ($часы.ElapsedMilliseconds -gt 6000 -or $узлов -gt 3000 -or $итог.Count -ge 400) { $обрезано = $true; break }
+    $пара = $стек.Pop(); $эл = $пара[0]; $глуб = $пара[1]; $узлов++
+    $о = Описать-Эл $эл
+    if ($о) { $итог.Add($о) }
+    if ($глуб -ge 30) { continue }
+    $дети = New-Object System.Collections.Generic.List[object]
+    try { $д = $обход.GetFirstChild($эл, $cr) } catch { $д = $null }
+    while ($null -ne $д -and $дети.Count -lt 500) { $дети.Add($д); try { $д = $обход.GetNextSibling($д, $cr) } catch { $д = $null } }
+    for ($i = $дети.Count - 1; $i -ge 0; $i--) { $стек.Push(@($дети[$i], $глуб + 1)) }
+  }
+  return @{ список = $итог.ToArray(); обрезано = $обрезано }
+}
+function W-Под([int]$x, [int]$y) { # что под точкой экрана: @{имя; тип}
+  if ($Тест) { $ф = Фейк; if ($ф -and $ф.под) { return @{ имя = [string]$ф.под.имя; тип = [string]$ф.под.тип } }; return @{ имя = ''; тип = '' } }
+  try {
+    $э = [System.Windows.Automation.AutomationElement]::FromPoint((New-Object System.Windows.Point($x, $y)))
+    return @{ имя = ([string]$э.Current.Name).Trim(); тип = ([string]$э.Current.ControlType.ProgrammaticName) -replace '^ControlType\.', '' }
+  } catch { return @{ имя = ''; тип = '' } }
+}
+function W-Фокус {
+  if ($Тест) { $ф = Фейк; if ($ф -and $ф.фокус) { return @{ имя = [string]$ф.фокус.имя; тип = [string]$ф.фокус.тип; пароль = [bool]$ф.фокус.пароль } }; return @{ имя = ''; тип = ''; пароль = $false } }
+  try {
+    $э = [System.Windows.Automation.AutomationElement]::FocusedElement
+    return @{ имя = ([string]$э.Current.Name).Trim(); тип = ([string]$э.Current.ControlType.ProgrammaticName) -replace '^ControlType\.', ''; пароль = [bool]$э.Current.IsPassword }
+  } catch { return @{ имя = ''; тип = ''; пароль = $false } }
+}
+function W-Шаблоном($эл) { # нажать без мыши (элемент за краем экрана): Invoke / Toggle / Select / Expand
+  if ($Тест -or $null -eq $эл) { Действие 'шаблон'; return $true }
+  foreach ($ш in @([System.Windows.Automation.InvokePattern]::Pattern, [System.Windows.Automation.TogglePattern]::Pattern,
+                   [System.Windows.Automation.SelectionItemPattern]::Pattern, [System.Windows.Automation.ExpandCollapsePattern]::Pattern)) {
+    $о = $null
+    if ($эл.TryGetCurrentPattern($ш, [ref]$о)) {
+      if ($о -is [System.Windows.Automation.InvokePattern]) { $о.Invoke() }
+      elseif ($о -is [System.Windows.Automation.TogglePattern]) { $о.Toggle() }
+      elseif ($о -is [System.Windows.Automation.SelectionItemPattern]) { $о.Select() }
+      else { $о.Expand() }
+      return $true
+    }
+  }
+  return $false
+}
+function W-Значение($эл, [string]$т) { # вписать значением (ValuePattern), если поле так умеет и после печати осталось не то
+  if ($Тест -or $null -eq $эл) { return $false }
+  try {
+    $о = $null
+    if (-not $эл.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$о)) { return $false }
+    if ($о.Current.IsReadOnly) { return $false }
+    if ([string]$о.Current.Value -eq $т) { return $true }
+    $о.SetValue($т); return $true
+  } catch { return $false }
+}
+function W-Запустить([string]$что, [string]$арг) {
+  if ($Тест) { Действие ("запуск $что" + $(if ($арг) { " $арг" } else { '' })); return }
+  if ($арг) { Start-Process -FilePath $что -ArgumentList $арг } else { Start-Process -FilePath $что }
+}
+
+# ───────────────────────────── общее: координаты кадра, проверки ─────────────────────────────
+function Размер {
+  $э = W-Экран
+  $Сост.x0 = [int]$э[0]; $Сост.y0 = [int]$э[1]; $Сост.w = [int]$э[2]; $Сост.h = [int]$э[3]
+  $Сост.масштаб = [Math]::Min(1.0, [Math]::Min($КАДР_Ш / [double]$Сост.w, $КАДР_В / [double]$Сост.h))
+}
+function ВЭкран([string]$X, [string]$Y) { # пиксели кадра → точка экрана
+  if ($X -notmatch '^\d+$' -or $Y -notmatch '^\d+$') { throw 'нужны X и Y — пиксели последнего кадра `система экран`: `система клик 640 300`' }
+  $кш = [int][Math]::Round($Сост.w * $Сост.масштаб); $кв = [int][Math]::Round($Сост.h * $Сост.масштаб)
+  if ([int]$X -ge $кш -or [int]$Y -ge $кв) { throw "точка $X,$Y за краем кадра ${кш}×${кв}" }
+  $x = [int][Math]::Round($Сост.x0 + [int]$X / $Сост.масштаб); $y = [int][Math]::Round($Сост.y0 + [int]$Y / $Сост.масштаб)
+  if ($x -le 2 -and $y -le 2) { $x = 3; $y = 3 }          # угол экрана — это «стоп» Ильнура
+  return @($x, $y)
+}
+function ВКадр([int]$x, [int]$y) { return ('' + [int][Math]::Round(($x - $Сост.x0) * $Сост.масштаб) + ',' + [int][Math]::Round(($y - $Сост.y0) * $Сост.масштаб)) }
+function Стоп-Проверить {
+  if ([datetime]::Now -lt $Сост.стопДо) { throw ('⛔ Ильнур остановил Руки (мышь в углу экрана) — до ' + $Сост.стопДо.ToString('HH:mm') + '. Жди или спроси его в теме.') }
+  $м = W-Курсор
+  if ([int]$м[0] -le 1 -and [int]$м[1] -le 1) {
+    $Сост.стопДо = [datetime]::Now.AddMinutes(3)
+    Запись 'стоп: мышь в углу'
+    throw '⛔ Ильнур увёл мышь в левый верхний угол — Руки стоят 3 минуты. Не повторяй: спроси его в теме, продолжать ли.'
+  }
+}
+function Окно-Проверить($о, [string]$что) { # банк — никогда
+  if ($null -eq $о) { return }
+  if ((Чисто ($о.заголовок + ' ' + $о.процесс)) -match $БАНК) {
+    throw ('🛑 Активно окно банка («' + $о.заголовок + '») — Руки здесь ничего не делают: банк и оплата — только Ильнур. Переключись: `система окна`.')
+  }
+}
+function Надпись-Проверить([string]$надпись, [bool]$да, [string]$как) {
+  $н = (Чисто $надпись) -replace '^[^а-яa-z0-9]+', ''
+  if (-not $н) { return }
+  if ($н -match $ОПЛАТА) { throw ('🛑 «' + $надпись + '» — это оплата: её Руки не нажимают никогда, даже с «да». Скажи Ильнуру — он оплатит сам.') }
+  if (-not $да -and $н -match $РЕШАЮЩИЕ) {
+    throw ('🛑 «' + $надпись + '» — решающая кнопка: жму только после «✅ Да, жми» Ильнура. Дойди до неё, сними `система экран` и закончи ' +
+           'ответ строкой `✅ ДА, ЖМИ: <что именно сделаю, где>` — под ответом будут кнопки «✅ Да, жми / ✖️ Нет». Нажмёт «да» — повтори: ' + $как)
+  }
+}
+function Консоль-Проверить($о, [bool]$да, [string]$что) { # консоль, «Выполнить», реестр — только с «да» (или повершелл)
+  if ($null -eq $о -or $да) { return }
+  $п = Чисто $о.процесс
+  $run = ($о.класс -eq '#32770' -and $п -eq 'explorer' -and (Чисто $о.заголовок) -match '^(выполнить|run)$')
+  if ($п -match $КОНСОЛЬ -or $run) {
+    throw ('🛑 Активно «' + $о.заголовок + '» (' + $о.процесс + ') — ' + $что + ' сюда меняет компьютер: только с «да» Ильнура. ' +
+           'Посмотреть — `система повершелл <команда>` (смотрящие идут сразу); поменять — `✅ ДА, ЖМИ: <команда>`, потом `--да`.')
+  }
+}
+function Пароль-Проверить($о, $фокус) {
+  if ($фокус -and $фокус.пароль) { throw '🛑 Курсор в поле пароля — пароли Руки не вписывают никогда. Пусть Ильнур введёт сам.' }
+  if ($о -and (Чисто $о.заголовок) -match $ПАРОЛЬ_ОКНО) { throw ('🛑 Окно «' + $о.заголовок + '» просит пароль или PIN — их Руки не вписывают. Пусть Ильнур введёт сам.') }
+}
+
+# ───────────────────────────── PowerShell: смотрящее — сразу, меняющее — только с «да» ─────────────────────────────
+$ПШ_МОЖНО = @('select-object', 'where-object', 'sort-object', 'measure-object', 'group-object', 'format-table', 'format-list', 'format-wide',
+  'format-custom', 'out-string', 'out-null', 'convertto-json', 'convertto-csv', 'convertto-html', 'convertfrom-json', 'convertfrom-csv',
+  'select-string', 'test-path', 'test-connection', 'test-netconnection', 'resolve-path', 'split-path', 'join-path', 'compare-object',
+  'foreach-object', 'write-output', 'measure-command', 'start-sleep', 'resolve-dnsname')
+$ПШ_ПРОГ = @{ 'ipconfig' = '^(/all|/displaydns)?$'; 'systeminfo' = '.*'; 'tasklist' = '^[/\w\s:=".*-]*$'; 'hostname' = '^$'; 'whoami' = '^(/\w+\s*)*$';
+  'ping' = '.*'; 'nslookup' = '.*'; 'tracert' = '.*'; 'pathping' = '.*'; 'netstat' = '^(-\w+\s*)*$'; 'getmac' = '^(/\w+\s*)*$'; 'driverquery' = '^(/\w+\s*)*$';
+  'where' = '.*'; 'findstr' = '.*'; 'nvidia-smi' = '^$' }
+function ПШ-Секреты([string]$код) {
+  if ((Чисто $код) -match $СЕКРЕТЫ) { return ('похоже на пароли или ключи («' + $Matches[0] + '») — это Руки не читают и не меняют никогда') }
+  return ''
+}
+function ПШ-Разобрать([string]$код) { # '' — только смотрит, можно сразу; иначе — почему нужно «да»
+  $т = $null; $о = $null
+  $ast = [System.Management.Automation.Language.Parser]::ParseInput($код, [ref]$т, [ref]$о)
+  if ($о -and $о.Count) { return ('не разобрал: ' + $о[0].Message) }
+  foreach ($у in $ast.FindAll({ $true }, $true)) {
+    if ($у -is [System.Management.Automation.Language.InvokeMemberExpressionAst]) { return ('вызывает метод .' + $у.Member.Extent.Text + '()') }
+    if ($у -is [System.Management.Automation.Language.FileRedirectionAst]) { return 'пишет в файл (>)' }
+    if ($у -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+        $у.Left -isnot [System.Management.Automation.Language.VariableExpressionAst]) { return ('меняет «' + $у.Left.Extent.Text + '»') }
+    if ($у -is [System.Management.Automation.Language.VariableExpressionAst] -and $у.VariablePath.DriveName -and
+        $у.VariablePath.DriveName -notin @('env', 'variable', 'global', 'script', 'local', 'private', 'using')) { return ('обращается к ' + $у.Extent.Text) }
+    if ($у -is [System.Management.Automation.Language.CommandAst]) {
+      if ($у.InvocationOperator -ne [System.Management.Automation.Language.TokenKind]::Unknown) { return 'запускает через & или .' }
+      $имя = $у.GetCommandName()
+      if (-not $имя) { return 'команда собирается на лету' }
+      $имя = $имя.ToLower()
+      $ал = Get-Alias -Name ([WildcardPattern]::Escape($имя)) -ErrorAction SilentlyContinue
+      if ($ал) { $имя = ([string]$ал.ResolvedCommandName).ToLower() }
+      $прог = ($имя -replace '\.exe$', '')
+      if ($ПШ_ПРОГ.ContainsKey($прог)) {
+        $хвост = (@($у.CommandElements | Select-Object -Skip 1 | ForEach-Object { $_.Extent.Text }) -join ' ').Trim()
+        if ($хвост -notmatch $ПШ_ПРОГ[$прог]) { return ("$прог с «$хвост»") }
+        continue
+      }
+      if ($имя -eq 'foreach-object') {
+        foreach ($э in @($у.CommandElements | Select-Object -Skip 1)) {
+          if ($э -isnot [System.Management.Automation.Language.ScriptBlockExpressionAst]) { return 'ForEach-Object не со скриптом { … }' }
+        }
+        continue
+      }
+      if ($имя -like 'get-*' -or $ПШ_МОЖНО -contains $имя) { continue }
+      return ("«$имя» что-то меняет или запускает")
+    }
+  }
+  return ''
+}
+function ПШ([string]$код, [bool]$да) {
+  $код = $код.Trim()
+  if (-not $код) { throw 'какую команду? `система повершелл Get-Process | Sort-Object CPU -Desc | Select-Object -First 10`' }
+  $секр = ПШ-Секреты $код
+  if ($секр) { throw ('🛑 PowerShell: ' + $секр + '.') }
+  $почему = ПШ-Разобрать $код
+  if ($почему -and -not $да) {
+    throw ('🛑 PowerShell: ' + $почему + ' — такое только после «✅ Да, жми» Ильнура. Закончи ответ строкой `✅ ДА, ЖМИ: <команда> — ' +
+           'что она сделает` (под ответом будут кнопки), нажмёт «да» — повтори с `--да`. Посмотреть можно сразу: Get-…, Select, Where…')
+  }
+  Запись ('пш' + $(if ($почему) { ' (да)' } else { '' }) + ': ' + $код.Substring(0, [Math]::Min(300, $код.Length)))
+  $ps = [PowerShell]::Create()
+  try {
+    $null = $ps.AddScript($код).AddCommand('Out-String').AddParameter('Width', 160)
+    $ar = $ps.BeginInvoke()
+    $часы = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $ar.AsyncWaitHandle.WaitOne(100)) {
+      W-Насос
+      if ($часы.Elapsed.TotalSeconds -gt 60) { $null = $ps.BeginStop($null, $null); return @{ текст = '⏳ PowerShell: команда шла дольше 60 с — остановил. Сузь её (-First, Where).' } }
+    }
+    $вывод = ''
+    try { $вывод = (@($ps.EndInvoke($ar)) | ForEach-Object { [string]$_ }) -join '' } catch { $вывод = '⚠️ ' + $_.Exception.InnerException.Message + $_.Exception.Message }
+    $ош = @($ps.Streams.Error | Select-Object -First 5 | ForEach-Object { '⚠️ ' + $_.ToString() })
+  } finally { $ps.Dispose() }
+  $вывод = ($вывод -replace "(\r?\n){3,}", "`n`n").Trim()
+  if ($ош.Count) { $вывод = ($вывод + "`n" + ($ош -join "`n")).Trim() }
+  if (-not $вывод) { $вывод = '(пусто)' }
+  $заг = '💻 PowerShell' + $(if ($почему) { ' (с «да»)' } else { '' }) + ":`n"
+  if ($вывод.Length -gt 6000) { return @{ текст = $заг + $вывод.Substring(0, 6000) + "`n…"; полный = $вывод.Substring(0, [Math]::Min(200000, $вывод.Length)) } }
+  return @{ текст = $заг + $вывод }
+}
+
+# ───────────────────────────── «запусти»: программа из «Пуска», путь, ms-settings: ─────────────────────────────
+function Пуск-Папки {
+  if ($env:RUKI_PC_PUSK) { return @($env:RUKI_PC_PUSK) }
+  return @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:USERPROFILE 'Desktop'), (Join-Path $env:PUBLIC 'Desktop'))
+}
+function Найти-Программу([string]$имя) {
+  $н = Чисто $имя
+  $лучшие = @()
+  foreach ($п in Пуск-Папки) {
+    if (-not $п -or -not (Test-Path -LiteralPath $п)) { continue }
+    foreach ($ф in Get-ChildItem -LiteralPath $п -Recurse -File -Include *.lnk, *.url, *.appref-ms -ErrorAction SilentlyContinue) {
+      $б = Чисто $ф.BaseName
+      $оч = if ($б -eq $н) { 4 } elseif ($б.StartsWith($н)) { 3 } elseif ($б.Contains($н)) { 2 } elseif (@($н -split ' ' | Where-Object { $_ -and -not $б.Contains($_) }).Count -eq 0) { 1 } else { 0 }
+      if ($оч -and $б -notmatch 'uninstall|удален|удалить') { $лучшие += @{ оч = $оч; длина = $б.Length; путь = $ф.FullName; имя = $ф.BaseName; вид = 'ярлык' } }
+    }
+  }
+  if (-not $Тест -and (Get-Command Get-StartApps -ErrorAction SilentlyContinue)) {
+    foreach ($а in @(Get-StartApps -ErrorAction SilentlyContinue)) {
+      $б = Чисто $а.Name
+      $оч = if ($б -eq $н) { 4 } elseif ($б.StartsWith($н)) { 3 } elseif ($б.Contains($н)) { 2 } else { 0 }
+      if ($оч) { $лучшие += @{ оч = $оч; длина = $б.Length + 1; путь = ('shell:AppsFolder\' + $а.AppID); имя = $а.Name; вид = 'приложение' } }
+    }
+  }
+  if (-not $лучшие.Count) { return $null }
+  return ($лучшие | Sort-Object @{ e = { $_.оч }; Descending = $true }, @{ e = { $_.длина } } | Select-Object -First 1)
+}
+function Запустить([string[]]$р, [bool]$да) {
+  $что = ($р -join ' ').Trim().Trim('"')
+  if (-not $что) { throw 'что запустить? `система запусти storehouse` · `система запусти ms-settings:display` · `система запусти C:\Путь\прог.exe`' }
+  if ($что -match '^https?://') {
+    if ((Чисто $что) -match $БАНК -or $что -match '(?i)sberbank\.ru|tbank\.ru|alfabank\.ru|vtb\.ru|gazprombank\.ru') { throw '🛑 Банк и оплату Руки не открывают — это Ильнур делает сам.' }
+    W-Запустить $что ''; return @{ текст = "🌐 Открыл в браузере по умолчанию: $что. Сайты удобнее командами браузера (``браузер пк открой …``)." }
+  }
+  if ($что -match '^(ms-settings|shell|ms-[a-z-]+):') { W-Запустить $что ''; return @{ текст = "⚙️ Открыл «$что». Посмотри: ``система экран``." } }
+  $прог = [IO.Path]::GetFileNameWithoutExtension(($что -split '\s+')[0])
+  if (-not $да -and ($прог -match $ОПАСНЫЕ_ПРОГ -or $что -match '\.(ps1|bat|cmd|vbs|js|msi|reg|hta|scr)$')) {
+    throw ("🛑 «$что» может менять компьютер — запуск только с «да» Ильнура. Смотреть — ``система повершелл <команда>``.")
+  }
+  if ($что -match '^[a-z]:\\|^\\\\' -and (Test-Path -LiteralPath $что)) { W-Запустить $что ''; Запись "запуск $что"; return @{ текст = "🚀 Запустил $что. Окно появится за 1–5 с: ``система экран``." } }
+  $н = Найти-Программу $что
+  if ($н) { W-Запустить $н.путь ''; Запись ('запуск ' + $н.имя); return @{ текст = ('🚀 Запустил «' + $н.имя + '» (' + $н.вид + ' из «Пуска»). Окно появится за 1–5 с: `система экран`.') } }
+  $к = Get-Command ($что -split '\s+')[0] -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($к) { W-Запустить $к.Source ''; return @{ текст = ('🚀 Запустил ' + $к.Name + '. Окно появится за 1–5 с: `система экран`.') } }
+  throw ("не нашёл «$что» в «Пуске» и на рабочем столе. Можно так: ``система клавиши win`` → ``система печатай $что`` → ``система экран``.")
+}
+
+# ───────────────────────────── клавиши ─────────────────────────────
+$VK = @{ ctrl = 0x11; control = 0x11; 'контрол' = 0x11; shift = 0x10; 'шифт' = 0x10; alt = 0x12; 'альт' = 0x12; win = 0x5B; 'вин' = 0x5B; 'пуск' = 0x5B;
+  enter = 0x0D; 'ввод' = 0x0D; 'энтер' = 0x0D; esc = 0x1B; escape = 0x1B; tab = 0x09; 'таб' = 0x09; space = 0x20; 'пробел' = 0x20; backspace = 0x08;
+  delete = 0x2E; del = 0x2E; insert = 0x2D; home = 0x24; end = 0x23; pageup = 0x21; pgup = 0x21; pagedown = 0x22; pgdn = 0x22;
+  up = 0x26; 'вверх' = 0x26; down = 0x28; 'вниз' = 0x28; left = 0x25; 'влево' = 0x25; right = 0x27; 'вправо' = 0x27; printscreen = 0x2C; apps = 0x5D; menu = 0x5D }
+function VK-Из([string]$клав) {
+  $клав = $клав.ToLower().Trim()
+  if ($VK.ContainsKey($клав)) { return [int]$VK[$клав] }
+  if ($клав -match '^f([1-9]|1[0-2])$') { return 0x6F + [int]$Matches[1] }
+  if ($клав -match '^[a-z0-9]$') { return [int][char]$клав.ToUpper() }
+  throw "не знаю клавишу «$клав» — ctrl, shift, alt, win, enter, esc, tab, delete, f1–f12, стрелки, буква или цифра"
+}
+
+# ───────────────────────────── команды ─────────────────────────────
+$СИН = @{ screen = 'экран'; windows = 'окна'; window = 'окно'; elements = 'элементы'; click = 'клик'; 'нажать' = 'нажми'; 'двойной' = 'двойной';
+  'правый' = 'правый'; type = 'печатай'; 'напечатай' = 'печатай'; 'введи' = 'печатай'; keys = 'клавиши'; key = 'клавиши'; 'клавиша' = 'клавиши';
+  run = 'запусти'; 'открой' = 'запусти'; ps = 'повершелл'; powershell = 'повершелл'; 'пш' = 'повершелл'; scroll = 'колесо'; 'листай' = 'колесо';
+  drag = 'тащи'; text = 'текст'; shot = 'снимок'; hover = 'мышь'; 'наведи' = 'мышь'; wait = 'жди'; ping = 'пинг'; type2 = 'впиши' }
+$КОМАНДЫ = @('экран', 'снимок', 'окна', 'окно', 'элементы', 'текст', 'нажми', 'впиши', 'клик', 'двойной', 'правый', 'мышь', 'тащи', 'колесо',
+  'печатай', 'клавиши', 'запусти', 'повершелл', 'жди', 'пинг')
+function Кадр($р) { # снимок после шага (агент смотрит сам, Ильнуру не уходит)
+  Start-Sleep -Milliseconds 550
+  $р.снимок = 'data:image/jpeg;base64,' + (Снимок-Б64); $р.кадр = $true
+  return $р
+}
+function Снимок-Б64 {
+  $б = W-Снимок 62
+  if ($б.Length -gt 900000) { $б = W-Снимок 40 }
+  return $б
+}
+function Описать-Активное {
+  $о = W-Активное
+  if ($null -eq $о) { return 'активного окна нет (рабочий стол)' }
+  return ('активно «' + $о.заголовок + '» (' + $о.процесс + ')')
+}
+function Эл-По([string]$ц) { # номер из последних `элементы` или часть надписи
+  $спис = @($Сост.элементы)
+  if ($ц -match '^\d+$') {
+    $н = [int]$ц
+    if ($н -lt 1 -or $н -gt $спис.Count) { throw "нет элемента [$ц] — сначала ``система элементы`` (номера меняются после каждого списка)" }
+    return $спис[$н - 1]
+  }
+  if (-not $спис.Count) { $Сост.элементы = @((W-Элементы ([long](W-Активное).h)).список); $спис = @($Сост.элементы) }
+  $ч = Чисто $ц
+  $эл = $спис | Where-Object { (Чисто $_.имя) -eq $ч } | Select-Object -First 1
+  if (-not $эл) { $эл = $спис | Where-Object { (Чисто $_.имя).Contains($ч) } | Select-Object -First 1 }
+  if (-not $эл) { throw "не нашёл «$ц» в окне — ``система элементы`` (список) или ``система клик X Y`` по кадру" }
+  return $эл
+}
+function Центр($эл) {
+  $x = [int]($эл.x + $эл.w / 2); $y = [int]($эл.y + $эл.h / 2)
+  $вне = ($x -lt $Сост.x0 -or $y -lt $Сост.y0 -or $x -ge $Сост.x0 + $Сост.w -or $y -ge $Сост.y0 + $Сост.h)
+  return @($x, $y, $вне)
+}
+function Нажать-Точку([int]$x, [int]$y, [string]$кнопка, [int]$раз) {
+  W-Мышь $x $y
+  W-Клик $кнопка $раз
+  W-Волна $x $y
+}
+
+function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
+  $сырое = if ($к.Count) { ([string]$к[0]).ToLower() } else { '' }
+  $что = if ($СИН.ContainsKey($сырое)) { $СИН[$сырое] } else { $сырое }
+  $р = @($к | Select-Object -Skip 1)
+  if ($КОМАНДЫ -notcontains $что) { throw ('не знаю «' + $сырое + '» — система: ' + ($КОМАНДЫ -join ', ')) }
+  if ($что -eq 'пинг') { return @{ текст = ("🖥 Программа Windows Рук $ВЕРСИЯ на связи" + $(if ($Тест) { ' (проверка)' } else { ' · ' + [Environment]::OSVersion.VersionString })); версия = $ВЕРСИЯ } }
+  Размер
+  $Сост.последнее = [datetime]::Now
+  W-Плашка $true
+  $акт = W-Активное
+  $размерТ = ('экран ' + $Сост.w + '×' + $Сост.h + ' → кадр ' + [int][Math]::Round($Сост.w * $Сост.масштаб) + '×' + [int][Math]::Round($Сост.h * $Сост.масштаб))
+  switch ($что) {
+    'экран' {
+      $м = W-Курсор
+      $ок = @(W-Окна).Count
+      $т = ('🖥 ' + $размерТ + ' (координаты для `система клик X Y` — пиксели кадра). ' + (Описать-Активное) + '. Мышь: ' + (ВКадр $м[0] $м[1]) +
+            ". Окон: $ок — ``система окна``; что нажать в активном — ``система элементы``.")
+      return @{ текст = $т; снимок = ('data:image/jpeg;base64,' + (Снимок-Б64)); кадр = $true }
+    }
+    'снимок' {
+      $имя = ($р -join ' ').Trim(); if (-not $имя) { $имя = 'экран' }
+      return @{ текст = ('📸 Снимок экрана (' + $размерТ + ') — уйдёт Ильнуру.'); снимок = ('data:image/jpeg;base64,' + (Снимок-Б64)); имя = ('пк_' + $имя) }
+    }
+    'жди' {
+      $сек = 2; if ($р.Count -and $р[0] -match '^\d+$') { $сек = [Math]::Min(30, [Math]::Max(1, [int]$р[0])) }
+      $ч = [Diagnostics.Stopwatch]::StartNew(); while ($ч.Elapsed.TotalSeconds -lt $сек) { W-Насос; Start-Sleep -Milliseconds 100 }
+      $о = @{ текст = "⏱ Подождал $сек с. " + (Описать-Активное) }
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'окна' {
+      $список = @(W-Окна)
+      $Сост.окна = $список
+      if (-not $список.Count) { return @{ текст = '🪟 Открытых окон нет — рабочий стол. `система запусти <программа>` или `система клавиши win`.' } }
+      $строки = for ($i = 0; $i -lt $список.Count; $i++) {
+        $о = $список[$i]
+        ('[' + ($i + 1) + '] «' + $о.заголовок + '» — ' + $о.процесс + $(if ($о.свёрнуто) { ' (свёрнуто)' } else { '' }) + $(if ($акт -and $о.h -eq $акт.h) { ' ← активно' } else { '' }))
+      }
+      return @{ текст = ("🪟 Окна:`n" + ($строки -join "`n") + "`nПереключиться — ``система окно N`` (или часть названия).") }
+    }
+    'окно' {
+      $ц = ($р -join ' ').Trim()
+      if (-not $ц) { throw 'какое окно? `система окно 2` или `система окно storehouse` — список: `система окна`' }
+      $список = @($Сост.окна); if (-not $список.Count -or $ц -notmatch '^\d+$') { $список = @(W-Окна); $Сост.окна = $список }
+      $о = $null
+      if ($ц -match '^\d+$') { if ([int]$ц -ge 1 -and [int]$ц -le $список.Count) { $о = $список[[int]$ц - 1] } }
+      else { $ч = Чисто $ц; $о = $список | Where-Object { (Чисто ($_.заголовок + ' ' + $_.процесс)).Contains($ч) } | Select-Object -First 1 }
+      if (-not $о) { throw "нет такого окна «$ц» — ``система окна``" }
+      Окно-Проверить $о 'окно'
+      Стоп-Проверить
+      $вышло = W-Вперёд ([long]$о.h)
+      $Сост.элементы = @()
+      $т = if ($вышло) { '🪟 Активно «' + $о.заголовок + '». Что в нём нажать — `система элементы`.' } else { '⚠️ Windows не дала поднять «' + $о.заголовок + '» — нажми на него мышью: `система экран`, потом `система клик X Y`.' }
+      $ответ = @{ текст = $т }
+      if ($кадр) { return (Кадр $ответ) }; return $ответ
+    }
+    { $_ -in @('элементы', 'текст') } {
+      if ($null -eq $акт) { throw 'активного окна нет — `система окна`' }
+      Окно-Проверить $акт $что
+      $найдено = W-Элементы ([long]$акт.h)
+      $все = @($найдено.список)
+      if ($что -eq 'текст') {
+        $строки = @($все | ForEach-Object { $т = $_.имя; if ($_.знач -and $_.знач -ne $_.имя) { $т = ($т + ' ' + $_.знач).Trim() }; $т } | Where-Object { $_ })
+        $всё = ($строки -join "`n")
+        $заг = '📄 Текст окна «' + $акт.заголовок + '»' + $(if ($найдено.обрезано) { ' (окно большое — первые ' + $строки.Count + ' строк)' } else { '' }) + ":`n"
+        if ($всё.Length -gt 6000) { return @{ текст = $заг + $всё.Substring(0, 6000) + "`n…"; полный = $всё } }
+        return @{ текст = $заг + $(if ($всё) { $всё } else { '(текста нет — посмотри кадр: `система экран`)' }) }
+      }
+      $видимые = @($все | Where-Object { $_.тип -ne 'Text' -or $_.имя.Length -le 60 } | Select-Object -First 200)
+      $Сост.элементы = $видимые
+      $строки = for ($i = 0; $i -lt $видимые.Count; $i++) {
+        $э = $видимые[$i]; $ц = Центр $э
+        $имя = if ($э.имя.Length -gt 70) { $э.имя.Substring(0, 70) + '…' } else { $э.имя }
+        ('[' + ($i + 1) + '] ' + $ТИПЫ[$э.тип] + ' «' + $имя + '»' + $(if ($э.знач -and $э.знач -ne $э.имя) { ' = ' + $(if ($э.знач.Length -gt 50) { $э.знач.Substring(0, 50) + '…' } else { $э.знач }) } else { '' }) +
+         $(if ($э.пароль) { ' 🔒пароль' } else { '' }) + $(if (-not $э.вкл) { ' (неактивно)' } else { '' }) + $(if ($ц[2]) { ' (за краем экрана)' } else { ' @' + (ВКадр $ц[0] $ц[1]) }))
+      }
+      $хром = if ((Чисто $акт.процесс) -match '^(chrome|msedge|yandex|browser|firefox|opera)$') { "`nЭто браузер — сайты удобнее командами ``браузер пк …`` (окно «🧭 Агент»)." } else { '' }
+      if (-not $видимые.Count) { return @{ текст = ('🔎 В окне «' + $акт.заголовок + '» Windows не показывает элементов (так бывает у старых программ) — смотри кадр `система экран` и жми `система клик X Y`.' + $хром) } }
+      $т = ('🔎 «' + $акт.заголовок + '» (' + $акт.процесс + ')' + $(if ($найдено.обрезано) { ' — окно большое, показаны первые' } else { '' }) + ":`n" + ($строки -join "`n") +
+            "`n``система нажми N`` · ``система впиши N текст [⏎]`` · @X,Y — пиксели кадра для ``система клик X Y``." + $хром)
+      if ($т.Length -gt 7000) { return @{ текст = $т.Substring(0, 7000) + "`n…"; полный = $т } }
+      return @{ текст = $т }
+    }
+    { $_ -in @('нажми') } {
+      $ц = (@($р | Where-Object { $_ -notin @('--двойной', '--правый') }) -join ' ').Trim()
+      if (-not $ц) { throw 'что нажать? `система нажми 3` (номер из `система элементы`) или `система нажми Сохранить`' }
+      Окно-Проверить $акт $что
+      $эл = Эл-По $ц
+      Надпись-Проверить $эл.имя $да ('`система нажми ' + $ц + ' --да`')
+      Стоп-Проверить
+      $ц2 = Центр $эл
+      $кнопка = if ($р -contains '--правый') { 'right' } else { 'left' }; $раз = if ($р -contains '--двойной') { 2 } else { 1 }
+      if ($ц2[2]) {
+        if (-not (W-Шаблоном $эл.эл)) { throw ('«' + $эл.имя + '» за краем экрана, и нажать его без мыши нельзя — прокрути: `система колесо вниз`') }
+        $т = '👆 Нажал «' + $эл.имя + '» (без мыши — он за краем экрана).'
+      } else {
+        Нажать-Точку $ц2[0] $ц2[1] $кнопка $раз
+        $т = '👆 Нажал ' + $ТИПЫ[$эл.тип] + ' «' + $эл.имя + '» @' + (ВКадр $ц2[0] $ц2[1]) + '.'
+      }
+      Запись ('нажми ' + $эл.имя)
+      $Сост.элементы = @()
+      $о = @{ текст = $т + ' Номера элементов теперь другие — `система элементы`.' }
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'впиши' {
+      $ввод = $false; $сл = @($р)
+      if ($сл.Count -and $сл[-1] -in @('⏎', '--ввод', '--enter')) { $ввод = $true; $сл = @($сл | Select-Object -First ($сл.Count - 1)) }
+      if ($сл.Count -lt 2) { throw 'как: `система впиши <N> <текст> [⏎]` — N из `система элементы`' }
+      $текст = (@($сл | Select-Object -Skip 1) -join ' ')
+      Окно-Проверить $акт $что
+      Консоль-Проверить $акт $да 'ввод'
+      $эл = Эл-По $сл[0]
+      if ($эл.пароль) { throw '🛑 Это поле пароля — пароли Руки не вписывают никогда. Пусть Ильнур введёт сам.' }
+      Пароль-Проверить $акт $null
+      Стоп-Проверить
+      $ц2 = Центр $эл
+      if ($ц2[2]) { throw ('поле «' + $эл.имя + '» за краем экрана — прокрути: `система колесо вниз`, потом `система элементы`') }
+      Нажать-Точку $ц2[0] $ц2[1] 'left' 1
+      Start-Sleep -Milliseconds 120
+      if (-not $Тест -and (W-Фокус).пароль) { throw '🛑 Курсор оказался в поле пароля — пароли Руки не вписывают.' }
+      W-Клавиши @(0x11, 0x41)                     # ctrl+a — заменить, а не дописать
+      W-Печать $текст
+      $зн = if ($эл.тип -in @('Edit', 'ComboBox')) { W-Значение $эл.эл $текст } else { $false }
+      if ($ввод) {
+        Надпись-Проверить (W-Фокус).имя $да ('`система впиши ' + $сл[0] + ' … ⏎ --да`')
+        W-Клавиши @(0x0D)
+      }
+      Запись ('впиши [' + $эл.имя + '] ' + $текст.Length + ' зн.')
+      $о = @{ текст = ('⌨️ Вписал в «' + $эл.имя + '»' + $(if ($ввод) { ' и нажал Enter' } else { '' }) + '.') }
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    { $_ -in @('клик', 'двойной', 'правый', 'мышь') } {
+      if ($р.Count -lt 2) { throw ("как: ``система $что X Y`` — пиксели последнего кадра ``система экран``") }
+      Окно-Проверить $акт $что
+      $т = ВЭкран $р[0] $р[1]
+      if ($что -ne 'мышь') {
+        $под = W-Под $т[0] $т[1]
+        Надпись-Проверить $под.имя $да ("``система $что $($р[0]) $($р[1]) --да``")
+      }
+      Стоп-Проверить
+      if ($что -eq 'мышь') { W-Мышь $т[0] $т[1]; $о = @{ текст = ('🖱 Мышь в ' + $р[0] + ',' + $р[1] + '.') } }
+      else {
+        $кн = if ($что -eq 'правый') { 'right' } else { 'left' }; $раз = if ($что -eq 'двойной') { 2 } else { 1 }
+        Нажать-Точку $т[0] $т[1] $кн $раз
+        $под2 = if ($под.имя) { ' — «' + $под.имя + '»' } else { '' }
+        $о = @{ текст = ('🖱 ' + @{ 'клик' = 'Нажал'; 'двойной' = 'Дважды нажал'; 'правый' = 'Правой кнопкой' }[$что] + ' в ' + $р[0] + ',' + $р[1] + $под2 + '.') }
+        Запись ("$что " + $р[0] + ',' + $р[1] + $под2)
+      }
+      $Сост.элементы = @()
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'тащи' {
+      if ($р.Count -lt 4) { throw 'как: `система тащи X1 Y1 X2 Y2` — пиксели кадра' }
+      Окно-Проверить $акт $что
+      $а = ВЭкран $р[0] $р[1]; $б = ВЭкран $р[2] $р[3]
+      Стоп-Проверить
+      W-Мышь $а[0] $а[1]; W-Кнопка 'left' $true; Start-Sleep -Milliseconds 120; W-Мышь $б[0] $б[1]; Start-Sleep -Milliseconds 120; W-Кнопка 'left' $false
+      $о = @{ текст = ('🖱 Перетащил ' + $р[0] + ',' + $р[1] + ' → ' + $р[2] + ',' + $р[3] + '.') }
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'колесо' {
+      $вверх = ($р -contains 'вверх') -or ($р -contains 'up')
+      $числа = @($р | Where-Object { $_ -match '^\d+$' })
+      $н = 5; if ($числа.Count -eq 1 -or $числа.Count -eq 3) { $н = [Math]::Min(30, [int]$числа[0]) }
+      Окно-Проверить $акт $что
+      if ($числа.Count -ge 2) { $т = ВЭкран $числа[-2] $числа[-1]; Стоп-Проверить; W-Мышь $т[0] $т[1] } else { Стоп-Проверить }
+      W-Колесо $(if ($вверх) { $н } else { -$н })
+      $о = @{ текст = ('🖱 Прокрутил ' + $(if ($вверх) { 'вверх' } else { 'вниз' }) + " на $н.") }
+      $Сост.элементы = @()
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'печатай' {
+      $ввод = $false; $сл = @($р)
+      if ($сл.Count -and $сл[-1] -in @('⏎', '--ввод', '--enter')) { $ввод = $true; $сл = @($сл | Select-Object -First ($сл.Count - 1)) }
+      $текст = ($сл -join ' ')
+      if (-not $текст) { throw 'что напечатать? `система печатай storehouse` (в то, где сейчас курсор)' }
+      Окно-Проверить $акт $что
+      Консоль-Проверить $акт $да 'печать'
+      Пароль-Проверить $акт (W-Фокус)
+      Стоп-Проверить
+      W-Печать $текст
+      if ($ввод) { Надпись-Проверить (W-Фокус).имя $да '`… ⏎ --да`'; W-Клавиши @(0x0D) }
+      Запись ('печатай ' + $текст.Length + ' зн.')
+      $о = @{ текст = ('⌨️ Напечатал ' + $текст.Length + ' зн.' + $(if ($ввод) { ' и Enter' } else { '' }) + ' в «' + $(if ($акт) { $акт.заголовок } else { 'рабочий стол' }) + '».') }
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'клавиши' {
+      if (-not $р.Count) { throw 'какие? `система клавиши win` · `система клавиши ctrl+c` · `система клавиши alt+tab` · `система клавиши enter`' }
+      Окно-Проверить $акт $что
+      $сделано = @()
+      foreach ($сочет in $р) {
+        $части = @(([string]$сочет).ToLower() -split '\+' | Where-Object { $_ })
+        $vks = @($части | ForEach-Object { VK-Из $_ })
+        $ст = ($части -join '+')
+        if ($ст -in @('win+r') -or ($vks -contains 0x5B -and $vks.Count -eq 1)) { } # открыть «Пуск» / «Выполнить» — можно
+        elseif ($vks -contains 0x0D -or $vks -contains 0x20) {
+          Консоль-Проверить $акт $да 'Enter'
+          Надпись-Проверить (W-Фокус).имя $да "``система клавиши $ст --да``"
+        } elseif ($ст -match '^(ctrl\+s|ctrl\+shift\+s|ctrl\+p|shift\+delete|shift\+del)$' -and -not $да) {
+          throw ("🛑 $ст — сохраняет, печатает или удаляет насовсем: только с «да» Ильнура (``✅ ДА, ЖМИ: …``, потом ``--да``).")
+        } elseif ($ст -match '^(delete|del)$' -and -not $да -and $акт -and (Чисто $акт.процесс) -eq 'explorer') {
+          throw '🛑 Delete в проводнике удаляет файлы — только с «да» Ильнура.'
+        } else { Консоль-Проверить $акт $да 'клавиши' }
+        Стоп-Проверить
+        W-Клавиши ([int[]]$vks)
+        Start-Sleep -Milliseconds 150
+        $сделано += $ст
+      }
+      $Сост.элементы = @()
+      $о = @{ текст = ('⌨️ Нажал ' + ($сделано -join ', ') + '.') }
+      if ($кадр) { return (Кадр $о) }; return $о
+    }
+    'запусти' {
+      $о = Запустить $р $да
+      $Сост.элементы = @()
+      if ($кадр) { Start-Sleep -Milliseconds 1500; return (Кадр $о) }; return $о
+    }
+    'повершелл' { return (ПШ ($р -join ' ') $да) }
+  }
+}
+
+function Обработать($з) {
+  $Script:Действия.Clear()
+  $к = @($з.к | ForEach-Object { [string]$_ })
+  $кратко = if ($к.Count) { $к[0] + $(if ($к[0] -in @('печатай', 'впиши', 'повершелл')) { ' …' } else { ' ' + ((@($к | Select-Object -Skip 1) -join ' ') -replace '^(.{60}).+$', '$1…') }) } else { '?' }
+  try {
+    $р = Команда $к ([bool]$з.да) ([bool]$з.кадр)
+    $р.ок = $true
+    Запись ('ок: ' + $кратко)
+  } catch {
+    $т = ([string]$_.Exception.Message -split "`n")[0]
+    $р = @{ ок = $false; текст = $т }
+    Запись ('нет: ' + $кратко + ' — ' + $т.Substring(0, [Math]::Min(160, $т.Length)))
+  }
+  if ($Тест) { $р.журнал = @($Script:Действия) }
+  return $р
+}
+
+# ───────────────────────────── native messaging: 4 байта длины + JSON UTF-8 ─────────────────────────────
+$Вход = [Console]::OpenStandardInput()
+$Выход = [Console]::OpenStandardOutput()
+function Читать([int]$n) {
+  $б = New-Object byte[] $n
+  $есть = 0
+  while ($есть -lt $n) {
+    $ar = $Вход.BeginRead($б, $есть, $n - $есть, $null, $null)
+    while (-not $ar.AsyncWaitHandle.WaitOne(100)) {
+      W-Насос
+      $тихо = ([datetime]::Now - $Сост.последнее).TotalSeconds
+      if ($тихо -gt 60) { W-Плашка $false }
+      if ($тихо -gt 900) { return $null }       # расширение молчит 15 минут — закрываемся (Chrome запустит снова)
+    }
+    $r = $Вход.EndRead($ar)
+    if ($r -le 0) { return $null }
+    $есть += $r
+  }
+  return ,$б
+}
+function Ответить($о) {
+  $json = ConvertTo-Json -InputObject $о -Depth 6 -Compress
+  $б = [Text.Encoding]::UTF8.GetBytes($json)
+  $Выход.Write([BitConverter]::GetBytes([int]$б.Length), 0, 4)
+  $Выход.Write($б, 0, $б.Length)
+  $Выход.Flush()
+}
+
+$null = & {
+  Запись ("старт $ВЕРСИЯ " + ($Аргументы -join ' '))
+  while ($true) {
+    $д = Читать 4
+    if ($null -eq $д) { break }
+    $n = [BitConverter]::ToInt32($д, 0)
+    if ($n -le 0 -or $n -gt 8MB) { break }
+    $т = Читать $n
+    if ($null -eq $т) { break }
+    $з = $null
+    try { $з = [Text.Encoding]::UTF8.GetString($т) | ConvertFrom-Json } catch { Ответить @{ ок = $false; текст = 'не JSON' }; continue }
+    $ответ = Обработать $з
+    $ответ.id = $з.id
+    Ответить $ответ
+  }
+  W-Плашка $false
+  Запись 'конец'
+}
