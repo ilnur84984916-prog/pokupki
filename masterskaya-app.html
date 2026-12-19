@@ -324,6 +324,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .msg.hod .hd-z{font-size:14.5px;font-weight:700;line-height:1.25}
 .msg.hod .hd-s{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:700;color:var(--tone)}
 .msg.hod .hd-s b{font-variant-numeric:tabular-nums}
+.msg.hod .hd-run{flex-direction:row;align-items:center;gap:10px;cursor:default}
+.msg.hod .hd-l{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.msg.hod .hd-b{flex:none;display:flex;gap:6px}
+.prog.ondisp{display:none}
 .msg.hod details .hd{position:relative;padding-right:24px}
 .msg.hod details .pg-ch{position:absolute;right:0;top:2px;transform:none}
 .msg.hod details[open] .pg-ch{transform:rotate(180deg)}
@@ -1508,7 +1512,10 @@ function карточкаХода(т, в, былая) {
   const тело = список + (заметка ? '<div class="pg-note">' + заметка + '</div>' : '')
     + (низ.length ? '<div class="pg-more"><span>' + низ.join('</span><span>') + '</span></div>' : '');
   const шапка = '<span class="hd-z">' + esc(х.з || 'Ход работы') + '</span><span class="hd-s"><span>' + словоХода(х, сост, ш) + '</span><b>' + время + '</b></span>';
-  return идёт ? '<div class="hd">' + шапка + '</div>' + тело
+  // 19.12 (вариант А): пока карточка на экране, полоски внизу нет — «Остановить» (и «Спросить», если оборвалось) здесь же
+  const кн = !идёт || былая ? '' : '<span class="hd-b">' + (сост === 'оборвалось' ? '<button class="pg-b main" data-pg="ask">Спросить</button>' : '')
+    + '<button class="pg-b" data-pg="stop" aria-label="Остановить">' + зн('zn-stop', 'zs') + '</button></span>';
+  return идёт ? '<div class="hd hd-run"><span class="hd-l">' + шапка + '</span>' + кн + '</div>' + тело
     : '<details class="hdd"><summary class="hd">' + шапка + '<svg class="pg-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"'
       + ' stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>' + тело + '</details>';
 }
@@ -1518,6 +1525,21 @@ function ходВЛенте(т) {
   if (в) return { в, h: карточкаХода(т, в, false) };
   const б = С.былХод[т.key];
   return б ? { в: б, h: карточкаХода(т, б, true), былая: true } : null;
+}
+// 19.12 (Ильнур: «то что работает идет в двух местах счетчик… ДАВАЙ А»): ход показан дважды — карточкой в ленте и полоской
+// над кнопками. Полоска нужна, только когда карточку не видно: прокрутили вверх — появляется с ■, карточка на экране — её нет.
+function карточкаНаЭкране() {
+  const бокс = $('msgs'), к = бокс && бокс.querySelector('.msg.hod');
+  if (!к || !$('chat').classList.contains('open') || window.__полосаВсегда) return false;   // флаг — проверкам вида строки
+  const р = к.getBoundingClientRect(), б = бокс.getBoundingClientRect();
+  if (!р.height || !б.height) return false;
+  return р.bottom > б.top + 24 && р.top < б.bottom - 24;
+}
+function полосаХода() {
+  const п = $('prog');
+  if (!п) return;
+  const скрыть = карточкаНаЭкране();
+  if (п.classList.contains('ondisp') !== скрыть) п.classList.toggle('ondisp', скрыть);
 }
 function рисоватьХод() {
   const бокс = $('prog'), т = С.открыта ? тема(С.открыта) : null, в = т && видХода(т);
@@ -1547,6 +1569,7 @@ function рисоватьХод() {
   бокс.className = 'prog t-' + ХОД_ТОН[сост] + (идёт ? '' : ' fin');
   if (бокс._h !== h) { бокс.innerHTML = h; бокс._h = h; фаза(бокс); }
   бокс.hidden = false;
+  полосаХода();
   // кончилась (не план) — строка видна АВТО_ОК и уходит сама: ход убирается, как прежним «👌 Ок»; этапы остаются в ленте свёрнутыми
   if (!идёт && сост !== 'план') {
     const метка = т.key + ':' + (+х.с || 0) + ':' + сост;
@@ -2360,6 +2383,7 @@ function рисоватьТему() {
   }
   сверить(бокс, вещи);
   if (черн) черновикНаМесте(бокс, черн);
+  полосаХода();
   if (т.вниз) т.держу = null;
   $('down').textContent = т.держу ? '↓ Ниже' : '↓ Новые';
   if (!т.раньше && держатьОтвет(т, бокс, черн, уНиза)) { /* ответ встал началом вверху — дальше Ильнур листает сам */ }
@@ -2367,6 +2391,7 @@ function рисоватьТему() {
   else if (т.раньше) бокс.scrollTop += бокс.scrollHeight - было;
   else if (бокс.scrollHeight > было + 4) $('down').hidden = false;
   т.вниз = false; т.раньше = false;
+  полосаХода();
 }
 // 16.12 (Ильнур: «он поэтапно летит… я прихожу к концу, даже не успеваю ничего прочитать… чтобы она в размере экрана телефона
 // вылезла, а всё, что ниже, он просто ниже грузит, и я, чтобы её увидеть, сам пойду вниз»): ответ, пока пишется (черновик) и когда
@@ -2823,7 +2848,8 @@ $('findIn').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('findIn').value) { $('findIn').value = ''; искать(''); } else $('findIn').blur(); }
   else if (e.key === 'Enter') { e.preventDefault(); const п = document.querySelector('#list .row, #list .fnd'); if (п) п.click(); }
 });
-$('msgs').addEventListener('scroll', () => { const b = $('msgs'); if (b.scrollHeight - b.scrollTop - b.clientHeight < 60) $('down').hidden = true; }, { passive: true });
+$('msgs').addEventListener('scroll', () => { const b = $('msgs'); if (b.scrollHeight - b.scrollTop - b.clientHeight < 60) $('down').hidden = true; полосаХода(); }, { passive: true });
+window.addEventListener('resize', полосаХода, { passive: true });
 
 // ——— жесты: по списку влево — «Сегодня»; в теме от левого края вправо — назад ———
 let жест = null;
