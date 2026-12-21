@@ -15,11 +15,11 @@
 <!-- Скрипт Telegram — своя копия рядом (telegram.org без VPN в России часто недоступен, и страница висела бы
      на нём белым экраном), грузится не блокируя. Подпись (initData) уже взята из адреса выше; скрипт ждём не
      дольше 2,5 с. Обновлять копию: curl -o страница/telegram-web-app.js https://telegram.org/js/telegram-web-app.js -->
-<script src="telegram-web-app.js?v=058fde698f" async
+<script src="telegram-web-app.js?v=bd780ba9a0" async
   onload="window.ТГ_ЗАГРУЖЕН = true; if (window.ЗАПУСК) window.ЗАПУСК();"
   onerror="window.ТГ_ОШИБКА = true; if (window.ЗАПУСК) window.ЗАПУСК();"></script>
-<script src="config.js?v=058fde698f"></script>
-<script src="logika.js?v=058fde698f"></script>
+<script src="config.js?v=bd780ba9a0"></script>
+<script src="logika.js?v=bd780ba9a0"></script>
 <style>
   :root {
     --bg: var(--tg-theme-bg-color, #ffffff);
@@ -90,6 +90,9 @@
     border: 2px solid var(--card); }
   .позиция.куплено .кто { opacity: .5; }
   .заметка { color: var(--hint); font-size: 14px; margin-top: 1px; overflow-wrap: anywhere; }
+  .замок { font-size: 13px; margin-right: 4px; }
+  .лист label.замок-ряд { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; color: inherit; }
+  .лист label.замок-ряд input { width: 20px; height: 20px; flex: none; margin: 0; padding: 0; }
   .позиция.куплено .имя { text-decoration: line-through; color: var(--hint); }
   .позиция.куплено .колво { color: var(--hint); }
   .ещё { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: var(--hint); font-size: 20px;
@@ -301,6 +304,7 @@ function главное() {
     if (сервер) хранить.положить(ВИДЕННЫЕ, с.позиции.map(function (x) { return x.id; }));
   }
   // Кружок с буквой у товара, который внёс другой человек; свои — без пометки.
+  function владелецЛи(я) { return !!(я && (я.владелец === true || я.имя === 'Ильнур')); }
   function ктоДобавил(x) {
     var я = сервер && сервер.я && сервер.я.имя;
     if (!x.добавил || !я || x.добавил === я) return '';
@@ -310,9 +314,9 @@ function главное() {
   }
   function строка(x) {
     // Ссылка в заметке (товар с ВБ, Озона…) — кнопкой «🔗 ВБ», сама ссылка в тексте не показывается.
-    var урлы = ссылки(x.заметка), словами = безСсылок(x.заметка);
+    var урлы = ссылки(x.заметка), словами = безЗамка(безСсылок(x.заметка));
     return '<div class="позиция' + (x.куплено ? ' куплено' : '') + (x.группа === ГРУППА_ДЕЛ ? ' дело' : '') + '" data-id="' + э(x.id) + '" role="button">'
-      + '<span class="кружок"></span><div class="текст"><div class="имя">' + э(x.товар)
+      + '<span class="кружок"></span><div class="текст"><div class="имя">' + (своё(x) ? '<span class="замок" title="Только вам — жене не видно">🔒</span>' : '') + э(x.товар)
       + (x.колво ? '<span class="колво" data-колво="' + э(x.id) + '">' + э(x.колво) + '</span>' : '') + ктоДобавил(x) + '</div>'
       + (словами ? '<div class="заметка">' + э(словами) + '</div>' : '')
       + урлы.map(function (у) { return '<button type="button" class="ссылка" data-ссылка="' + э(у) + '">🔗 ' + э(магазин(у)) + '</button>'; }).join(' ')
@@ -348,7 +352,10 @@ function главное() {
     if (ответ && ответ.ок) {
       ошибка = '';
       if (!свежий) { свежий = true; if ($('статус').classList.contains('обновляю')) { $('статус').classList.remove('обновляю'); статус(''); } }
-      сервер = { позиции: ответ.позиции || [], подсказки: ответ.подсказки || [], группы: ответ.группы || ГРУППЫ, я: ответ.я };
+      // 🔒 своё Ильнура (21.12): новый скрипт жене его не отдаёт; прежний отдаёт всё — тогда прячем здесь
+      var влд = владелецЛи(ответ.я);
+      сервер = { позиции: (ответ.позиции || []).filter(function (x) { return видноЕму(x, влд); }),
+        подсказки: ответ.подсказки || [], группы: ответ.группы || ГРУППЫ, я: ответ.я };
       хранить.положить(КЭШ, сервер);
       return true;
     }
@@ -459,7 +466,8 @@ function главное() {
       + '<label for="и-колво">Сколько</label><div class="колво-ряд"><button type="button" class="шаг" id="и-минус" aria-label="Меньше">−</button>'
       + '<input id="и-колво" value="' + э(x.колво) + '" placeholder="2 · 1 кг · 10 шт" inputmode="text">'
       + '<button type="button" class="шаг" id="и-плюс" aria-label="Больше">+</button></div>'
-      + '<label for="и-заметка">Заметка' + (ссылки(x.заметка).length ? ' (со ссылкой)' : '') + '</label><input id="и-заметка" value="' + э(x.заметка) + '" placeholder="например: тот, что в синей пачке — или ссылка на товар">'
+      + '<label for="и-заметка">Заметка' + (ссылки(x.заметка).length ? ' (со ссылкой)' : '') + '</label><input id="и-заметка" value="' + э(безЗамка(x.заметка)) + '" placeholder="например: тот, что в синей пачке — или ссылка на товар">'
+      + (владелецЛи(сервер && сервер.я) ? '<label class="замок-ряд"><input type="checkbox" id="и-замок"' + (своё(x) ? ' checked' : '') + '> 🔒 Только мне — жене не видно</label>' : '')
       + '<div class="ряд-кнопок"><button class="кнопка опасно" type="button" id="и-удалить">Удалить</button>'
       + '<button class="кнопка" type="button" id="и-сохранить">Сохранить</button></div>';
     var группа = x.группа;
@@ -478,6 +486,7 @@ function главное() {
     $('и-плюс').onclick = function () { вибро('light'); шаг(1); };
     $('и-сохранить').onclick = function () {
       var колво = $('и-колво').value.trim(), заметка = $('и-заметка').value.trim();
+      заметка = $('и-замок') ? сЗамком(заметка, $('и-замок').checked) : (своё(x) ? сЗамком(заметка, true) : заметка);
       if (группа !== x.группа) действие({ тип: 'группа', id: id, группа: группа });
       if (колво !== (x.колво || '') || заметка !== (x.заметка || '')) действие({ тип: 'изменить', id: id, колво: колво, заметка: заметка });
       закрыть();
