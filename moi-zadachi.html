@@ -176,7 +176,9 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .lchadd{display:flex;gap:8px;margin-bottom:10px}.lchadd input,.lchadd textarea{flex:1;min-width:0;border:1px solid var(--bd);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;background:var(--cd);color:var(--tx)}
 .lchrow{display:flex;gap:10px;align-items:center;border-radius:12px;background:var(--cd);border:1px solid var(--bd);padding:10px 12px;margin-bottom:6px;font-size:15.5px}
 .lchrow span{flex:1;overflow-wrap:anywhere}.lchrow.done span{text-decoration:line-through;color:var(--mu)}.lchrow.note{align-items:flex-start}
-.lchrow small{color:var(--mu);font-size:12.5px}.lchc,.lchx{border:0;background:transparent;font-size:19px;padding:2px 4px;color:var(--mu)}
+.lchrow small{color:var(--mu);font-size:12.5px}.lchrow.due{border-color:#F59E0B}.lchrow.due small{color:#B45309;font-weight:600}
+.lchwhen{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-4px 0 10px;font-size:14.5px;color:var(--mu)}
+.lchwhen input{border:1px solid var(--bd);border-radius:10px;padding:7px 8px;font:inherit;font-size:15px;background:var(--cd);color:var(--tx)}.lchc,.lchx{border:0;background:transparent;font-size:19px;padding:2px 4px;color:var(--mu)}
 .askrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .ask1{border:1px solid var(--bd);background:var(--cdi);background-color:var(--cd);box-shadow:var(--sh);border-radius:var(--r);padding:16px 14px;text-align:left;display:grid;gap:3px}
 .ask1 i{font-style:normal;font-size:28px;line-height:1.1}
@@ -340,7 +342,7 @@ function значок(r) {
 const деньги = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 async function загрузить() {
-  if (ДЕМО) { Д = пример(); показать(); замечания(); return; }
+  if (ДЕМО) { Д = пример(); лчЗагрузить(); показать(); замечания(); return; }
   if (!П.get('w') || !П.get('k')) {
     $('main').innerHTML = П.get('w') && ОТКРЫТЬ
       ? '<div class="note bad">Откройте один раз «🗂 Мои задачи» внизу чата с ботом — после этого кнопки «📱 В приложении» под карточками будут открываться сразу.</div>'
@@ -348,6 +350,7 @@ async function загрузить() {
     return;
   }
   if (!ЗМ) замечания(true);          // параллельно с задачами
+  if (!ЛЧ.д) лчЗагрузить();          // своё — тоже параллельно; покажется на «Сегодня» и в «Моё»
   try {
     const r = await fetch(N8N + '/webhook/my/data?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')));
     const j = await r.json().catch(() => ({ ошибка: 'сервер ответил ' + r.status }));
@@ -433,6 +436,7 @@ function показать() {
     h += зБаннер();
     if (в.length) h += блок('↩️ Поправить', 'Ильнур вернул', в);
     if (пр.length) h += блок('⏰ Просрочено', String(пр.length), пр);
+    h += лчСегодняВид();
     h += блок('Ждёт отчёта', ж2.length ? String(ж2.length) : '', ж2, в.length || пр.length ? '' : 'Ничего не ждёт — хорошо.');
     if (у.length) h += блок('⏳ У Ильнура', 'отправлено, ждёт проверки', у);
     if (п.length) h += блок('✅ Принято сегодня', '', п);
@@ -445,9 +449,8 @@ function показать() {
     все.forEach((r) => { (по[день(r)] = по[день(r)] || []).push(r); });
     h += Object.keys(по).map((д) => блок(д === сегодня() ? 'Сегодня' : дата(д), '', по[д])).join('') || '<div class="empty">Пока пусто.</div>';
   } else {
-    // Ильнур, 13.12: «хранятся на вашем Google диске… её личные данные, для просмотра Ильнуру недоступно»; «Я не могу её просматривать и редактировать»
-    h += выпискиВид() + просьбыВид() + личноеВид()
-      + '<div class="soon lock"><b>⏰ Свои дела</b><p>Напоминания себе — с кнопками «сделала / позже». Следующим шагом.</p></div>';
+    // Ильнур, 13.12: «её личные данные, для просмотра Ильнуру недоступно»; 21.12: «делай на сервере… Мне их не показывай просто»
+    h += выпискиВид() + просьбыВид() + личноеВид();
   }
   $('main').innerHTML = h;
 }
@@ -1071,30 +1074,104 @@ function настройки() {
 let тт = 0;
 function тост(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(тт); тт = setTimeout(() => el.classList.remove('on'), 3200); }
 
-// ── 🔒 Личное на ЕЁ Google Диске (14.12; Ильнур, 13.12: «хранятся на вашем Google диске… для просмотра Ильнуру недоступно»;
-// 14.12: «сделай, чтобы это было на её…»). Вход Google в браузере (Google Identity Services, доступ drive.file — приложение
-// видит только свои файлы), папка «📱 Мои задачи — личное» и файл «личное.json» на её Диске. n8n и Ильнур этих данных не
-// получают — запросы идут из браузера прямо в Google. Ключ входа (client id, не секрет) подставляет сборка; пусто — «скоро».
-const GCLIENT = "";
-const ЛЧ_ПАПКА = '📱 Мои задачи — личное', ЛЧ_ФАЙЛ = 'личное.json', ЛЧ_ОБЛ = 'https://www.googleapis.com/auth/drive.file';
-const ЛЧ_API = 'https://www.googleapis.com/drive/v3/files', ЛЧ_UP = 'https://www.googleapis.com/upload/drive/v3/files';
-const ЛЧ = { токен: '', до: 0, файл: '', д: null, ждём: false, ош: '', клиент: null, таймер: 0, сохранено: true };
-function лчБыл() { try { return localStorage.getItem('mz-lch') === '1'; } catch (e) { return false; } }
+// ── 🔒 Личное. До 21.12 жило на её Google Диске (вход Google в браузере) — вход так и не завели, теперь на сервере.
+// 🔒 Личное (21.12; Ильнур: «а давай всем делай на сервере… пусть ее покупки и личные задачи тоже будут там. Мне их не
+// показывай просто»): покупки, заметки и свои дела — одной строкой человека в таблице данных приложения («/my/ask», вид «личное»).
+// Ильнуру не показывается нигде: ни в боте, ни в админке, ни в его приложении. Метка upd — чтобы второй телефон не затёр первый.
+const ЛЧ = { д: null, upd: '', ждём: false, ош: '', таймер: 0, сохранено: true, идёт: false, снова: false, сбой: false };
 function лчДата(t) { return new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+function лчРазложить(д) {             // сервер отдаёт объект; строку тоже понимаем
+  if (typeof д === 'string') { try { д = JSON.parse(д || '{}'); } catch (e) { д = {}; } }
+  д = д && typeof д === 'object' ? д : {};
+  const сп = (x) => (Array.isArray(x) ? x : []);
+  return { покупки: сп(д.покупки), заметки: сп(д.заметки), дела: сп(д.дела) };
+}
+async function лчЗов(тело) {
+  const r = await fetch(N8N + '/webhook/my/ask?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ вид: 'личное', ...тело }) });
+  return r.json().catch(() => ({ ок: false, ошибка: 'сервер ответил ' + r.status }));
+}
+async function лчЗагрузить() {
+  if (ЛЧ.ждём) return;
+  if (ДЕМО) { ЛЧ.д = ЛЧ.д || примерЛичного(); return; }
+  if (!П.get('w') || !П.get('k')) return;
+  ЛЧ.ждём = true; ЛЧ.ош = '';
+  try {
+    const j = await лчЗов({ оп: 'читать' });
+    if (!j.ок) throw new Error(j.ошибка || 'не получилось');
+    ЛЧ.д = лчРазложить(j.данные); ЛЧ.upd = s(j.upd);
+  } catch (e) { ЛЧ.ош = String(e.message || e); }
+  ЛЧ.ждём = false;
+  if (Д && (ВКЛАДКА === 'mine' || ВКЛАДКА === 'today')) показать();
+}
+async function лчСохранитьСейчас() {
+  if (ДЕМО) { ЛЧ.сохранено = true; return; }
+  if (ЛЧ.идёт) { ЛЧ.снова = true; return; }
+  ЛЧ.идёт = true; ЛЧ.снова = false;
+  try {
+    const j = await лчЗов({ оп: 'сохранить', база: ЛЧ.upd, данные: ЛЧ.д });
+    if (j.конфликт) {
+      ЛЧ.д = лчРазложить(j.данные); ЛЧ.upd = s(j.upd); ЛЧ.снова = false;
+      тост('⚠️ ' + (j.ошибка || 'Обновилось с другого устройства — проверьте и повторите.'));
+    } else if (!j.ок) throw new Error(j.ошибка || 'не сохранилось');
+    else { ЛЧ.upd = s(j.upd); ЛЧ.сбой = false; }
+  } catch (e) { ЛЧ.сбой = true; тост('⚠️ Не сохранилось: ' + (e.message || e)); }
+  ЛЧ.идёт = false;
+  if (ЛЧ.снова) return лчСохранитьСейчас();
+  ЛЧ.сохранено = !ЛЧ.сбой;
+  if (ВКЛАДКА === 'mine' || ВКЛАДКА === 'today') показать();
+}
+function лчСохранить() {
+  ЛЧ.сохранено = false;
+  clearTimeout(ЛЧ.таймер);
+  ЛЧ.таймер = setTimeout(лчСохранитьСейчас, 600);
+}
+// Срок дела: «2026-12-21» или «2026-12-21 14:00»; пора — день прошёл или время наступило.
+function лчКогда(x) {
+  const к = s(x.когда);
+  if (!к) return '';
+  return (к.slice(0, 10) === сегодня() ? 'сегодня' : дата(к.slice(0, 10))) + (к.length > 10 ? ' ' + к.slice(11) : '');
+}
+function лчПора(x) {
+  const к = s(x.когда), сейчас = s(Д && Д.сейчас);
+  if (!к || x.с) return false;
+  return к.length > 10 ? к <= сейчас.slice(0, 16) : к.slice(0, 10) <= сегодня();
+}
+function лчДела() {
+  return ЛЧ.д.дела.map((x, i) => ({ x, i })).sort((a, b) => (a.x.с - b.x.с)
+    || (s(a.x.когда) || '9999').localeCompare(s(b.x.когда) || '9999') || (b.x.t - a.x.t));
+}
+function лчДелоСтрока(x, i) {
+  const пора = лчПора(x), когда = лчКогда(x);
+  return '<div class="lchrow' + (x.с ? ' done' : '') + (пора ? ' due' : '') + '"><button type="button" class="lchc" data-lch="д:' + i + '" aria-label="Сделано">'
+    + (x.с ? '✅' : '⬜') + '</button><span>' + э(x.т) + (когда ? '<br><small>' + (пора ? '⏰ пора · ' : '📅 ') + э(когда) + '</small>' : '')
+    + '</span><button type="button" class="lchx" data-lch="−д:' + i + '" aria-label="Убрать">✖</button></div>';
+}
+// «Сегодня»: свои дела, у которых подошёл день (и просроченные).
+function лчСегодняВид() {
+  if (!ЛЧ.д) return '';
+  const пора = лчДела().filter(({ x }) => !x.с && s(x.когда) && s(x.когда).slice(0, 10) <= сегодня());
+  if (!пора.length) return '';
+  return '<div class="sec"><h2>⏰ Мои дела</h2><span>только для вас</span></div>' + пора.map(({ x, i }) => лчДелоСтрока(x, i)).join('');
+}
 function личноеВид() {
   const шапка = '<div class="sec"><h2>🔒 Личное</h2><span class="sub">только для вас</span></div>';
-  const про = '<div class="priv">🔒 Покупки и заметки — ваша личная информация: они хранятся на <b>вашем</b> Google Диске (папка «'
-    + ЛЧ_ПАПКА + '»). Ильнуру они недоступны — он не может их ни просматривать, ни редактировать. Ему уходят только отчёты по задачам '
+  const про = '<div class="priv">🔒 Покупки, заметки и свои дела — ваша личная информация. Они хранятся на сервере приложения отдельно от '
+    + 'рабочих задач, и Ильнуру не показываются — ни в его боте, ни в админке, ни в его приложении. Ему уходят только отчёты по задачам '
     + 'и то, что вы сами отправите через «🙋 Попросить» и «❓ Спросить».</div>';
-  if (!GCLIENT) return шапка + '<div class="soon lock"><b>🛒 Покупки и заметки</b><p>Свой список покупок и заметки — скоро: подключаем вход через Google.</p></div>' + про;
   if (!ЛЧ.д) {
-    return шапка + '<div class="lchgo"><b>🛒 Покупки и 📝 заметки</b><p>' + (ЛЧ.ош ? '⚠️ ' + э(ЛЧ.ош) + '. '
-      : '') + (лчБыл() ? 'Нажмите — Google спросит аккаунт.' : 'Войдите своим Google-аккаунтом и один раз разрешите приложению хранить файл на вашем Диске.')
-      + '</p><button class="lchb" type="button" data-lch="вход"' + (ЛЧ.ждём ? ' disabled' : '') + '>'
-      + (ЛЧ.ждём ? 'Открываю…' : лчБыл() ? 'Открыть личное' : 'Войти через Google') + '</button></div>' + про;
+    return шапка + '<div class="lchgo"><b>🛒 Покупки, 📝 заметки и ⏰ дела</b><p>' + (ЛЧ.ош ? '⚠️ Не загрузилось: ' + э(ЛЧ.ош) : 'Загружаю…')
+      + '</p>' + (ЛЧ.ош ? '<button class="lchb" type="button" data-lch="ещё">🔄 Ещё раз</button>' : '') + '</div>' + про;
   }
-  const п = ЛЧ.д.покупки, з = ЛЧ.д.заметки, купить = п.filter((x) => !x.к).length;
+  const п = ЛЧ.д.покупки, з = ЛЧ.д.заметки, дл = лчДела(), купить = п.filter((x) => !x.к).length;
+  const осталось = ЛЧ.д.дела.filter((x) => !x.с).length;
   return шапка
+    + '<div class="sec"><h2>⏰ Мои дела</h2><span class="sub">' + (ЛЧ.д.дела.length ? (осталось ? 'осталось: ' + осталось : 'всё сделано') : '') + '</span></div>'
+    + '<div class="lchadd"><input id="lchd" placeholder="Что сделать…" maxlength="300" enterkeyhint="done"><button class="lchb" type="button" data-lch="+д">＋</button></div>'
+    + '<div class="lchwhen"><label>📅 <input id="lchdd" type="date"></label><label>🕘 <input id="lchdt" type="time"></label>'
+    + '<span>можно без даты</span></div>'
+    + дл.map(({ x, i }) => лчДелоСтрока(x, i)).join('')
+    + (ЛЧ.д.дела.some((x) => x.с) ? '<button class="lchb2" type="button" data-lch="чисто-д">🧹 Убрать сделанные</button>' : '')
     + '<div class="sec"><h2>🛒 Покупки</h2><span class="sub">' + (п.length ? (купить ? 'купить: ' + купить : 'всё куплено') : '') + '</span></div>'
     + '<div class="lchadd"><input id="lchp" placeholder="Что купить…" maxlength="120" enterkeyhint="done"><button class="lchb" type="button" data-lch="+п">＋</button></div>'
     + п.map((x, i) => '<div class="lchrow' + (x.к ? ' done' : '') + '"><button type="button" class="lchc" data-lch="к:' + i + '">' + (x.к ? '✅' : '⬜')
@@ -1105,104 +1182,39 @@ function личноеВид() {
     + '<button class="lchb" type="button" data-lch="+з">＋</button></div>'
     + з.map((x, i) => '<div class="lchrow note"><span><small>' + э(лчДата(x.t)) + '</small><br>' + э(x.т).replace(/\n/g, '<br>')
       + '</span><button type="button" class="lchx" data-lch="−з:' + i + '" aria-label="Удалить">✖</button></div>').join('')
-    + про + '<div class="empty">' + (ЛЧ.сохранено ? 'Сохранено на вашем Google Диске ✓' : 'Сохраняю…') + ' · <a href="#" data-lch="выйти">Выйти</a></div>';
+    + про + '<div class="empty">' + (ДЕМО ? '🧪 В примере ничего не сохраняется' : ЛЧ.сбой
+      ? '⚠️ Не сохранено · <a href="#" data-lch="сохранить">🔄 Сохранить ещё раз</a>' : ЛЧ.сохранено ? 'Сохранено ✓' : 'Сохраняю…') + '</div>';
 }
-function лчСкрипт() {
-  return new Promise((ок, нет) => {
-    if (window.google && google.accounts && google.accounts.oauth2) return ок();
-    const sc = document.createElement('script');
-    sc.src = 'https://accounts.google.com/gsi/client';
-    sc.onload = () => ок(); sc.onerror = () => нет(new Error('нет связи с Google'));
-    document.head.appendChild(sc);
-  });
-}
-// Окно входа Google открывается только прямо из нажатия, без ожиданий до него: скрипт Google грузим заранее.
-function лчВойти() {
-  if (!(window.google && google.accounts && google.accounts.oauth2)) {
-    тост('Подключаю Google…');
-    лчСкрипт().then(() => тост('Готово — нажмите ещё раз'), (e) => { ЛЧ.ош = e.message; показать(); });
-    return;
-  }
-  if (!ЛЧ.клиент) {
-    ЛЧ.клиент = google.accounts.oauth2.initTokenClient({ client_id: GCLIENT, scope: ЛЧ_ОБЛ, callback: лчТокен,
-      error_callback: (e) => { ЛЧ.ждём = false; ЛЧ.ош = e && e.type === 'popup_closed' ? 'окно входа закрыли' : 'вход не удался'; показать(); } });
-  }
-  ЛЧ.ждём = true; ЛЧ.ош = ''; показать();
-  ЛЧ.клиент.requestAccessToken({ prompt: лчБыл() ? '' : 'consent' });
-}
-async function лчТокен(r) {
-  try {
-    if (!r || !r.access_token) throw new Error((r && r.error_description) || 'вход не удался');
-    ЛЧ.токен = r.access_token; ЛЧ.до = Date.now() + (Number(r.expires_in) || 3000) * 1000 - 60000;
-    try { localStorage.setItem('mz-lch', '1'); } catch (e) { /* без хранилища — спросит снова */ }
-    await лчЗагрузить();
-  } catch (e) { ЛЧ.д = null; ЛЧ.ош = String(e.message || e); }
-  ЛЧ.ждём = false; показать();
-}
-async function лчЗапрос(url, оп) {
-  const o = оп || {};
-  const r = await fetch(url, { ...o, headers: { Authorization: 'Bearer ' + ЛЧ.токен, ...(o.headers || {}) } });
-  if (r.status === 401) { ЛЧ.токен = ''; throw new Error('вход устарел — нажмите «Открыть личное»'); }
-  if (!r.ok) throw new Error('Google Диск ответил ' + r.status);
-  return r;
-}
-async function лчНайти(q) {
-  const r = await лчЗапрос(ЛЧ_API + '?spaces=drive&fields=files(id)&q=' + encodeURIComponent(q + ' and trashed=false'));
-  return ((await r.json()).files || [])[0] || null;
-}
-async function лчСоздать(мета) {
-  return (await лчЗапрос(ЛЧ_API + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(мета) })).json();
-}
-async function лчЗагрузить() {
-  const папка = (await лчНайти("name='" + ЛЧ_ПАПКА + "' and mimeType='application/vnd.google-apps.folder'"))
-    || (await лчСоздать({ name: ЛЧ_ПАПКА, mimeType: 'application/vnd.google-apps.folder' }));
-  const ф = await лчНайти("name='" + ЛЧ_ФАЙЛ + "' and '" + папка.id + "' in parents");
-  if (!ф) {
-    ЛЧ.файл = (await лчСоздать({ name: ЛЧ_ФАЙЛ, mimeType: 'application/json', parents: [папка.id] })).id;
-    ЛЧ.д = { покупки: [], заметки: [] };
-    await лчСохранитьСейчас();
-    return;
-  }
-  ЛЧ.файл = ф.id;
-  let д = {};
-  try { д = JSON.parse(await (await лчЗапрос(ЛЧ_API + '/' + ф.id + '?alt=media')).text() || '{}'); } catch (e) { if (/Диск|вход/.test(e.message)) throw e; }
-  ЛЧ.д = { покупки: Array.isArray(д.покупки) ? д.покупки : [], заметки: Array.isArray(д.заметки) ? д.заметки : [] };
-}
-async function лчСохранитьСейчас() {
-  ЛЧ.сохранено = false;
-  await лчЗапрос(ЛЧ_UP + '/' + ЛЧ.файл + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ покупки: ЛЧ.д.покупки, заметки: ЛЧ.д.заметки, сохранено: new Date().toISOString() }) });
-  ЛЧ.сохранено = true;
-}
-function лчСохранить() {
-  ЛЧ.сохранено = false;
-  clearTimeout(ЛЧ.таймер);
-  ЛЧ.таймер = setTimeout(() => лчСохранитьСейчас().then(() => { if (ВКЛАДКА === 'mine') показать(); },
-    (e) => { тост('⚠️ Не сохранилось: ' + e.message); if (!ЛЧ.токен) ЛЧ.д = null; показать(); }), 500);
+function примерЛичного() {
+  const д = сегодня() || new Date().toISOString().slice(0, 10);
+  return { покупки: [{ т: 'Молоко 2 л', к: false, t: 1 }, { т: 'Батарейки АА', к: true, t: 2 }], заметки: [{ т: 'Подарок маме — шарф', t: Date.now() }],
+    дела: [{ т: 'Записаться к стоматологу', когда: д + ' 09:00', с: false, t: 3 }, { т: 'Оплатить кружок', когда: '', с: false, t: 4 }] };
 }
 function лчДействие(а) {
-  if (а === 'вход') return лчВойти();
-  if (а === 'выйти') {
-    try { google.accounts.oauth2.revoke(ЛЧ.токен, () => {}); } catch (e) { /* уже вышли */ }
-    ЛЧ.токен = ''; ЛЧ.д = null;
-    try { localStorage.removeItem('mz-lch'); } catch (e) { /* нет хранилища */ }
-    return показать();
-  }
-  if (!ЛЧ.д) return;
-  if (Date.now() > ЛЧ.до) { ЛЧ.д = null; показать(); return тост('Вход устарел — нажмите «Открыть личное»'); }
+  if (а === 'ещё') { ЛЧ.ош = ''; показать(); лчЗагрузить(); return; }
+  if (а === 'сохранить') { лчСохранитьСейчас(); return; }
+  if (!ЛЧ.д || ЛЧ.ждём) return;
   const [в, i] = а.split(':');
-  const n = +i;
+  const n = Number(i);
   if (в === '+п') { const т = s(($('lchp') || {}).value); if (!т) return тост('Напишите, что купить'); ЛЧ.д.покупки.unshift({ т, к: false, t: Date.now() }); }
   else if (в === 'к') ЛЧ.д.покупки[n].к = !ЛЧ.д.покупки[n].к;
   else if (в === '−п') ЛЧ.д.покупки.splice(n, 1);
   else if (в === 'чисто') ЛЧ.д.покупки = ЛЧ.д.покупки.filter((x) => !x.к);
   else if (в === '+з') { const т = s(($('lchz') || {}).value); if (!т) return тост('Напишите заметку'); ЛЧ.д.заметки.unshift({ т, t: Date.now() }); }
   else if (в === '−з') { if (!confirm('Удалить заметку?')) return; ЛЧ.д.заметки.splice(n, 1); }
+  else if (в === '+д') {
+    const т = s(($('lchd') || {}).value), дн = s(($('lchdd') || {}).value), вр = s(($('lchdt') || {}).value);
+    if (!т) return тост('Напишите, что сделать');
+    if (вр && !дн) return тост('Выберите и день — время без дня не понять');
+    ЛЧ.д.дела.unshift({ т, когда: дн ? дн + (вр ? ' ' + вр : '') : '', с: false, t: Date.now() });
+  }
+  else if (в === 'д') ЛЧ.д.дела[n].с = !ЛЧ.д.дела[n].с;
+  else if (в === '−д') ЛЧ.д.дела.splice(n, 1);
+  else if (в === 'чисто-д') ЛЧ.д.дела = ЛЧ.д.дела.filter((x) => !x.с);
   else return;
   лчСохранить();
   показать();
 }
-if (GCLIENT) лчСкрипт().catch(() => { /* нет связи — попробуем при нажатии */ });
 
 document.addEventListener('click', (e) => {
   const к = (sel) => e.target.closest(sel);
