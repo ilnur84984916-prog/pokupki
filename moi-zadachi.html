@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app" content="moi-zadachi:1">
 <meta name="theme-color" content="#4F46E5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мои задачи">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="moi-zadachi-180.png">
+<link rel="icon" type="image/png" href="moi-zadachi-180.png">
 <title>Мои задачи</title>
 <!-- «Мои задачи» — приложение сотрудника (Ильнур, 13.12: «Приложение пускай называется "Мои задачи"… Темы разные, по
      умолчанию выбраны как у меня»). Шаг 1 — отчёты Сирины: «Сегодня», отчёт цифрами, словами, файлом, «вернули», история.
@@ -177,6 +182,13 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .lchrow{display:flex;gap:10px;align-items:center;border-radius:12px;background:var(--cd);border:1px solid var(--bd);padding:10px 12px;margin-bottom:6px;font-size:15.5px}
 .lchrow span{flex:1;overflow-wrap:anywhere}.lchrow.done span{text-decoration:line-through;color:var(--mu)}.lchrow.note{align-items:flex-start}
 .lchrow small{color:var(--mu);font-size:12.5px}.lchrow.due{border-color:#F59E0B}.lchrow.due small{color:#B45309;font-weight:600}
+.ios{position:relative;border-radius:var(--r);background:var(--cd);border:1px solid var(--ac,#4F46E5);padding:12px 40px 12px 14px;margin:0 0 12px;font-size:14.5px;line-height:1.4}
+.ios b{display:block;margin-bottom:2px}.ios .lchx{position:absolute;top:6px;right:6px}
+.lchtg{border-radius:12px;padding:9px 12px;margin:-2px 0 10px;font-size:14px;line-height:1.4;background:var(--cd);border:1px dashed var(--bd)}
+.lchtg.ok{border-style:solid;color:var(--mu)}.lchtg a{color:var(--ac,#4F46E5);font-weight:600}
+.lchsay{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--rb);padding:14px;margin:2px 0 14px;background:var(--ac,#4F46E5);color:#fff;font-weight:700;font-size:16.5px}
+.lchsay small{font-weight:400;opacity:.85;font-size:13.5px}
+.lchres{list-style:none;padding:0;margin:8px 0 4px}.lchres li{padding:8px 0;border-bottom:1px solid var(--bd);font-size:15.5px}
 .lchwhen{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-4px 0 10px;font-size:14.5px;color:var(--mu)}
 .lchwhen input{border:1px solid var(--bd);border-radius:10px;padding:7px 8px;font:inherit;font-size:15px;background:var(--cd);color:var(--tx)}.lchc,.lchx{border:0;background:transparent;font-size:19px;padding:2px 4px;color:var(--mu)}
 .askrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
@@ -284,7 +296,11 @@ const ОТКРЫТЬ = П.get('id') || '';
     if (П.get('k')) localStorage.setItem('mz-k:' + w, П.get('k'));
     else { const k = localStorage.getItem('mz-k:' + w); if (k) П.set('k', k); }
   } catch (e) { /* нет хранилища — ключ только из ссылки */ }
+  // Айфон ставит значок «на экран Домой» по текущему адресу, а память у значка своя — ключ держим в самом адресе.
+  if (П.get('k') && !/[#&]k=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + '#' + П.toString()); } catch (e) { /* не страшно */ } }
 })();
+const АЙФОН = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+const НА_ЭКРАНЕ = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 const ДНИ = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 const МЕС = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
@@ -433,7 +449,7 @@ function показать() {
         + (главное ? 'Первым — «' + э(s(главное['Название'])) + '»' + (s(главное['Дедлайн (до)']) ? ', ' + э(срок(главное['Дедлайн (до)'])) : '') : '') + '</p>'
         + (главное ? '<button class="bt" type="button" data-id="' + э(s(главное['ID записи'])) + '">Сделать отчёт</button>' : '')
         : '<b>Всё сдано 🎉</b><p>' + (у.length ? 'У Ильнура на проверке: ' + у.length : 'Новых отчётов на сегодня нет') + '</p>') + '</div>';
-    h += зБаннер();
+    h += зБаннер() + айфонПодсказка();
     if (в.length) h += блок('↩️ Поправить', 'Ильнур вернул', в);
     if (пр.length) h += блок('⏰ Просрочено', String(пр.length), пр);
     h += лчСегодняВид();
@@ -521,7 +537,7 @@ function просьбыВид() {
 }
 function написать(вид) {
   if (!ПР || !ПР.можно) { тост('👁 Пока только просмотр — Ильнур ещё не включил отправку'); return; }
-  ПИШУ = вид; ЗАП = null;
+  ПИШУ = вид; ЗАП = null; ЛЧГ = false; ОТЧГ = false;
   const вопрос = вид === 'вопрос';
   открыть('<h3>' + (вопрос ? '❓ Спросить Ильнура' : '🙋 Попросить Ильнура') + '</h3><div class="m">'
     + (вопрос ? 'Ильнур ответит кнопкой «да / нет / позже» или словами — ответ появится здесь.' : 'Ильнуру придёт карточка: он возьмёт в дела или ответит. Ответ появится здесь.')
@@ -554,6 +570,8 @@ async function микрофон() {
     const mime = мр.mimeType || тип || 'audio/webm';
     if (сек >= 1 && куски.length) ЗАП = { blob: new Blob(куски, { type: mime }), сек, ext: /mp4/.test(mime) ? 'm4a' : /aac/.test(mime) ? 'aac' : /ogg/.test(mime) ? 'ogg' : 'webm' };
     записьВид();
+    if (ОТЧГ && $('tx') && !ЛЧГ) { const box = $('recbox'); if (box) { box.className = ''; box.innerHTML = ''; } if (ЗАП) отчётГолос(); else тост('Слишком коротко — скажите ещё раз'); }
+    if (ЛЧГ && $('lchgres')) { const box = $('recbox'); if (box) { box.className = ''; box.innerHTML = ''; } if (ЗАП) лчГолосОтправить(); else тост('Слишком коротко — скажите ещё раз'); }
   };
   РЕК = { мр, с: Date.now(), т: setInterval(() => { записьВид(); if (РЕК && Date.now() - РЕК.с > 120000) РЕК.мр.stop(); }, 500) };
   мр.start();
@@ -793,13 +811,18 @@ function примерОтвета(номер, ответ, комм) {
 }
 setInterval(() => { if (Д && ЗМ && !ЗМ.нет && document.visibilityState === 'visible' && !$('sheet').classList.contains('on')) замечания(true); }, 120000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Д && ЗМ && !ЗМ.нет && ЗМ.когда && Date.now() - ЗМ.когда > 60000) замечания(true); });
+// Вернулся из Telegram после «Старт» — перечитать, чтобы строка стала «🔔 приходят» (если ничего не ждёт сохранения).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !ЛЧ.ждётСтарт || !ЛЧ.сохранено || ЛЧ.идёт) return;
+  ЛЧ.ждётСтарт = false; setTimeout(лчЗагрузить, 1500);
+});
 
 // ── окно отчёта ──
 let ОТКР = null, ФАЙЛ = null, ЗАНЯТО = false;
 const запись = (ид) => (Д.журнал || []).find((r) => s(r['ID записи']) === ид);
 const ПК = () => !!(window.matchMedia && matchMedia('(min-width:1000px)').matches);
 function открыть(html) { $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.add('on'); $('shade').classList.add('on'); }
-function закрыть() { if (РЕК) { РЕК.мр.onstop = null; try { РЕК.мр.stop(); РЕК.мр.stream.getTracks().forEach((т) => т.stop()); } catch (e) { /* уже */ } clearInterval(РЕК.т); РЕК = null; }
+function закрыть() { ЛЧГ = false; ОТЧГ = false; if (РЕК) { РЕК.мр.onstop = null; try { РЕК.мр.stop(); РЕК.мр.stream.getTracks().forEach((т) => т.stop()); } catch (e) { /* уже */ } clearInterval(РЕК.т); РЕК = null; }
   $('sheet').classList.remove('on'); $('shade').classList.remove('on'); ОТКР = null; ФАЙЛ = null; }
 
 function отчёт(ид) {
@@ -825,6 +848,8 @@ function отчёт(ид) {
   if (касса) h += кассаФорма();
   h += '<label class="fl" for="tx" id="txl">' + (в === 'текст' ? 'Ответ' : 'Комментарий, если нужен') + '</label><textarea class="fld" id="tx" placeholder="'
     + (в === 'текст' ? 'Напишите ответ' : 'Можно оставить пустым') + '"></textarea>';
+  // 🎤 Голосом в отчёт (21.12, Марсель и Азат с айфонами: «нужен голос»): запись → текст в поле, человек проверяет и отправляет.
+  if (Д.действия || ДЕМО) { h += '<div id="recbox"></div><button class="b2 mic" type="button" id="mic">🎤 Сказать голосом</button>'; ОТЧГ = true; ЗАП = null; }
   const главная = в === 'прочла' ? '👌 Прочла' : в === 'нет' ? '✅ Сделано' : 'Отправить Ильнуру';
   // «форма» (касса и т. п.) — своя страница n8n, как у my.html: отметка ставится, когда форма отправлена
   const форма = касса ? '<button class="b1" type="button" id="send" disabled>✅ Отправить проверку кассы</button>'
@@ -1074,6 +1099,13 @@ function настройки() {
 let тт = 0;
 function тост(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(тт); тт = setTimeout(() => el.classList.remove('on'), 3200); }
 
+// 📲 Айфон (21.12, Марсель и Азат): Safari без значка — одна строка, как поставить; «✖» убирает навсегда.
+function айфонПодсказка() {
+  if (!АЙФОН || НА_ЭКРАНЕ || ДЕМО) return '';
+  try { if (localStorage.getItem('mz-ios-ok')) return ''; } catch (e) { /* покажем */ }
+  return '<div class="ios" id="ios"><b>📲 Поставьте значок на экран</b><span>Внизу Safari нажмите «Поделиться» ⬆️ → «На экран «Домой»» → «Добавить». '
+    + 'Дальше открывайте «Мои задачи» значком, как приложение.</span><button type="button" class="lchx" data-ios="ok" aria-label="Понятно">✖</button></div>';
+}
 // ── 🔒 Личное. До 21.12 жило на её Google Диске (вход Google в браузере) — вход так и не завели, теперь на сервере.
 // 🔒 Личное (21.12; Ильнур: «а давай всем делай на сервере… пусть ее покупки и личные задачи тоже будут там. Мне их не
 // показывай просто»): покупки, заметки и свои дела — одной строкой человека в таблице данных приложения («/my/ask», вид «личное»).
@@ -1099,7 +1131,7 @@ async function лчЗагрузить() {
   try {
     const j = await лчЗов({ оп: 'читать' });
     if (!j.ок) throw new Error(j.ошибка || 'не получилось');
-    ЛЧ.д = лчРазложить(j.данные); ЛЧ.upd = s(j.upd);
+    ЛЧ.д = лчРазложить(j.данные); ЛЧ.upd = s(j.upd); ЛЧ.тг = j.тг || null;
   } catch (e) { ЛЧ.ош = String(e.message || e); }
   ЛЧ.ждём = false;
   if (Д && (ВКЛАДКА === 'mine' || ВКЛАДКА === 'today')) показать();
@@ -1166,10 +1198,11 @@ function личноеВид() {
   const п = ЛЧ.д.покупки, з = ЛЧ.д.заметки, дл = лчДела(), купить = п.filter((x) => !x.к).length;
   const осталось = ЛЧ.д.дела.filter((x) => !x.с).length;
   return шапка
+    + '<button class="lchsay" type="button" data-lch="голос">🎤 Сказать <small>купить · сделать · заметка</small></button>'
     + '<div class="sec"><h2>⏰ Мои дела</h2><span class="sub">' + (ЛЧ.д.дела.length ? (осталось ? 'осталось: ' + осталось : 'всё сделано') : '') + '</span></div>'
     + '<div class="lchadd"><input id="lchd" placeholder="Что сделать…" maxlength="300" enterkeyhint="done"><button class="lchb" type="button" data-lch="+д">＋</button></div>'
     + '<div class="lchwhen"><label>📅 <input id="lchdd" type="date"></label><label>🕘 <input id="lchdt" type="time"></label>'
-    + '<span>можно без даты</span></div>'
+    + '<span>без времени — напомню в 9:00</span></div>' + лчТгВид()
     + дл.map(({ x, i }) => лчДелоСтрока(x, i)).join('')
     + (ЛЧ.д.дела.some((x) => x.с) ? '<button class="lchb2" type="button" data-lch="чисто-д">🧹 Убрать сделанные</button>' : '')
     + '<div class="sec"><h2>🛒 Покупки</h2><span class="sub">' + (п.length ? (купить ? 'купить: ' + купить : 'всё куплено') : '') + '</span></div>'
@@ -1185,6 +1218,74 @@ function личноеВид() {
     + про + '<div class="empty">' + (ДЕМО ? '🧪 В примере ничего не сохраняется' : ЛЧ.сбой
       ? '⚠️ Не сохранено · <a href="#" data-lch="сохранить">🔄 Сохранить ещё раз</a>' : ЛЧ.сохранено ? 'Сохранено ✓' : 'Сохраняю…') + '</div>';
 }
+// Куда придут напоминания: личка с ботом сотрудника (Ильнур, 21.12: «да»). Бот не пишет первым — нужен «Старт».
+function лчТгВид() {
+  const тг = ЛЧ.тг;
+  if (!тг || !тг.бот) return '';
+  if (тг.есть) return '<div class="lchtg ok">🔔 Напоминания приходят в Telegram — в личку от @' + э(тг.бот) + '. Ильнур их не видит.</div>';
+  return '<div class="lchtg">🔔 Чтобы напоминания приходили в Telegram: <a href="https://t.me/' + encodeURIComponent(тг.бот)
+    + '?start=lch" target="_blank" rel="noopener" data-tgstart="1">откройте @' + э(тг.бот) + ' и нажмите «Старт»</a>'
+    + (тг.ош ? ' <small>(' + э(тг.ош) + ')</small>' : '') + '. Пока — только здесь.</div>';
+}
+// 🎤 Сказать: запись → сервер расшифрует и разложит на покупки, дела, заметки → сразу в список, с «↩️ Отменить».
+let ЛЧГ = false, ОТЧГ = false;
+function лчГолос() {
+  if (!ЛЧ.д) { тост('Подождите — список ещё загружается'); return; }
+  ЛЧГ = true; ОТЧГ = false; ЗАП = null;
+  открыть('<h3>🎤 Скажите, что записать</h3><div class="m">Например: «купить молоко и хлеб, завтра в 10 позвонить в шиномонтаж, '
+    + 'запиши код склада 4512». Разложу сам: 🛒 покупки, ⏰ дела, 📝 заметки.</div>'
+    + '<div id="recbox"></div><div id="lchgres"></div><div class="btns"><button class="b1 mic" type="button" id="mic">🎤 Начать запись</button>'
+    + '<button class="b2" type="button" id="shut">Закрыть</button></div>');
+  if ($('mic')) $('mic').textContent = '🎤 Начать запись';
+}
+async function лчГолосОтправить() {
+  const з = ЗАП; ЗАП = null;
+  const box = $('lchgres'), mic = $('mic');
+  if (!box) return;
+  if (mic) mic.disabled = true;
+  box.innerHTML = '<div class="check wait">🔎 Расшифровываю и раскладываю…</div>';
+  let j;
+  try {
+    j = ДЕМО ? { ок: true, сказано: '(пример) купить хлеб, завтра в 10 позвонить в шиномонтаж', покупки: ['хлеб'],
+      дела: [{ т: 'позвонить в шиномонтаж', когда: '' }], заметки: [] }
+      : await лчЗов({ вид: 'личное голос', аудио: { b64: await вB64(з.blob), ext: з.ext } });
+  } catch (e) { j = { ок: false, ошибка: 'нет связи — попробуйте ещё раз' }; }
+  if (mic) { mic.disabled = false; mic.textContent = '🎤 Сказать ещё'; }
+  if (!j || !j.ок) { box.innerHTML = '<div class="check bad">⚠️ ' + э((j && j.ошибка) || 'Не получилось') + '</div>'; return; }
+  const t0 = Date.now();
+  const добавлено = [];
+  (j.покупки || []).forEach((т, i) => { const x = { т, к: false, t: t0 + i }; ЛЧ.д.покупки.unshift(x); добавлено.push(['покупки', x, '🛒 ' + т]); });
+  (j.дела || []).forEach((д, i) => { const x = { т: д.т, когда: д.когда || '', с: false, t: t0 + 100 + i }; ЛЧ.д.дела.unshift(x);
+    добавлено.push(['дела', x, '⏰ ' + д.т + (x.когда ? ' — ' + лчКогда(x) : '')]); });
+  (j.заметки || []).forEach((т, i) => { const x = { т, t: t0 + 200 + i }; ЛЧ.д.заметки.unshift(x); добавлено.push(['заметки', x, '📝 ' + т]); });
+  лчГолос.последнее = добавлено;
+  лчСохранить(); показать();
+  box.innerHTML = '<div class="m">🗣 «' + э(j.сказано) + '»</div><ul class="lchres">' + добавлено.map((x) => '<li>' + э(x[2]) + '</li>').join('')
+    + '</ul><div class="check ok">✅ Записал' + (j.запасной ? ' — одним делом, разберите сами' : '') + '</div>'
+    + '<div class="btns"><button class="b2" type="button" data-lch="отменить голос">↩️ Отменить</button></div>';
+}
+async function отчётГолос() {
+  const з = ЗАП; ЗАП = null;
+  const mic = $('mic'), tx = $('tx');
+  if (!tx) return;
+  if (mic) { mic.disabled = true; mic.textContent = '🔎 Расшифровываю…'; }
+  let j;
+  try { j = ДЕМО ? { ок: true, сказано: '(пример) Всё сделал, фото приложил' } : await лчЗов({ вид: 'личное голос', только: 'текст', аудио: { b64: await вB64(з.blob), ext: з.ext } }); }
+  catch (e) { j = { ок: false, ошибка: 'нет связи — попробуйте ещё раз' }; }
+  if (mic) { mic.disabled = false; mic.textContent = '🎤 Сказать ещё'; }
+  if (!j || !j.ок || !s(j.сказано)) { тост('⚠️ ' + ((j && j.ошибка) || 'Не расслышал — скажите ещё раз')); return; }
+  tx.value = (s(tx.value) ? s(tx.value) + ' ' : '') + s(j.сказано);
+  tx.dispatchEvent(new Event('input', { bubbles: true }));
+  тост('✍️ Вставил текст — проверьте и отправьте');
+}
+function лчГолосОтменить() {
+  const было = лчГолос.последнее || [];
+  if (!было.length || !ЛЧ.д) return;
+  было.forEach(([где, x]) => { const i = ЛЧ.д[где].indexOf(x); if (i >= 0) ЛЧ.д[где].splice(i, 1); });
+  лчГолос.последнее = [];
+  лчСохранить(); показать();
+  const box = $('lchgres'); if (box) box.innerHTML = '<div class="check info">↩️ Отменено — ничего не записано</div>';
+}
 function примерЛичного() {
   const д = сегодня() || new Date().toISOString().slice(0, 10);
   return { покупки: [{ т: 'Молоко 2 л', к: false, t: 1 }, { т: 'Батарейки АА', к: true, t: 2 }], заметки: [{ т: 'Подарок маме — шарф', t: Date.now() }],
@@ -1193,6 +1294,8 @@ function примерЛичного() {
 function лчДействие(а) {
   if (а === 'ещё') { ЛЧ.ош = ''; показать(); лчЗагрузить(); return; }
   if (а === 'сохранить') { лчСохранитьСейчас(); return; }
+  if (а === 'голос') { лчГолос(); return; }
+  if (а === 'отменить голос') { лчГолосОтменить(); return; }
   if (!ЛЧ.д || ЛЧ.ждём) return;
   const [в, i] = а.split(':');
   const n = Number(i);
@@ -1219,6 +1322,8 @@ function лчДействие(а) {
 document.addEventListener('click', (e) => {
   const к = (sel) => e.target.closest(sel);
   let el;
+  if ((el = к('[data-ios]'))) { try { localStorage.setItem('mz-ios-ok', '1'); } catch (x) { /* до перезагрузки */ } const b = $('ios'); if (b) b.remove(); return; }
+  if (к('[data-tgstart]')) { ЛЧ.ждётСтарт = true; return; }
   if ((el = к('[data-lch]'))) { e.preventDefault(); лчДействие(el.dataset.lch); return; }
   if ((el = к('#nav button, [data-go]'))) { ВКЛАДКА = el.dataset.tab || el.dataset.go; if (Д) показать(); if (ВКЛАДКА === 'mine' && ПР) просьбы(); if (ВКЛАДКА === 'fix' && ЗМ && ЗМ.когда && Date.now() - ЗМ.когда > 60000) замечания(true); scrollTo(0, 0); return; }
   if ((el = к('[data-zm]'))) { зОкно(+el.dataset.zm); return; }
