@@ -188,6 +188,15 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .lchtg.ok{border-style:solid;color:var(--mu)}.lchtg a{color:var(--ac,#4F46E5);font-weight:600}
 .lchsay{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--rb);padding:14px;margin:2px 0 14px;background:var(--ac,#4F46E5);color:#fff;font-weight:700;font-size:16.5px}
 .lchsay small{font-weight:400;opacity:.85;font-size:13.5px}
+/* 21.12: 🎤 у каждого раздела, покупки по группам, «Старт» у бота, 🔔 уведомления от значка, «обновилось» */
+.lchrow.done{text-align:left;padding:10px 12px}   /* общий .done (экран «всё сдано») центрировал и купленное */
+.lchmic{border:1px solid var(--bd);border-radius:var(--rb);padding:0 13px;background:var(--cd2,#F1F2F6);color:var(--tx);font-size:19px;flex:none}
+.lchgr{display:flex;align-items:center;gap:6px;margin:12px 2px 6px;font-size:13.5px;font-weight:700;color:var(--mu);text-transform:none}
+.lchgr b{font-weight:700;color:var(--tx)}.lchgr span{margin-left:auto;font-weight:600}
+.lchstart{border-radius:14px;padding:12px 14px;margin:2px 0 12px;background:#FEF3C7;border:1px solid #F59E0B;color:#78350F;font-size:14.5px;line-height:1.45}
+.lchstart a{color:#92400E;font-weight:700}
+.lchpush{border-radius:12px;padding:10px 12px;margin:-2px 0 10px;font-size:14px;line-height:1.4;background:var(--cd);border:1px dashed var(--bd)}
+.lchpush.ok{border-style:solid;color:var(--mu)}.lchpush button{margin-top:8px;width:100%}
 .lchres{list-style:none;padding:0;margin:8px 0 4px}.lchres li{padding:8px 0;border-bottom:1px solid var(--bd);font-size:15.5px}
 .lchwhen{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-4px 0 10px;font-size:14.5px;color:var(--mu)}
 .lchwhen input{border:1px solid var(--bd);border-radius:10px;padding:7px 8px;font:inherit;font-size:15px;background:var(--cd);color:var(--tx)}.lchc,.lchx{border:0;background:transparent;font-size:19px;padding:2px 4px;color:var(--mu)}
@@ -525,7 +534,7 @@ function показать() {
         + (главное ? 'Первым — «' + э(s(главное['Название'])) + '»' + (s(главное['Дедлайн (до)']) ? ', ' + э(срок(главное['Дедлайн (до)'])) : '') : '') + '</p>'
         + (главное ? '<button class="bt" type="button" data-id="' + э(s(главное['ID записи'])) + '">Сделать отчёт</button>' : '')
         : '<b>Всё сдано 🎉</b><p>' + (у.length ? 'У Ильнура на проверке: ' + у.length : 'Новых отчётов на сегодня нет') + '</p>') + '</div>';
-    h += зБаннер() + айфонПодсказка();
+    h += зБаннер() + айфонПодсказка() + лчСтартВид();
     if (в.length) h += блок('↩️ Поправить', 'Ильнур вернул', в);
     if (пр.length) h += блок('⏰ Просрочено', String(пр.length), пр);
     h += лчСегодняВид();
@@ -1210,6 +1219,7 @@ async function лчЗагрузить() {
     ЛЧ.д = лчРазложить(j.данные); ЛЧ.upd = s(j.upd); ЛЧ.тг = j.тг || null;
   } catch (e) { ЛЧ.ош = String(e.message || e); }
   ЛЧ.ждём = false;
+  лчПоСсылке();
   if (Д && (ВКЛАДКА === 'mine' || ВКЛАДКА === 'today')) показать();
 }
 async function лчСохранитьСейчас() {
@@ -1276,19 +1286,20 @@ function личноеВид() {
   return шапка
     + '<button class="lchsay" type="button" data-lch="голос">🎤 Сказать <small>купить · сделать · заметка</small></button>'
     + '<div class="sec"><h2>⏰ Мои дела</h2><span class="sub">' + (ЛЧ.д.дела.length ? (осталось ? 'осталось: ' + осталось : 'всё сделано') : '') + '</span></div>'
-    + '<div class="lchadd"><input id="lchd" placeholder="Что сделать…" maxlength="300" enterkeyhint="done"><button class="lchb" type="button" data-lch="+д">＋</button></div>'
+    + '<div class="lchadd"><input id="lchd" placeholder="Что сделать…" maxlength="300" enterkeyhint="done">'
+    + '<button class="lchmic" type="button" data-lch="голос:д" aria-label="Сказать дело голосом">🎤</button><button class="lchb" type="button" data-lch="+д">＋</button></div>'
     + '<div class="lchwhen"><label>📅 <input id="lchdd" type="date"></label><label>🕘 <input id="lchdt" type="time"></label>'
-    + '<span>без времени — напомню в 9:00</span></div>' + лчТгВид()
+    + '<span>без времени — напомню в 9:00</span></div>' + лчТгВид() + лчПушВид()
     + дл.map(({ x, i }) => лчДелоСтрока(x, i)).join('')
     + (ЛЧ.д.дела.some((x) => x.с) ? '<button class="lchb2" type="button" data-lch="чисто-д">🧹 Убрать сделанные</button>' : '')
     + '<div class="sec"><h2>🛒 Покупки</h2><span class="sub">' + (п.length ? (купить ? 'купить: ' + купить : 'всё куплено') : '') + '</span></div>'
-    + '<div class="lchadd"><input id="lchp" placeholder="Что купить…" maxlength="120" enterkeyhint="done"><button class="lchb" type="button" data-lch="+п">＋</button></div>'
-    + п.map((x, i) => '<div class="lchrow' + (x.к ? ' done' : '') + '"><button type="button" class="lchc" data-lch="к:' + i + '">' + (x.к ? '✅' : '⬜')
-      + '</button><span>' + э(x.т) + '</span><button type="button" class="lchx" data-lch="−п:' + i + '" aria-label="Убрать">✖</button></div>').join('')
+    + '<div class="lchadd"><input id="lchp" placeholder="Что купить…" maxlength="120" enterkeyhint="done">'
+    + '<button class="lchmic" type="button" data-lch="голос:п" aria-label="Сказать покупки голосом">🎤</button><button class="lchb" type="button" data-lch="+п">＋</button></div>'
+    + лчПокупкиВид(п)
     + (п.some((x) => x.к) ? '<button class="lchb2" type="button" data-lch="чисто">🧹 Убрать купленное</button>' : '')
     + '<div class="sec"><h2>📝 Заметки</h2><span class="sub">' + (з.length || '') + '</span></div>'
-    + '<div class="lchadd"><textarea id="lchz" rows="2" placeholder="Заметка… Голосом — микрофон на клавиатуре телефона" maxlength="2000"></textarea>'
-    + '<button class="lchb" type="button" data-lch="+з">＋</button></div>'
+    + '<div class="lchadd"><textarea id="lchz" rows="2" placeholder="Заметка…" maxlength="2000"></textarea>'
+    + '<button class="lchmic" type="button" data-lch="голос:з" aria-label="Сказать заметку голосом">🎤</button><button class="lchb" type="button" data-lch="+з">＋</button></div>'
     + з.map((x, i) => '<div class="lchrow note"><span><small>' + э(лчДата(x.t)) + '</small><br>' + э(x.т).replace(/\n/g, '<br>')
       + '</span><button type="button" class="lchx" data-lch="−з:' + i + '" aria-label="Удалить">✖</button></div>').join('')
     + про + '<div class="empty">' + (ДЕМО ? '🧪 В примере ничего не сохраняется' : ЛЧ.сбой
@@ -1303,16 +1314,173 @@ function лчТгВид() {
     + '?start=lch" target="_blank" rel="noopener" data-tgstart="1">откройте @' + э(тг.бот) + ' и нажмите «Старт»</a>'
     + (тг.ош ? ' <small>(' + э(тг.ош) + ')</small>' : '') + '. Пока — только здесь.</div>';
 }
+// ── 21.12 (Ильнур: «список продуктов сделать ему более удобным, как у меня, чтобы был по группам»): группы и словарь — те же,
+// что у «🛒 Покупок» (pokupki/логика.js, на Pages — logika.js); берём файл и считаем в своей области, без глобальных имён.
+// Не загрузился — список как раньше, одним столбцом.
+let ПКЛ = null;
+(async function логикаПокупок() {
+  try {
+    const r = await fetch('logika.js', { cache: 'no-cache' });
+    if (!r.ok) return;
+    const код = await r.text();
+    ПКЛ = new Function(код + '\n;return { ГРУППЫ: ГРУППЫ, группаПоСловарю: группаПоСловарю };')();
+    if (Д && ВКЛАДКА === 'mine' && ЛЧ.д) показать();
+  } catch (e) { ПКЛ = null; }
+})();
+function лчГруппа(т) {
+  let г = 'прочее';
+  try { г = ПКЛ.группаПоСловарю(т) || 'прочее'; } catch (e) { /* словарь не ответил — «прочее» */ }
+  return ПКЛ.ГРУППЫ.some((x) => x.ключ === г) ? г : 'прочее';
+}
+function лчПокупкиВид(п) {
+  const строка = ({ x, i }) => '<div class="lchrow' + (x.к ? ' done' : '') + '"><button type="button" class="lchc" data-lch="к:' + i + '">' + (x.к ? '✅' : '⬜')
+    + '</button><span>' + э(x.т) + '</span><button type="button" class="lchx" data-lch="−п:' + i + '" aria-label="Убрать">✖</button></div>';
+  const все = п.map((x, i) => ({ x, i }));
+  if (!ПКЛ) return все.map(строка).join('');
+  const по = {};
+  все.forEach((о) => { const г = лчГруппа(о.x.т); (по[г] = по[г] || []).push(о); });
+  const группы = ПКЛ.ГРУППЫ.filter((г) => по[г.ключ]);
+  if (группы.length < 2) return все.sort((a, b) => a.x.к - b.x.к).map(строка).join('');   // одна группа — без заголовка
+  return группы.map((г) => {
+    const сп = по[г.ключ].sort((a, b) => a.x.к - b.x.к);
+    const купить = сп.filter((о) => !о.x.к).length;
+    return '<div class="lchgr">' + г.значок + ' <b>' + э(г.имя) + '</b><span>' + (купить ? купить : '✓') + '</span></div>' + сп.map(строка).join('');
+  }).join('');
+}
+// «Сегодня»: пока у бота не нажат «Старт», напоминания не приходят — жёлтая плашка, а не строка внизу «Моё».
+function лчСтартВид() {
+  const тг = ЛЧ.тг;
+  if (!тг || !тг.бот || тг.есть || ДЕМО) return '';
+  return '<div class="lchstart">🔔 <b>Напоминания о ваших делах пока не приходят.</b> Откройте <a href="https://t.me/' + encodeURIComponent(тг.бот)
+    + '?start=lch" target="_blank" rel="noopener" data-tgstart="1">@' + э(тг.бот) + '</a> и нажмите «Старт» — один раз.</div>';
+}
+
+// ── 🔔 Уведомления от значка (21.12, Ильнур: «сделай, чтобы уведомления прямо от значка на айфоне, как у обычного приложения»).
+// Айфон (iOS 16.4+) даёт уведомления только приложению со значка на экране «Домой»; служебный скрипт moi-zadachi-sw.js получает
+// толчок от n8n и сам спрашивает текст (вид «пуш», оп «текст»). Подписка уходит на сервер при каждом открытии — так она не
+// теряется, даже если память сервера в этот момент перезаписалась. Ключ VAPID — открытый (закрытый — только в n8n).
+const ВАПИД = "";
+const ПУШ = { сост: '', идёт: false };
+function пушМожно() { return !!(ВАПИД && 'serviceWorker' in navigator && 'PushManager' in window && window.Notification); }
+function пушАдресSW() { return 'moi-zadachi-sw.js?w=' + encodeURIComponent(П.get('w') || '') + '&k=' + encodeURIComponent(П.get('k') || ''); }
+function вКлюч(b64) {
+  const s64 = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s64), (c) => c.charCodeAt(0));
+}
+async function пушОтправить(подп, оп) {
+  const j = await fetch(N8N + '/webhook/my/ask?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ вид: 'пуш', оп, подписка: подп && подп.toJSON ? подп.toJSON() : подп }) })
+    .then((r) => r.json()).catch(() => ({ ок: false, ошибка: 'нет связи' }));
+  return j || { ок: false };
+}
+async function пушПроверить() {             // при открытии: подписан ли этот телефон; если да — напомнить серверу
+  if (ДЕМО || !пушМожно() || !П.get('k')) { ПУШ.сост = пушМожно() ? '' : 'нельзя'; return; }
+  try {
+    const рег = await navigator.serviceWorker.getRegistration(пушАдресSW());
+    const подп = рег && await рег.pushManager.getSubscription();
+    ПУШ.сост = подп && Notification.permission === 'granted' ? 'вкл' : Notification.permission === 'denied' ? 'запрещено' : 'выкл';
+    if (ПУШ.сост === 'вкл') { const t0 = Date.now(); const j = await пушОтправить(подп, 'подписка'); жн('уведомления · подписка', t0, !!j.ок, j.ошибка); }
+  } catch (e) { ПУШ.сост = 'выкл'; }
+  if (Д && ВКЛАДКА === 'mine' && ЛЧ.д) показать();
+}
+async function пушВключить() {
+  if (ПУШ.идёт) return;
+  if (!пушМожно()) { тост(АЙФОН && !НА_ЭКРАНЕ ? 'Сначала добавьте приложение значком на экран «Домой» и откройте со значка' : 'Этот телефон не умеет уведомления от приложения'); return; }
+  ПУШ.идёт = true; показать();
+  const t0 = Date.now();
+  try {
+    const разрешение = await Notification.requestPermission();
+    if (разрешение !== 'granted') { ПУШ.сост = разрешение === 'denied' ? 'запрещено' : 'выкл'; throw new Error('не разрешили уведомления'); }
+    const рег = await navigator.serviceWorker.register(пушАдресSW(), { scope: './moi-zadachi' });
+    await navigator.serviceWorker.ready;
+    const подп = (await рег.pushManager.getSubscription()) || await рег.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: вКлюч(ВАПИД) });
+    const j = await пушОтправить(подп, 'подписка');
+    if (!j.ок) throw new Error(j.ошибка || 'сервер не принял');
+    ПУШ.сост = 'вкл'; жн('уведомления · включить', t0, true);
+    тост('🔔 Уведомления включены — напоминания придут сюда');
+  } catch (e) { жн('уведомления · включить', t0, false, e.message || e); тост('⚠️ ' + (e.message || e)); }
+  ПУШ.идёт = false; показать();
+}
+async function пушВыключить() {
+  try {
+    const рег = await navigator.serviceWorker.getRegistration(пушАдресSW());
+    const подп = рег && await рег.pushManager.getSubscription();
+    if (подп) { await пушОтправить(подп, 'отписка'); await подп.unsubscribe(); }
+  } catch (e) { /* выключим хотя бы здесь */ }
+  ПУШ.сост = 'выкл'; тост('🔕 Уведомления на этом телефоне выключены'); показать();
+}
+function лчПушВид() {
+  if (ДЕМО) return '<div class="lchpush">🔔 Уведомления на этот телефон — как у обычного приложения (в примере не включаются).</div>';
+  if (ПУШ.сост === 'вкл') return '<div class="lchpush ok">🔔 Уведомления на этом телефоне включены. <a href="#" data-lch="пуш-выкл">Выключить</a></div>';
+  if (ПУШ.сост === 'запрещено') return '<div class="lchpush">🔕 Уведомления для приложения запрещены в настройках телефона — включите их там (Настройки → Уведомления → «Мои задачи»).</div>';
+  if (!пушМожно()) return АЙФОН && !НА_ЭКРАНЕ ? '<div class="lchpush">🔔 Уведомления как у обычного приложения — откройте «Мои задачи» значком с экрана «Домой» (айфон с iOS 16.4 и новее).</div>' : '';
+  return '<div class="lchpush">🔔 Напоминания могут приходить уведомлением прямо на этот телефон.<button class="lchb" type="button" data-lch="пуш-вкл"'
+    + (ПУШ.идёт ? ' disabled' : '') + '>' + (ПУШ.идёт ? 'Включаю…' : '🔔 Включить уведомления') + '</button></div>';
+}
+
+// ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
+// (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
+const ВЕРСИЯ = "70e8ca0abb57";
+async function версияПроверить() {
+  if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
+  try {
+    const нов = (await (await fetch('moi-zadachi.ver.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim();
+    if (!/^[0-9a-f]{6,40}$/.test(нов) || нов === ВЕРСИЯ) return;
+    const пишут = РЕК || ЗАП || !ЛЧ.сохранено || ($('sheet') && $('sheet').classList.contains('on')) || [...document.querySelectorAll('input,textarea')].some((x) => s(x.value));
+    if (пишут) { setTimeout(версияПроверить, 60000); return; }
+    try { sessionStorage.setItem('mz-обновилось', '1'); } catch (e) { /* без тоста */ }
+    location.reload();
+  } catch (e) { /* нет связи — в другой раз */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) версияПроверить(); });
+setInterval(версияПроверить, 20 * 60000);
+try { if (sessionStorage.getItem('mz-обновилось')) { sessionStorage.removeItem('mz-обновилось'); setTimeout(() => тост('✨ Приложение обновилось'), 800); } } catch (e) { /* не важно */ }
+
+// ── 21.12: кнопки под напоминанием в Telegram — «✅ Сделал / ⏰ Через час / 📅 Завтра» — ведут сюда с #…&лч=с|ч|з:<номер дела>.
+const ЛЧ_ПО_ССЫЛКЕ = П.get('лч') || '';
+function лчПоСсылке() {
+  if (!ЛЧ_ПО_ССЫЛКЕ || !ЛЧ.д || лчПоСсылке.было) return;
+  лчПоСсылке.было = true;
+  try { П.delete('лч'); history.replaceState(null, '', location.pathname + location.search + '#' + П.toString()); } catch (e) { /* не страшно */ }
+  const [что, t] = ЛЧ_ПО_ССЫЛКЕ.split(':');
+  const x = ЛЧ.д.дела.find((д) => String(д.t) === String(t));
+  if (!x) { тост('Этого дела уже нет в списке'); return; }
+  const мск = (мс) => new Date(мс + 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  if (что === 'с') { x.с = true; тост('✅ Отметил: ' + x.т); }
+  else if (что === 'ч') { x.с = false; x.когда = мск(Date.now() + 3600e3); тост('⏰ Напомню через час — в ' + x.когда.slice(11)); }
+  else if (что === 'з') {
+    const завтра = мск(Date.now() + 86400e3).slice(0, 10);
+    x.с = false; x.когда = завтра + (s(x.когда).length > 10 ? ' ' + s(x.когда).slice(11) : ''); тост('📅 Перенёс на завтра' + (x.когда.length > 10 ? ', ' + x.когда.slice(11) : ''));
+  } else return;
+  ВКЛАДКА = 'mine';
+  лчСохранить(); if (Д) показать();
+}
+
 // 🎤 Сказать: запись → сервер расшифрует и разложит на покупки, дела, заметки → сразу в список, с «↩️ Отменить».
-let ЛЧГ = false, ОТЧГ = false;
-function лчГолос() {
+// 21.12 (Ильнур: «нету голосового режима… в заметках и в моих делах»): 🎤 и у каждого раздела — сказанное ложится туда.
+let ЛЧГ = false, ОТЧГ = false, ЛЧГК = '';
+const ЛЧГ_КУДА = {
+  д: ['⏰ Скажите дело', 'Например: «завтра в 10 позвонить в шиномонтаж». День и время пойму сам.'],
+  п: ['🛒 Скажите, что купить', 'Например: «молоко, хлеб и два десятка яиц». Разложу по группам.'],
+  з: ['📝 Скажите заметку', 'Запишу слово в слово.'],
+};
+function лчГолос(куда) {
   if (!ЛЧ.д) { тост('Подождите — список ещё загружается'); return; }
-  ЛЧГ = true; ОТЧГ = false; ЗАП = null;
-  открыть('<h3>🎤 Скажите, что записать</h3><div class="m">Например: «купить молоко и хлеб, завтра в 10 позвонить в шиномонтаж, '
-    + 'запиши код склада 4512». Разложу сам: 🛒 покупки, ⏰ дела, 📝 заметки.</div>'
+  ЛЧГ = true; ОТЧГ = false; ЗАП = null; ЛЧГК = ЛЧГ_КУДА[куда] ? куда : '';
+  const [заг, при] = ЛЧГ_КУДА[ЛЧГК] || ['🎤 Скажите, что записать', 'Например: «купить молоко и хлеб, завтра в 10 позвонить в шиномонтаж, '
+    + 'запиши код склада 4512». Разложу сам: 🛒 покупки, ⏰ дела, 📝 заметки.'];
+  открыть('<h3>' + заг + '</h3><div class="m">' + при + '</div>'
     + '<div id="recbox"></div><div id="lchgres"></div><div class="btns"><button class="b1 mic" type="button" id="mic">🎤 Начать запись</button>'
     + '<button class="b2" type="button" id="shut">Закрыть</button></div>');
   if ($('mic')) $('mic').textContent = '🎤 Начать запись';
+}
+// Сказали в разделе — всё туда: в покупках дело становится покупкой, в делах покупка — делом «Купить …».
+function лчГолосВРаздел(j, куда) {
+  const сп = (x) => (Array.isArray(x) ? x : []);
+  if (куда === 'з') return { ...j, покупки: [], дела: [], заметки: s(j.сказано) ? [s(j.сказано)] : [] };
+  if (куда === 'п') return { ...j, покупки: [...сп(j.покупки), ...сп(j.дела).map((д) => s(д.т)), ...сп(j.заметки)].filter(Boolean), дела: [], заметки: [] };
+  if (куда === 'д') return { ...j, дела: [...сп(j.дела), ...сп(j.покупки).map((т) => ({ т: 'Купить ' + т, когда: '' })), ...сп(j.заметки).map((т) => ({ т, когда: '' }))], покупки: [], заметки: [] };
+  return j;
 }
 async function лчГолосОтправить() {
   const з = ЗАП; ЗАП = null;
@@ -1324,8 +1492,9 @@ async function лчГолосОтправить() {
   try {
     j = ДЕМО ? { ок: true, сказано: '(пример) купить хлеб, завтра в 10 позвонить в шиномонтаж', покупки: ['хлеб'],
       дела: [{ т: 'позвонить в шиномонтаж', когда: '' }], заметки: [] }
-      : await лчЗов({ вид: 'личное голос', аудио: { b64: await вB64(з.blob), ext: з.ext } });
+      : await лчЗов({ вид: 'личное голос', ...(ЛЧГК === 'з' ? { только: 'текст' } : {}), аудио: { b64: await вB64(з.blob), ext: з.ext } });
   } catch (e) { j = { ок: false, ошибка: 'нет связи — попробуйте ещё раз' }; }
+  if (j && j.ок) j = лчГолосВРаздел(j, ЛЧГК);
   if (mic) { mic.disabled = false; mic.textContent = '🎤 Сказать ещё'; }
   if (!j || !j.ок) { box.innerHTML = '<div class="check bad">⚠️ ' + э((j && j.ошибка) || 'Не получилось') + '</div>'; return; }
   const t0 = Date.now();
@@ -1370,7 +1539,9 @@ function примерЛичного() {
 function лчДействие(а) {
   if (а === 'ещё') { ЛЧ.ош = ''; показать(); лчЗагрузить(); return; }
   if (а === 'сохранить') { лчСохранитьСейчас(); return; }
-  if (а === 'голос') { лчГолос(); return; }
+  if (а === 'голос' || а.startsWith('голос:')) { лчГолос(а.split(':')[1] || ''); return; }
+  if (а === 'пуш-вкл') { пушВключить(); return; }
+  if (а === 'пуш-выкл') { пушВыключить(); return; }
   if (а === 'отменить голос') { лчГолосОтменить(); return; }
   if (!ЛЧ.д || ЛЧ.ждём) return;
   const [в, i] = а.split(':');
@@ -1446,7 +1617,22 @@ $('sheet').addEventListener('dragover', (e) => { if ($('fileIn')) { e.preventDef
 $('sheet').addEventListener('dragleave', () => $('sheet').classList.remove('drop'));
 $('sheet').addEventListener('drop', (e) => { $('sheet').classList.remove('drop'); if (вФорму((e.dataTransfer || {}).files)) { e.preventDefault(); тост('📎 Файл добавлен'); } });
 window.addEventListener('hashchange', () => location.reload());
+// 🔔 21.12: айфон даёт уведомления приложению со значка, у которого есть манифест «display: standalone». Свой у каждого — с его
+// ключом в start_url (общий файл на Pages открывал бы значок без ключа: «Ссылка неполная»), поэтому собираем здесь, data:-адресом.
+(function манифест() {
+  if (ДЕМО || !П.get('w') || !П.get('k')) return;
+  try {
+    const база = location.origin + location.pathname;
+    const м = { name: 'Мои задачи', short_name: 'Мои задачи', display: 'standalone', theme_color: '#4F46E5', background_color: '#FFFFFF',
+      start_url: база + '#w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')),
+      scope: база.replace(/[^/]*$/, ''), icons: [{ src: база.replace(/[^/]*$/, '') + 'moi-zadachi-180.png', sizes: '180x180', type: 'image/png' }] };
+    const l = document.createElement('link');
+    l.rel = 'manifest'; l.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(м));
+    document.head.appendChild(l);
+  } catch (e) { /* без манифеста — как раньше */ }
+})();
 загрузить();
+пушПроверить();
 </script>
 </body>
 </html>
