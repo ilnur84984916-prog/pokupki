@@ -70,6 +70,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card .q{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--rdb);color:var(--rd);font-size:14px}
 .card .a{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--cd2);font-size:14px;white-space:pre-wrap}
 .card .go{align-self:center;color:var(--mu);font-size:20px}
+.card .att{align-self:center;flex:none;width:44px;height:44px;border-radius:var(--ck);display:grid;place-items:center;font-size:20px;background:var(--tn);color:var(--ac);cursor:pointer}
 .chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--cd2);color:var(--mu);margin-right:6px}
 .chip.late{background:var(--rdb);color:var(--rd)}.chip.ok{background:var(--okb);color:var(--ok)}.chip.wait{background:var(--wb);color:var(--wn)}.chip.ac{background:var(--tn);color:var(--ac)}
 .empty{color:var(--mu);font-size:14.5px;padding:6px 2px 4px}
@@ -259,6 +260,16 @@ const s = (v) => String(v === undefined || v === null ? '' : v).trim();
 const э = (v) => s(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const П = new URLSearchParams((location.hash || '').replace(/^#/, '') || location.search.replace(/^\?/, ''));
 const ДЕМО = П.has('demo') || new URLSearchParams(location.search).has('demo');
+// 21.12 (Ильнур: «сначала Сирина»): кнопка «📱 В приложении» под карточкой Telegram ведёт сюда без ключа — #w=Имя&id=<ID записи>.
+// Ключ страница помнит с прошлого открытия «🗂 Мои задачи» (там он есть в ссылке) — в кнопку карточки его не вшиваем.
+const ОТКРЫТЬ = П.get('id') || '';
+(function ключ() {
+  const w = П.get('w'); if (!w || ДЕМО) return;
+  try {
+    if (П.get('k')) localStorage.setItem('mz-k:' + w, П.get('k'));
+    else { const k = localStorage.getItem('mz-k:' + w); if (k) П.set('k', k); }
+  } catch (e) { /* нет хранилища — ключ только из ссылки */ }
+})();
 const ДНИ = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 const МЕС = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
@@ -317,16 +328,38 @@ const деньги = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/
 
 async function загрузить() {
   if (ДЕМО) { Д = пример(); показать(); замечания(); return; }
-  if (!П.get('w') || !П.get('k')) { $('main').innerHTML = '<div class="note bad">Ссылка неполная. Откройте её из сообщения бота ещё раз.</div>'; return; }
+  if (!П.get('w') || !П.get('k')) {
+    $('main').innerHTML = П.get('w') && ОТКРЫТЬ
+      ? '<div class="note bad">Откройте один раз «🗂 Мои задачи» внизу чата с ботом — после этого кнопки «📱 В приложении» под карточками будут открываться сразу.</div>'
+      : '<div class="note bad">Ссылка неполная. Откройте её из сообщения бота ещё раз.</div>';
+    return;
+  }
   if (!ЗМ) замечания(true);          // параллельно с задачами
   try {
     const r = await fetch(N8N + '/webhook/my/data?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')));
     const j = await r.json().catch(() => ({ ошибка: 'сервер ответил ' + r.status }));
     if (j.ошибка) throw new Error(j.ошибка);
-    Д = j; показать();
+    Д = j; показать(); открытьПоСсылке();
   } catch (e) {
     $('main').innerHTML = '<div class="note bad">Не загрузилось: ' + э(e.message || e) + '</div><button class="b2" type="button" onclick="загрузить()">🔄 Ещё раз</button>';
   }
+}
+
+// Пришли кнопкой «📱 В приложении» — сразу эта задача; закрытая — коротко, что с ней. id из адреса убираем, чтобы не открывалась снова.
+function открытьПоСсылке() {
+  if (!ОТКРЫТЬ || открытьПоСсылке.было) return;
+  открытьПоСсылке.было = true;
+  try { П.delete('id'); history.replaceState(null, '', location.pathname + location.search + '#' + П.toString()); } catch (e) { /* не страшно */ }
+  const r = запись(ОТКРЫТЬ);
+  if (!r) { тост('Этой задачи уже нет в списке'); return; }
+  const ст = s(r['Статус']);
+  if (['Принято', 'Отменена', 'Не выполнена'].includes(ст)) { тост('Эта задача уже ' + (ст === 'Принято' ? 'принята ✅' : ст === 'Отменена' ? 'снята' : 'закрыта — не сделана')); return; }
+  отчёт(ОТКРЫТЬ);
+}
+// Сколько дней задача просрочена: от срока (или дня задачи) до сегодня.
+function дней(r) {
+  const d = s(r['Дедлайн (до)']).slice(0, 10) || день(r); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return 0;
+  return Math.max(0, Math.round((new Date(сегодня() + 'T00:00') - new Date(d + 'T00:00')) / 86400000));
 }
 
 function заметки() {
@@ -344,7 +377,8 @@ function карточка(r) {
   else if (ст === 'Не выполнена') чипы.push('<span class="chip late">не сделана</span>');
   else if (ст === 'Отменена') чипы.push('<span class="chip">снята</span>');
   else if (вернули(r)) чипы.push('<span class="chip late">↩️ вернули</span>');
-  else if (просрочена(r)) чипы.push('<span class="chip late">' + э(срок(r['Дедлайн (до)'])) + ' · просрочено</span>');
+  else if (просрочена(r)) { const n = дней(r);
+    чипы.push('<span class="chip late">' + (n ? '⏰ просрочено на ' + n + ' ' + склон(n, 'день', 'дня', 'дней') : э(срок(r['Дедлайн (до)'])) + ' · просрочено') + '</span>'); }
   else if (s(r['Дедлайн (до)'])) чипы.push('<span class="chip ac">' + э(срок(r['Дедлайн (до)'])) + '</span>');
   if (день(r) !== сегодня() && !чипы.join('').includes(э(дата(день(r))))) чипы.push('<span class="chip">' + э(дата(день(r))) + '</span>');
   const отчёт = s(r['Текст отчёта']);
@@ -354,8 +388,11 @@ function карточка(r) {
     + '<span class="m">' + чипы.join('') + '</span>'
     + (вернули(r) ? '<span class="q">💬 Ильнур: ' + э(s(r['Мой комментарий'])) + '</span>' : '')
     + (отчёт && !вернули(r) && ст !== 'Назначена' ? '<span class="a">' + (s(r['Фото']) ? '📎 ' : '') + э(отчёт.slice(0, 160)) + '</span>' : '')
-    + '</span>' + (можно ? '<span class="go">›</span>' : '') + '</button>';
+    + '</span>' + (можно && вид(r) === 'файл' && !уИльнура(r) && !ждётСмены(r)
+      ? '<span class="att" role="button" tabindex="0" data-att="' + э(ид) + '" aria-label="Приложить файл" title="Приложить файл">📎</span>'
+      : можно ? '<span class="go">›</span>' : '') + '</button>';
 }
+const ждётСмены = (r) => s(r['Статус']) === 'Ждёт смены';
 const блок = (заг, под, rows, пусто) => '<div class="sec"><h2>' + заг + '</h2>' + (под ? '<span>' + под + '</span>' : '') + '</div>'
   + (rows.length ? rows.map(карточка).join('') : (пусто ? '<div class="empty">' + пусто + '</div>' : ''));
 
@@ -368,6 +405,7 @@ function показать() {
   if (ВКЛАДКА === 'today') {
     const в = ж.filter(вернули);
     const ж1 = ж.filter((r) => ждёт(r) && !вернули(r)).sort((a, b) => s(a['Дедлайн (до)']).localeCompare(s(b['Дедлайн (до)'])));
+    const пр = ж1.filter(просрочена), ж2 = ж1.filter((r) => !просрочена(r));
     const у = ж.filter(уИльнура);
     const п = ж.filter((r) => s(r['Статус']) === 'Принято' && s(r['Дата приёмки']).slice(0, 10) === сегодня());
     const скоро = ж.filter((r) => ['Назначена', 'Перенесена', 'Ждёт смены'].includes(s(r['Статус'])) && день(r) > сегодня())
@@ -381,7 +419,8 @@ function показать() {
         : '<b>Всё сдано 🎉</b><p>' + (у.length ? 'У Ильнура на проверке: ' + у.length : 'Новых отчётов на сегодня нет') + '</p>') + '</div>';
     h += зБаннер();
     if (в.length) h += блок('↩️ Поправить', 'Ильнур вернул', в);
-    h += блок('Ждёт отчёта', ж1.length ? String(ж1.length) : '', ж1, в.length ? '' : 'Ничего не ждёт — хорошо.');
+    if (пр.length) h += блок('⏰ Просрочено', String(пр.length), пр);
+    h += блок('Ждёт отчёта', ж2.length ? String(ж2.length) : '', ж2, в.length || пр.length ? '' : 'Ничего не ждёт — хорошо.');
     if (у.length) h += блок('⏳ У Ильнура', 'отправлено, ждёт проверки', у);
     if (п.length) h += блок('✅ Принято сегодня', '', п);
     if (скоро.length) h += блок('🔜 Скоро', '', скоро);
@@ -1061,6 +1100,7 @@ document.addEventListener('click', (e) => {
   if (к('#later')) { отправить('перенос'); return; }
   if ((el = к('[data-var]'))) { отправить('готово', +el.dataset.var); return; }
   if ((el = к('[data-u]'))) { if (ДЕМО) тост('В примере форма не открывается'); else if (!Д.действия) тост('👁 Пока только просмотр — форму откройте из Telegram, как раньше'); else location.href = el.dataset.u; return; }
+  if ((el = к('[data-att]'))) { отчёт(el.dataset.att); const fi = $('fileIn'); if (fi) fi.click(); return; }
   if ((el = к('.card[data-id], .hero .bt[data-id]'))) { if (el.dataset.ro) return; отчёт(el.dataset.id); return; }
 });
 document.addEventListener('keydown', (e) => {
