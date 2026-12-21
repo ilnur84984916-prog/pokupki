@@ -302,6 +302,82 @@ const ОТКРЫТЬ = П.get('id') || '';
 const АЙФОН = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 const НА_ЭКРАНЕ = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 const ДНИ = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+// ── 📊 Журнал использования (21.12, Ильнур: «вести историю использования, чтобы можно было потом проверять на баги и
+// улучшать»). Каждое обращение к серверу — что нажато, прошло ли, сколько секунд, текст ошибки; плюс открытие страницы,
+// сбои самой страницы и микрофона. Тексты, покупки, дела, заметки, файлы в журнал не идут. Копится здесь (переживает
+// закрытие страницы) и уходит пачкой в «🙋 Просьбы» → таблица данных n8n «zhurnal_moi_zadachi». Ильнуру не пишет ничего.
+const ЖН = { сп: [], таймер: 0, ош: 0 };
+const ЖН_КЛЮЧ = 'mz-jn';
+const ЖН_ВКЛ = !ДЕМО && !!(П.get('w') && П.get('k')) && !!N8N;
+let ЖН_ФЕТЧ = null;
+function жнУстр() {
+  const u = navigator.userAgent || '';
+  const где = АЙФОН ? 'айфон' : /Android/i.test(u) ? 'андроид' : 'компьютер';
+  const стр = (document.lastModified || '').split(' ')[0];
+  return (где + (НА_ЭКРАНЕ ? ' · значок' : '') + (стр ? ' · стр ' + стр : '')).slice(0, 60);
+}
+function жнХранить() { try { localStorage.setItem(ЖН_КЛЮЧ, JSON.stringify(ЖН.сп.slice(-300))); } catch (e) { /* нет хранилища — только в памяти */ } }
+function жн(что, t0, ок, ош) {
+  if (!ЖН_ВКЛ) return;
+  ЖН.сп.push({ t: t0, что: String(что).slice(0, 40), ок: !!ок, мс: Math.max(0, Date.now() - t0), ош: String(ош || '').slice(0, 200) });
+  if (ЖН.сп.length > 300) ЖН.сп.splice(0, ЖН.сп.length - 300);
+  жнХранить();
+  clearTimeout(ЖН.таймер);
+  ЖН.таймер = setTimeout(() => жнОтправить(false), ЖН.сп.length >= 20 ? 500 : 15000);
+}
+async function жнОтправить(уходит) {
+  if (!ЖН_ВКЛ || !ЖН.сп.length || ЖН.идёт) return;
+  const пачка = ЖН.сп.slice(0, 60);
+  const тело = JSON.stringify({ вид: 'журнал', записи: пачка, устр: жнУстр() });
+  const адрес = N8N + '/webhook/my/ask?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k'));
+  const убрать = () => { ЖН.сп = ЖН.сп.filter((x) => !пачка.includes(x)); жнХранить(); };
+  if (уходит) { try { (ЖН_ФЕТЧ || fetch)(адрес, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: тело, keepalive: true }); } catch (e) { /* в следующий раз */ } убрать(); return; }
+  ЖН.идёт = true;
+  try {
+    const r = await (ЖН_ФЕТЧ || fetch)(адрес, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: тело });
+    const j = await r.json().catch(() => ({}));
+    if (j.ок) убрать();
+  } catch (e) { /* нет связи — уйдёт позже */ }
+  ЖН.идёт = false;
+  if (ЖН.сп.length) { clearTimeout(ЖН.таймер); ЖН.таймер = setTimeout(() => жнОтправить(false), 60000); }
+}
+function жнЧто(u, опц) {
+  const путь = u.slice((N8N + '/webhook/').length).split('?')[0];
+  const тело = опц && опц.body;
+  if (путь === 'my/ask' && typeof тело === 'string') {
+    const вид = (тело.match(/"вид":"([^"]{1,30})"/) || [])[1] || '?';
+    if (вид === 'журнал') return null;
+    const оп = (тело.match(/"оп":"([^"]{1,20})"/) || [])[1];
+    return вид + (оп ? ' · ' + оп : '');
+  }
+  if (путь === 'my/do' && тело && typeof тело.get === 'function') {
+    return 'задача · ' + (тело.get('действие') || '?') + (тело.get('data0') ? ' + файл' : '');
+  }
+  if (путь === 'my/data') return 'загрузка задач';
+  return путь.slice(0, 40);
+}
+if (ЖН_ВКЛ) {
+  try { const б = JSON.parse(localStorage.getItem(ЖН_КЛЮЧ) || '[]'); if (Array.isArray(б)) ЖН.сп = б.filter((x) => x && x.t && x.что).slice(-300); } catch (e) { /* пусто */ }
+  ЖН_ФЕТЧ = window.fetch.bind(window);
+  window.fetch = async function (адрес, опц) {
+    const u = String((адрес && адрес.url) || адрес || '');
+    const что = u.startsWith(N8N + '/webhook/') ? жнЧто(u, опц) : null;
+    if (что === null) return ЖН_ФЕТЧ(адрес, опц);
+    const t0 = Date.now();
+    let r;
+    try { r = await ЖН_ФЕТЧ(адрес, опц); }
+    catch (e) { жн(что, t0, false, 'нет связи: ' + (e && e.message || e)); throw e; }
+    r.clone().json().then(
+      (j) => { const плохо = !r.ok || (j && (j.ок === false || j.ошибка)); жн(что, t0, !плохо, плохо ? (j && j.ошибка) || (r.ok ? 'ок: нет' : 'сервер ответил ' + r.status) : ''); },
+      () => жн(что, t0, r.ok, r.ok ? 'ответ не JSON' : 'сервер ответил ' + r.status));
+    return r;
+  };
+  window.addEventListener('error', (e) => { if (ЖН.ош++ < 10) жн('сбой страницы', Date.now(), false, String(e.message || 'ошибка') + (e.lineno ? ' · строка ' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', (e) => { if (ЖН.ош++ < 10) жн('сбой страницы', Date.now(), false, String((e.reason && e.reason.message) || e.reason || 'promise')); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') жнОтправить(true); });
+  жн('открыл', Date.now(), true, '');
+}
 const МЕС = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
 // ── тема: как у Ильнура — «авто» (днём D, вечером B), можно выбрать любую из пяти ──
@@ -556,10 +632,10 @@ function записьВид() {
 }
 async function микрофон() {
   if (РЕК) { РЕК.мр.stop(); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) { тост('Здесь запись не работает — напишите словами'); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { жн('микрофон', Date.now(), false, 'запись не поддерживается'); тост('Здесь запись не работает — напишите словами'); return; }
   let поток;
   try { поток = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch (e) { тост('Нет доступа к микрофону — разрешите его или напишите словами'); return; }
+  catch (e) { жн('микрофон', Date.now(), false, 'нет доступа: ' + (e && e.name || '')); тост('Нет доступа к микрофону — разрешите его или напишите словами'); return; }
   const тип = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find((x) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
   const мр = new MediaRecorder(поток, тип ? { mimeType: тип } : undefined);
   const куски = [];
