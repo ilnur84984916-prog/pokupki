@@ -1359,7 +1359,7 @@ function лчСтартВид() {
 // Айфон (iOS 16.4+) даёт уведомления только приложению со значка на экране «Домой»; служебный скрипт moi-zadachi-sw.js получает
 // толчок от n8n и сам спрашивает текст (вид «пуш», оп «текст»). Подписка уходит на сервер при каждом открытии — так она не
 // теряется, даже если память сервера в этот момент перезаписалась. Ключ VAPID — открытый (закрытый — только в n8n).
-const ВАПИД = "";
+const ВАПИД = "BFEyMgr2jCnQuHOHCTbaH58Ik-U1shEjEj43sJlhGFgKis8MeVB9xYNdNED35YgZvxUeoe90LziYnvTo4YOCCM0";
 const ПУШ = { сост: '', идёт: false };
 function пушМожно() { return !!(ВАПИД && 'serviceWorker' in navigator && 'PushManager' in window && window.Notification); }
 function пушАдресSW() { return 'moi-zadachi-sw.js?w=' + encodeURIComponent(П.get('w') || '') + '&k=' + encodeURIComponent(П.get('k') || ''); }
@@ -1420,7 +1420,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "70e8ca0abb57";
+const ВЕРСИЯ = "02cf22a34b2e";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
   try {
