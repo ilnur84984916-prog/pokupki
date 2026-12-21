@@ -101,7 +101,7 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .file b{display:block;font-size:15px}
 .file small{color:var(--mu);font-size:13px}
 .check{margin-top:10px;padding:10px 12px;border-radius:14px;font-size:14.5px}
-.check.bad{background:var(--wb);color:var(--wn)}.check.ok{background:var(--okb);color:var(--ok)}
+.check.bad{background:var(--wb);color:var(--wn)}.check.ok{background:var(--okb);color:var(--ok)}.check.wait,.check.info{background:var(--cd2);color:var(--mu)}
 .btns{display:grid;gap:8px;margin-top:16px}
 .b1{border:0;border-radius:var(--rb);padding:14px;background:var(--ab);color:var(--on);font-weight:700;font-size:16.5px;box-shadow:var(--btsh)}
 .b1[disabled]{opacity:.55}
@@ -836,6 +836,45 @@ function выбрал(inp) {
   $('fileHint').textContent = (f.size / 1048576).toFixed(f.size > 1048576 ? 1 : 2) + ' МБ · нажмите, чтобы выбрать другой';
   $('check').innerHTML = '';
   if (ДЕМО) примерПроверки(запись(ОТКР), f);
+  else if (Д && Д.действия) проверитьФайл(запись(ОТКР), f);
+}
+
+// 📎 «Тот ли файл» (21.12): нейросеть читает файл и сверяет с задачей — /webhook/my/ask { вид: 'файл' } (build_prosby.py).
+// Только подсказка: отправку не держит; сервер не ответил или файл больше 8 МБ — молча ничего.
+let ПРОВЕРКА = 0;
+function прочитатьФайл(f) {
+  return new Promise((ок) => { const r = new FileReader(); r.onload = () => ок(String(r.result || '')); r.onerror = () => ок(''); r.readAsDataURL(f); });
+}
+async function ужатьФото(f) {                    // фото с телефона — до 1600 px JPEG: быстрее доходит, модели хватает
+  try {
+    const url = URL.createObjectURL(f);
+    const img = await new Promise((ок, нет) => { const i = new Image(); i.onload = () => ок(i); i.onerror = нет; i.src = url; });
+    const к = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * к); c.height = Math.round(img.naturalHeight * к);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    return c.toDataURL('image/jpeg', 0.82);
+  } catch (e) { return ''; }
+}
+async function проверитьФайл(r, f) {
+  const мой = ++ПРОВЕРКА, box = $('check');
+  if (f.size > 20 * 1048576) return;
+  box.innerHTML = '<div class="check wait">🔎 Проверяю, тот ли файл…</div>';
+  const тихо = () => { if (мой === ПРОВЕРКА) box.innerHTML = ''; };
+  try {
+    const фото = /^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type || '') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '');
+    const данные = фото ? (await ужатьФото(f)) || (await прочитатьФайл(f)) : await прочитатьФайл(f);
+    const м = /^data:([^;,]*)(;base64)?,(.*)$/.exec(данные);
+    if (!м || !м[3] || м[3].length > 11e6) { тихо(); return; }
+    const j = await зовПр({ вид: 'файл', ид: ОТКР, название: s(r['Название']), описание: s(r['Мой комментарий']),
+      имя: фото && м[1] === 'image/jpeg' ? 'фото.jpg' : (f.name || 'файл'), тип: м[1] || f.type || '', b64: м[3] });
+    if (мой !== ПРОВЕРКА || ФАЙЛ !== f) return;              // пока проверяли, выбрали другой файл
+    if (j.подходит === false) box.innerHTML = '<div class="check bad">🤔 Похоже, не тот файл' + (j.что ? ': ' + э(j.что) : '') + '.'
+      + (j.почему ? ' ' + э(j.почему) + '.' : '') + ' Приложите другой — или отправьте, если уверены.</div>';
+    else if (j.подходит === true) box.innerHTML = '<div class="check ok">✅ Похоже, то, что нужно' + (j.что ? ': ' + э(j.что) : '') + '.</div>';
+    else box.innerHTML = j.что ? '<div class="check info">📄 Это ' + э(j.что) + '.</div>' : '';
+  } catch (e) { тихо(); }
 }
 
 function собрать(r) {
