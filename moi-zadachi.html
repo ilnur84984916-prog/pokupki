@@ -108,6 +108,19 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .b2{border:1px solid var(--b2bd);border-radius:var(--rb);padding:12px;background:var(--b2);font-weight:600;font-size:15px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opts{display:grid;gap:8px;margin-top:8px}
+.kzh{display:flex;gap:10px;align-items:center;margin:16px 0 8px;font-weight:700;font-size:15.5px}
+.kzh b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--tn);color:var(--ac);display:grid;place-items:center;font-size:14px}
+.kzk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kzk.kz3{grid-template-columns:1fr}
+.kzb{border:1.5px solid var(--bd);background:var(--cd);border-radius:var(--rb);padding:13px 10px;font-weight:700;font-size:15.5px;color:var(--tx);text-align:center}
+.kz3 .kzb{text-align:left;font-weight:600;font-size:15px}
+.kzb[aria-pressed=true]{border-color:var(--ac);background:var(--tn);color:var(--ac)}
+.kzn{font-size:22px;font-weight:700;letter-spacing:.3px}
+.kzl{border:0;background:none;color:var(--ac);font-weight:600;font-size:14.5px;padding:8px 0}
+.kzc{display:grid;gap:6px;padding:10px 12px;border-radius:14px;background:var(--cd2)}
+.kzc label{display:grid;grid-template-columns:86px 1fr 92px;gap:8px;align-items:center;font-size:14.5px}
+.kzc input{border:1px solid var(--bd);border-radius:10px;padding:8px;font-size:16px;background:var(--cd);color:var(--tx);width:100%}
+.kzc em{font-style:normal;text-align:right;color:var(--mu)}
+#kzRes{font-size:16px;font-weight:700;padding:10px 12px;border-radius:14px;margin-top:10px}
 .done{text-align:center;padding:18px 6px 6px}
 .done .big{font-size:54px;line-height:1}
 .done b{display:block;font:var(--nw) 20px/1.25 var(--hf);margin:10px 0 4px}
@@ -805,11 +818,14 @@ function отчёт(ид) {
     h += '<label class="file"><input type="file" id="fileIn" accept="image/*,application/pdf,.xls,.xlsx,.doc,.docx,.csv,.txt,.zip">'
       + '<span class="fi">📎</span><span><b id="fileName">Приложить файл</b><small id="fileHint">' + (ПК() ? 'фото, PDF, Excel или Word — перетащите сюда или вставьте снимок экрана (Ctrl+V)' : 'фото, PDF, Excel или Word — сразу с телефона') + '</small></span></label><div id="check"></div>';
   }
-  h += '<label class="fl" for="tx">' + (в === 'текст' ? 'Ответ' : 'Комментарий, если нужен') + '</label><textarea class="fld" id="tx" placeholder="'
+  const касса = в === 'форма' && s(r['Варианты']).toLowerCase() === 'kassa' && !уИльнура(r);
+  if (касса) h += кассаФорма();
+  h += '<label class="fl" for="tx" id="txl">' + (в === 'текст' ? 'Ответ' : 'Комментарий, если нужен') + '</label><textarea class="fld" id="tx" placeholder="'
     + (в === 'текст' ? 'Напишите ответ' : 'Можно оставить пустым') + '"></textarea>';
   const главная = в === 'прочла' ? '👌 Прочла' : в === 'нет' ? '✅ Сделано' : 'Отправить Ильнуру';
   // «форма» (касса и т. п.) — своя страница n8n, как у my.html: отметка ставится, когда форма отправлена
-  const форма = в === 'форма' && s(r['Варианты']) && !уИльнура(r)
+  const форма = касса ? '<button class="b1" type="button" id="send" disabled>✅ Отправить проверку кассы</button>'
+    : в === 'форма' && s(r['Варианты']) && !уИльнура(r)
     ? '<button class="b1" type="button" data-u="' + э(N8N + '/form/' + encodeURI(s(r['Варианты'])) + '?id=' + encodeURIComponent(ид)) + '">📝 Заполнить форму</button>' : '';
   h += '<div class="btns">' + (форма || '<button class="b1" type="button" id="send">' + главная + '</button>')
     + '<div class="row2"><button class="b2" type="button" id="prob">⚠️ Проблема</button><button class="b2" type="button" id="later">➡️ На завтра</button></div>'
@@ -818,6 +834,76 @@ function отчёт(ид) {
   открыть(h);
   document.querySelectorAll('#sheet .num').forEach((f, i) => f.addEventListener('input', () => сверить(f, i)));
   const fi = $('fileIn'); if (fi) fi.addEventListener('change', () => выбрал(fi));
+  ['kzU', 'kzF'].forEach((id) => { const f = $(id); if (f) f.addEventListener('input', () => { const ч = f.value.replace(/[^\d]/g, ''); f.value = ч ? деньги(+ч) : ''; кзСчитать(); }); });
+  document.querySelectorAll('#kzBills input').forEach((f) => f.addEventListener('input', кзКупюры));
+}
+// ── 💰 Касса прямо здесь (21.12, Ильнур: «Сделай прямо в приложении чтобы отвечала по форме… более удобной и понятной») ──
+// Шаги цифрами, расхождение сразу, «🧮 по купюрам» — насчитанное складывается само. Сервер: /my/ask { вид: 'касса' } («🙋 Просьбы»
+// → «💰 Касса: записать», тот же отчёт, что у формы n8n). Разменный запас — только «Сады».
+const КЗ_КАССЫ = [['Кафе «Сады»', '☕ Кафе «Сады»'], ['Ашхана', '🍲 Ашхана']];
+const КЗ_НЗ = ['Всю неделю были на месте', 'Были дни, когда 15 000 не хватало', 'Брали на зарплату или расходы'];
+const КЗ_КУПЮРЫ = [5000, 2000, 1000, 500, 200, 100, 50];
+let КЗ = { касса: '', нз: '' };
+function кассаФорма() {
+  КЗ = { касса: '', нз: '' };
+  return '<div class="kzh"><b>1</b>Какую кассу пересчитали?</div><div class="kzk">'
+    + КЗ_КАССЫ.map(([к, т]) => '<button class="kzb" type="button" aria-pressed="false" data-kz="' + э(к) + '">' + э(т) + '</button>').join('') + '</div>'
+    + '<div class="kzh"><b>2</b>Сколько должно быть по учёту</div><input class="fld kzn" id="kzU" inputmode="numeric" autocomplete="off" placeholder="0 ₽">'
+    + '<div class="kzh"><b>3</b>Сколько насчитали в кассе</div><input class="fld kzn" id="kzF" inputmode="numeric" autocomplete="off" placeholder="0 ₽">'
+    + '<button class="kzl" type="button" id="kzCalc">🧮 Посчитать по купюрам</button>'
+    + '<div class="kzc" id="kzBills" hidden>' + КЗ_КУПЮРЫ.map((d) => '<label><span>' + деньги(d) + ' ₽ ×</span><input data-b="' + d + '" inputmode="numeric" placeholder="0"><em>= 0</em></label>').join('')
+    + '<label><span>Мелочь, ₽</span><input data-b="1" inputmode="numeric" placeholder="0"><em></em></label></div>'
+    + '<div class="goal" id="kzRes">Впишите обе суммы — расхождение посчитается само</div>'
+    + '<div id="kzNz" hidden><div class="kzh"><b>4</b>Разменный запас 15 000 ₽ — как было всю прошлую неделю?</div><div class="kzk kz3">'
+    + КЗ_НЗ.map((x, i) => '<button class="kzb" type="button" aria-pressed="false" data-nz="' + i + '">' + ['✅ ', '⚠️ ', '🚨 '][i] + э(x) + '</button>').join('') + '</div></div>';
+}
+function кзЧисло(id) { const v = s(($(id) || {}).value).replace(/[^\d]/g, ''); return v ? +v : NaN; }
+function кзСчитать() {
+  const у = кзЧисло('kzU'), ф = кзЧисло('kzF'), res = $('kzRes'), l = $('txl'), b = $('send');
+  if (!res) return;
+  if (Number.isNaN(у) || Number.isNaN(ф)) { res.className = 'goal'; res.textContent = 'Впишите обе суммы — расхождение посчитается само'; }
+  else if (у === ф) { res.className = 'goal ok'; res.textContent = '✅ Сходится'; }
+  else { res.className = 'goal low'; res.textContent = ф < у ? '⚠️ Не хватает ' + деньги(у - ф) + ' ₽' : '⚠️ Лишние ' + деньги(ф - у) + ' ₽'; }
+  const есть = !Number.isNaN(у) && !Number.isNaN(ф) && у !== ф;
+  if (l) l.textContent = есть ? 'Из-за чего расхождение? (если знаете)' : 'Комментарий, если нужен';
+  $('kzNz').hidden = КЗ.касса !== 'Кафе «Сады»';
+  if (b) b.disabled = !КЗ.касса || Number.isNaN(у) || Number.isNaN(ф) || (КЗ.касса === 'Кафе «Сады»' && !КЗ.нз);
+}
+function кзКупюры() {
+  let всего = 0, есть = false;
+  document.querySelectorAll('#kzBills input').forEach((f) => {
+    const n = +(f.value.replace(/[^\d]/g, '') || 0); f.value = n ? String(n) : '';
+    const d = +f.dataset.b; всего += n * d; есть = есть || n > 0;
+    if (d > 1) f.nextElementSibling.textContent = '= ' + деньги(n * d);
+  });
+  $('kzF').value = есть ? деньги(всего) : '';
+  кзСчитать();
+}
+function кзКнопка(el) {
+  if (el.dataset.kz !== undefined) { КЗ.касса = el.dataset.kz; document.querySelectorAll('[data-kz]').forEach((x) => x.setAttribute('aria-pressed', String(x === el))); }
+  else { КЗ.нз = КЗ_НЗ[+el.dataset.nz]; document.querySelectorAll('[data-nz]').forEach((x) => x.setAttribute('aria-pressed', String(x === el))); }
+  кзСчитать();
+}
+async function отправитьКассу(r) {
+  const у = кзЧисло('kzU'), ф = кзЧисло('kzF');
+  if (!КЗ.касса) { тост('Выберите кассу'); return; }
+  if (Number.isNaN(у) || Number.isNaN(ф)) { тост('Впишите обе суммы'); return; }
+  if (КЗ.касса === 'Кафе «Сады»' && !КЗ.нз) { тост('Ответьте про разменный запас'); return; }
+  const тело = { вид: 'касса', ид: ОТКР, касса: КЗ.касса, учёт: String(у), факт: String(ф), нз: КЗ.касса === 'Кафе «Сады»' ? КЗ.нз : '', комментарий: s(($('tx') || {}).value) };
+  if (ДЕМО) { примерОтправки(r, 'готово', тело.касса + ': по учёту ' + деньги(у) + ' ₽, по факту ' + деньги(ф) + ' ₽'); return; }
+  if (!Д.действия) { тост('👁 Пока только просмотр — форму откройте из Telegram, как раньше'); return; }
+  ЗАНЯТО = true; const b = $('send'); if (b) { b.disabled = true; b.textContent = 'Отправляю…'; }
+  try {
+    const j = await зовПр(тело);
+    ЗАНЯТО = false;
+    r['Статус'] = 'Выполнена'; r['Текст отчёта'] = s(j.отчёт); r['Дата отчёта'] = Д.сейчас;
+    отправлено('Записал: ' + s(j.отчёт));
+    показать();
+    setTimeout(загрузить, 8000);                                 // запись в журнал идёт ~5 с — потом свежий список
+  } catch (e) {
+    ЗАНЯТО = false; if (b) { b.disabled = false; b.textContent = '✅ Отправить проверку кассы'; }
+    тост('Не получилось: ' + (e.message || e));
+  }
 }
 function сверить(f, i) {
   const чисто = f.value.replace(/[^\d]/g, '');
@@ -896,6 +982,7 @@ async function отправить(действие, вариант) {
   if (ЗАНЯТО || !ОТКР) return;
   const r = запись(ОТКР);
   let текст = '';
+  if (действие === 'готово' && вариант === undefined && $('kzU')) { отправитьКассу(r); return; }
   if (действие === 'готово') {
     const с = собрать(r);
     if (с.ошибка) { тост(с.ошибка); return; }
@@ -1134,6 +1221,8 @@ document.addEventListener('click', (e) => {
   if (к('#prsend')) { отправитьПр(); return; }
   if ((el = к('[data-th]'))) { try { localStorage.setItem('mz-tema', el.dataset.th); } catch (x) { /* нет хранилища — до перезагрузки */ } тема(); настройки(); return; }
   if (к('#shut') || к('#shade')) { закрыть(); return; }
+  if ((el = к('[data-kz], [data-nz]'))) { кзКнопка(el); return; }
+  if (к('#kzCalc')) { const bl = $('kzBills'); bl.hidden = !bl.hidden; if (!bl.hidden) bl.querySelector('input').focus(); return; }
   if (к('#send')) { отправить('готово'); return; }
   if (к('#prob')) { отправить('проблема'); return; }
   if (к('#later')) { отправить('перенос'); return; }
