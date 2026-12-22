@@ -996,7 +996,7 @@ function замерЗаписать(что, мс, ок, путь, ош) {
   if (ЗАМ.сп.length > 200) ЗАМ.сп.splice(0, ЗАМ.сп.length - 200);
 }
 function замерить(путь, q, тело, т0, маршрут, o, ош) {        // компьютер: запрос() из моста страницы
-  const что = путь === 'phone-press' && тело && тело.ms ? 'ms:' + (тело.ms.действие || '?') : путь;
+  const что = (путь === 'phone-press' || путь === 'masterskaya-list') && тело && тело.ms ? 'ms:' + (тело.ms.действие || '?') : путь;
   замерЗаписать(что, Date.now() - т0, !!o && o.ок !== false && !ош, маршрут, ош || (o && o.ок === false ? o.ошибка : ''));
 }
 function сЗамерами(действие) {
@@ -3447,7 +3447,30 @@ function пк() {
       return o;
     }
   }
-  const спросить = (ms, мс) => запрос('phone-press', null, { ms }, мс || 60000);
+  // ⚡ 22.12 (Ильнур: «✅ Делай по плану», ускорение): запросы листа — прямо в «🧠 Мастерская: приложение» (вход masterskaya-list;
+  // ключ виджета он сверяет сам и помнит 10 минут), мимо «🎤 Голоса с телефона» — на один workflow меньше на каждый запрос.
+  // Файл (b64) и Google-пересылка — по-старому, через phone-press (у пересылки этого адреса нет). Вход не зарегистрирован (404) —
+  // 10 минут по-старому; нет связи или ответ не JSON — этот запрос по-старому (там своя пересылка); медленный — ждём, не повторяем.
+  let листНет = 0;
+  async function спросить(ms, мс) {
+    мс = мс || 60000;
+    if (гуглДо > Date.now() || листНет > Date.now() || (ms && typeof ms.b64 === 'string')) return запрос('phone-press', null, { ms }, мс);
+    const т0 = Date.now();
+    let o = null;
+    try { o = await прямо('masterskaya-list', null, { ms }, мс); }
+    catch (e) {
+      if (e instanceof Сеть && e.message === 'сервер не отвечает') { замерить('masterskaya-list', null, { ms }, т0, 'лист', null, e.message); throw e; }
+      листНет = Date.now() + 2 * 60000;
+    }
+    if (o && o.code === 404) листНет = Date.now() + 10 * 60000;
+    else if (o && !(o.ок === false && o.ошибка === 'нет доступа')) {
+      прямоБыло = true; прямоКогда = Date.now();
+      замерить('masterskaya-list', null, { ms }, т0, 'лист', o);
+      return o;
+    }
+    else if (o) листНет = Date.now() + 2 * 60000;         // ключ не прошёл (таблица Google не ответила?) — phone-press сверит своим
+    return запрос('phone-press', null, { ms }, мс);
+  }
   const ответ = (id, o) => { try { window.onPomo(id, JSON.stringify(o)); } catch (e) { /* страницу закрыли */ } };
   const ошибка = (e) => ({ ок: false, ошибка: e instanceof Сеть ? 'нет связи: ' + e.message : String((e && e.message) || 'не вышло') });
 
