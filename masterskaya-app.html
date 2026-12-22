@@ -593,6 +593,17 @@ textarea::placeholder{color:var(--dim)}
 .chat.sel ~ .selshr{bottom:calc(18px + var(--sb))}
 /* 📋 под готовым текстом (цитата, блок кода): скопировать и сразу переслать */
 .cpy{display:flex;justify-content:flex-end;margin:-1px 0 6px;-webkit-user-select:none;user-select:none}
+/* ✂️ 3.39 (Ильнур, 22.12: «выделял ссылку и хотел вести выделение вниз — он скакнул вверх и выделил, что не хотел… постоянно»):
+   «Выделить часть» — текст одного сообщения отдельным окном; ярлычки ходят только по нему и в другие сообщения не убегают. */
+.rd{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--page);color:var(--text)}
+.rd[hidden]{display:none}
+.rd-top{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--st)) 8px 4px 16px}
+.rd-top b{flex:1;font-family:var(--hfont);font-size:19px}
+.rd-x{width:44px;height:44px;border-radius:22px;background:var(--card2);border:1px solid var(--line);font-size:19px;text-align:center}
+.rd-hint{margin:0 16px 8px;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.rd-t{flex:1;min-height:0;margin:0 10px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);
+  font:inherit;font-size:17px;line-height:1.5;resize:none;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.rd-act{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:10px 12px calc(10px + var(--sb))}
 .cpb{min-height:34px;padding:0 12px;border-radius:17px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
 .cpb:active{opacity:.7}
 .txprev{margin:0 4px 14px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:14px;
@@ -855,6 +866,7 @@ document.head.appendChild(s)})();</script>
     <div class="vw-cap" id="vwCap"></div>
     <div class="vw-act" id="vwAct" hidden></div>
   </div>
+  <div class="rd" id="rd" hidden role="dialog" aria-label="Выделить часть текста"><div class="rd-top"><b>Выделите нужное</b><button class="rd-x" id="rdX" type="button" aria-label="Закрыть">✕</button></div><p class="rd-hint">Подержите палец на слове и тяните ярлычки — выделение останется в этом тексте.</p><textarea class="rd-t" id="rdT" readonly></textarea><div class="rd-act"><button class="b2" type="button" id="rdAll">Весь текст</button><button class="b1" type="button" id="rdGo">Переслать выделенное</button></div></div>
   <div class="err" id="err" hidden><span id="errText"></span><button id="errRetry">Повторить</button><button class="x" id="errX" aria-label="Закрыть">✕</button></div>
   <div class="scrim" id="scrim"></div>
   <button class="selshr" id="selShr" type="button" hidden><svg class="zs" aria-hidden="true"><use href="#zn-share"/></svg><span>Переслать выделенное</span></button>
@@ -1613,7 +1625,10 @@ function ходПрочитан(key) {
 // Секунды считает сама страница — без запросов к серверу; «тихо» тоже наступает само.
 function тик() {
   const н = часы();
+  // 3.39: пока выделяют текст, секундомеры в ленте стоят — каждую секунду меняющийся текст под ярлычком сбивал выделение.
+  const стоп = $('chat').classList.contains('sel') ? $('msgs') : null;
   document.querySelectorAll('[data-tm]').forEach((el) => {
+    if (стоп && стоп.contains(el)) return;
     const s = +el.getAttribute('data-s') || н, k = el.getAttribute('data-tm');
     const v = k === 'quiet' ? Math.max(0, Math.floor((н - s) / 60000)) + ' мин' : длилось((k === 'step' ? (+el.getAttribute('data-sek') || 0) * 1000 : 0) + (н - s));
     if (el.textContent !== v) el.textContent = v;
@@ -1831,7 +1846,7 @@ function текстЛисток(текст, кусок) {
   С.текстЛистка = текст;
   листок('<h3>' + (кусок === 'скоп' ? 'Скопировано — переслать?' : кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
     + (текст.length > 400 ? '…' : '') + '</div><div class="tiles">'
-    + КУДА_ТЕКСТ.map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span class="tic">' + зн(знак)
+    + КУДА_ТЕКСТ.concat(кусок ? [] : [['part', 'zn-a-dokument', 'Выделить часть']]).map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span class="tic">' + зн(знак)
       + '</span>' + слово + '</button>').join('') + '</div>');
 }
 function отправитьТекст(куда) {
@@ -1839,6 +1854,7 @@ function отправитьТекст(куда) {
   if (!текст) return;
   безЛистка();
   try { const s = window.getSelection && window.getSelection(); if (s) s.removeAllRanges(); } catch (e) { /* не важно */ }
+  if (куда === 'part') { выделитьЧасть(текст); return; }
   if (куда === 'disk') { наДиск(текст); return; }
   if (куда === 'pc') { наДиск(текст, true); return; }      // 13.12: в «📥 Обмен» — его видит компьютер
   if (P && typeof P.sendText === 'function') { try { P.sendText(текст, куда); return; } catch (e) { /* ниже — по-старому */ } }
@@ -1867,6 +1883,22 @@ function наДиск(текст, обмен) {
       + (o.ссылка ? '<button class="b1" type="button" data-u="' + esc(o.ссылка) + '">Открыть</button>' : '') + '</div>');
   });
 }
+// ✂️ 3.39: «Выделить часть» — окно с текстом одного сообщения (поле только для чтения: клавиатура не выходит, а ярлычки
+// выделения не выходят за поле). Выделенное помним при каждом изменении: касание кнопки может снять выделение раньше нажатия.
+function выделитьЧасть(текст) {
+  С.часть = String(текст || ''); С.частьКусок = '';
+  const п = $('rdT'); п.value = С.часть;
+  $('rd').hidden = false; С.частьОткрыта = true;
+  п.scrollTop = 0;
+}
+function закрытьЧасть() { $('rd').hidden = true; С.частьОткрыта = false; }
+function кусокЧасти() {
+  const п = $('rdT'), а = п.selectionStart, б = п.selectionEnd;
+  return б > а ? п.value.slice(а, б).trim() : '';
+}
+function запомнитьЧасть() { if (!С.частьОткрыта) return; const к = кусокЧасти(); if (к) С.частьКусок = к; }
+$('rdT').addEventListener('select', запомнитьЧасть);
+document.addEventListener('selectionchange', запомнитьЧасть);
 // Касание кнопки на телефоне само снимает выделение (раньше, чем дойдёт нажатие): текст помним, кнопку прячем не сразу.
 let прятатьВыдел = 0, показатьВыдел = 0;
 // Режим выделения: шапка и поле ввода уходят (разговор встаёт на их место без сдвига текста — прокрутку поправляем на высоту шапки).
@@ -1888,8 +1920,12 @@ document.addEventListener('selectionchange', () => {
     кн.hidden = true;                       // пока ярлычок тянут — плашки нет (палец на ней сбивал выделение)
     показатьВыдел = setTimeout(() => { if (выделено()) кн.hidden = false; }, 650);
   } else {
-    прятатьВыдел = setTimeout(() => { кн.hidden = true; С.выделено = ''; режимВыделения(false); }, 700);
-    if (С.рисоватьПотом) { С.рисоватьПотом = false; рисоватьТему(); }
+    // 3.39: ярлычок, перескочивший через начало выделения, на миг даёт пустое выделение — тогда ленту не трогаем: режим
+    // выделения держится 700 мс, и только после него — шапка, поле ввода и отложенная перерисовка.
+    прятатьВыдел = setTimeout(() => {
+      кн.hidden = true; С.выделено = ''; режимВыделения(false);
+      if (С.рисоватьПотом) { С.рисоватьПотом = false; рисоватьТему(); }
+    }, 700);
   }
 });
 function вОбмен(id, i) {
@@ -2358,7 +2394,8 @@ function рисоватьТему() {
   шапкаТемы();
   // 3.23: пока в разговоре выделен текст, пузыри не перерисовываем и вниз не листаем — иначе выделение пропадает вместе
   // с кнопкой «📤 Переслать выделенное» (ответ ИИ дописывался, пока Ильнур выделял). Снимут выделение — дорисуем.
-  if (выделено()) { С.рисоватьПотом = true; return; }
+  // 3.39: и пока лист в режиме выделения (миг пустого выделения, когда ярлычок перескочил, — тоже выделение).
+  if (выделено() || $('chat').classList.contains('sel')) { С.рисоватьПотом = true; return; }
   const уНиза = бокс.scrollHeight - бокс.scrollTop - бокс.clientHeight < 140, было = бокс.scrollHeight;
   const вещи = [];
   if (т.ещё && т.строки.length) вещи.push({ k: 'ещё', s: 'e' + (идут['тема:' + key + ':до'] ? 1 : 0), make: () => { const b = эл('button', 'older', идут['тема:' + key + ':до'] ? 'Загружаю…' : '↑ Показать раньше'); b.id = 'older'; return b; } });
@@ -2715,6 +2752,7 @@ window.onPomoOpen = function (key) {
   return true;
 };
 window.onPomoBack = function () {
+  if (С.частьОткрыта) { закрытьЧасть(); return true; }
   if (С.просмотр) { закрытьПросмотр(); return true; }
   if (С.листок) { безЛистка(); return true; }
   if (С.открыта) { закрытьТему(); return true; }
@@ -2727,6 +2765,16 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   const за = (с) => (t.closest ? t.closest(с) : null);
   let el;
+  if (С.частьОткрыта) {                      // ✂️ 3.39: окно «Выделить часть» поверх ленты
+    if (за('#rdX')) закрытьЧасть();
+    else if (за('#rdAll')) { закрытьЧасть(); текстЛисток(С.часть, false); }
+    else if (за('#rdGo')) {
+      const к = кусокЧасти() || С.частьКусок;
+      if (!к) тост('Сначала выделите: подержите палец на слове');
+      else { закрытьЧасть(); текстЛисток(к, true); }
+    }
+    return;
+  }
   if (С.просмотр) {                          // просмотр фото поверх всего
     if (за('#vwX')) закрытьПросмотр();
     else if (за('#vwPrev')) листать(-1);
