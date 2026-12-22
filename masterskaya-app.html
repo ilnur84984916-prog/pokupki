@@ -593,6 +593,7 @@ textarea::placeholder{color:var(--dim)}
 .chat.sel ~ .selshr{bottom:calc(18px + var(--sb))}
 /* 📋 под готовым текстом (цитата, блок кода): скопировать и сразу переслать */
 .cpy{display:flex;justify-content:flex-end;margin:-1px 0 6px;-webkit-user-select:none;user-select:none}
+.deep{display:flex;justify-content:flex-start;margin:-4px 0 8px;-webkit-user-select:none;user-select:none}
 /* ✂️ 3.39 (Ильнур, 22.12: «выделял ссылку и хотел вести выделение вниз — он скакнул вверх и выделил, что не хотел… постоянно»):
    «Выделить часть» — текст одного сообщения отдельным окном; ярлычки ходят только по нему и в другие сообщения не убегают. */
 .rd{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--page);color:var(--text)}
@@ -2374,7 +2375,7 @@ function шапкаТемы() {
     : [л.кто, л.модель].filter(Boolean).join(' · ') || (т.kind === 'код' || л.kind === 'код' ? 'код' : 'чат');
   $('tg').hidden = !(т.ссылка || л.ссылка);
   const род = (т.kind || л.kind) === 'код' ? 'код' : 'чат';
-  const чипы = ((ОБОИМ_ТЕМЫ.includes(key) ? [ОБОИМ] : []).concat(КОМАНДЫ[род]))
+  const чипы = ((ОБОИМ_ТЕМЫ.includes(key) ? [ОБОИМ] : []).concat(глубокоМожно(key, род) ? [ГЛУБОКО] : [], КОМАНДЫ[род]))
     .map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
   if ($('chips')._h !== чипы) { $('chips').innerHTML = чипы; $('chips')._h = чипы; }
   const занята = т.занята || т.ждут > 0;
@@ -2430,6 +2431,17 @@ function рисоватьТему() {
     else черн = б.т;
   }
   if (черн) вещи.push({ k: 'draft', s: '1', make: пузырьЧерновика });
+  // 🧠 «Глубже» — под последним ответом чата, пока тема свободна: этот же вопрос разберут ChatGPT и Claude в несколько кругов
+  const посл = т.строки[т.строки.length - 1], род = (т.kind || изСписка(key).kind) === 'код' ? 'код' : 'чат';
+  if (глубокоМожно(key, род) && посл && посл.who === 'ии' && посл.kind === 'ответ' && !/^\W*🧠\s*Глубоко/.test(посл.text || '')
+    && !т.занята && !(т.ждут > 0) && !т.шлём.length && !черн) {
+    вещи.push({ k: 'deep', s: String(посл.id), make: () => {
+      const ряд = эл('div', 'deep'), кн = эл('button', 'cpb', '🧠 Глубже');
+      кн.type = 'button'; кн.setAttribute('data-deep', '1'); кн.setAttribute('aria-label', 'Разобрать этот вопрос глубже');
+      ряд.appendChild(кн);
+      return ряд;
+    } });
+  }
   if (!т.строки.length && !т.шлём.length) {
     вещи.push({ k: 'пусто', s: String(т.загружена), make: () => {
       const н = эл('div', 'note', т.загружена ? 'Здесь пока пусто. Напишите или скажите — ответ придёт сюда.' : 'Загружаю разговор…');
@@ -2528,9 +2540,22 @@ function отправить() {
 // 1.49 (16.12): в «❓ Вопросах» — чип «🤝 спросить обоих»: набранный вопрос (или последний вопрос темы, если строка пуста)
 // разбирают ChatGPT и Claude, Claude сводит итог — сюда же, в «Вопросы»
 const ОБОИМ = '🤝 спросить обоих', ОБОИМ_ТЕМЫ = ['voprosy1', 'voprosy2'];
+// 🧠 22.12 (Ильнур: «1 и 2» — кнопка «Глубже» под ответом и значок в строке ввода): «Глубоко» — ChatGPT и Claude отвечают каждый сам,
+// потом до 5 кругов проверяют друг друга (программа 1.73). Есть во всех чатах, кроме видео и агентов (там программа его не делает),
+// в темах кода — нет. Чип: набранный вопрос — «глубоко: …», пустая строка — разобрать прошлый вопрос (спросим, тратит лимит ChatGPT).
+const ГЛУБОКО = '🧠 глубоко', ГЛУБОКО_НЕТ = ['video1', 'video2', 'video3', 'agent', 'agent2'];
+const ГЛУБОКО_ВОПРОС = 'ChatGPT и Claude ответят каждый сам, потом до 5 кругов проверяют друг друга. Обычно 5–20 минут, тратит дневной лимит ChatGPT.';
+const глубокоМожно = (key, род) => род === 'чат' && !ГЛУБОКО_НЕТ.includes(key);
 function команда(к) {
   const key = С.открыта;
   if (!key) return;
+  if (к === ГЛУБОКО) {
+    const t = $('inp'), текст = t.value.trim();
+    if (текст) { t.value = ''; подсказка(''); высота(); сказать(key, 'глубоко: ' + текст); return; }
+    листок('<h3>🧠 Разобрать прошлый вопрос глубоко?</h3><p>' + esc(ГЛУБОКО_ВОПРОС) + '</p><div class="btns"><button class="b2" data-sheet="x">Нет</button>'
+      + '<button class="b1" data-sheet="cmd" data-cmd-ok="глубоко">Да</button></div>');
+    return;
+  }
   if (к === ОБОИМ) {
     const t = $('inp'), текст = t.value.trim();
     if (текст) { t.value = ''; подсказка(''); высота(); }
@@ -2855,6 +2880,11 @@ document.addEventListener('click', (e) => {
   if (за('#mic')) { if (С.открыта) голосом(С.открыта); return; }
   if (за('#att')) { приложить(С.открыта); return; }
   if ((el = за('[data-cmd]'))) { команда(el.getAttribute('data-cmd')); return; }
+  if (за('[data-deep]')) {
+    листок('<h3>🧠 Разобрать этот вопрос глубже?</h3><p>' + esc(ГЛУБОКО_ВОПРОС) + '</p><div class="btns"><button class="b2" data-sheet="x">Нет</button>'
+      + '<button class="b1" data-sheet="cmd" data-cmd-ok="глубоко">Да</button></div>');
+    return;
+  }
   if (за('#older')) { const т = тема(С.открыта); if (т.строки.length) { грузитьТему(С.открыта, т.строки[0].id); рисоватьТему(); } return; }
   if (за('#down')) { const b = $('msgs'); b.scrollTop = b.scrollHeight; $('down').hidden = true; return; }
   if (за('#errRetry')) { const б = С.беда; безБеды(); if (б && б.повтор) б.повтор(); return; }
