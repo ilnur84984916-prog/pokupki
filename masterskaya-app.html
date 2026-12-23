@@ -586,11 +586,13 @@ textarea::placeholder{color:var(--dim)}
 .selshr{position:absolute;left:50%;bottom:calc(96px + var(--sb));z-index:39;transform:translate(-50%,0);min-height:46px;padding:0 18px;
   border-radius:23px;background:var(--accbtn);color:var(--onacc);font-weight:700;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
 .selshr[hidden]{display:none}
+.selshr.cut{bottom:calc(150px + var(--sb));background:var(--card);color:var(--text);border:1px solid var(--line)}
 /* 3.27 (Ильнур, 13.12: «тащу ярлычок… а он перекидывает и выделяет весь нижний текст до конца»): палец с ярлычком попадал на
    плашку «Переслать», поле ввода или шапку — они стоят в разметке после или до переписки, и выделение прыгало до конца или начала.
    Пока выделяют — их нет, разговор на весь экран; плашка — только когда ярлычок отпустили. */
 .chat.sel .ch-top,.chat.sel .composer,.chat.sel .down{display:none}
 .chat.sel ~ .selshr{bottom:calc(18px + var(--sb))}
+.chat.sel ~ .selshr.cut{bottom:calc(72px + var(--sb))}
 /* 📋 под готовым текстом (цитата, блок кода): скопировать и сразу переслать */
 .cpy{display:flex;justify-content:flex-end;margin:-1px 0 6px;-webkit-user-select:none;user-select:none}
 .deep{display:flex;justify-content:flex-start;margin:-4px 0 8px;-webkit-user-select:none;user-select:none}
@@ -603,7 +605,15 @@ textarea::placeholder{color:var(--dim)}
 .rd-x{width:44px;height:44px;border-radius:22px;background:var(--card2);border:1px solid var(--line);font-size:19px;text-align:center}
 .rd-hint{margin:0 16px 8px;font-size:13.5px;line-height:1.35;color:var(--muted)}
 .rd-t{flex:1;min-height:0;margin:0 10px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);
-  font:inherit;font-size:17px;line-height:1.5;resize:none;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
+  font:inherit;font-size:17px;line-height:1.6;overflow-y:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;overflow-wrap:anywhere;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 23.12 (Ильнур: «проблема с выделением… так и не решилась»): без ярлычков — коснулись начала, коснулись конца, между ними выделено */
+.rd-t .w.on{background:var(--tonal);color:var(--text);box-shadow:0 2px 0 var(--accent)}
+.rd-bar{display:flex;gap:8px;margin:0 14px 8px}
+.rd-m{min-height:36px;padding:0 14px;border-radius:18px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:14px}
+.rd-m.on{background:var(--tonal);color:var(--accent);border-color:transparent}
+.rd-m.clr{margin-left:auto}
+.rd-m[hidden]{display:none}
 .rd-act{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:10px 12px calc(10px + var(--sb))}
 .cpb{min-height:34px;padding:0 12px;border-radius:17px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
 .cpb:active{opacity:.7}
@@ -867,10 +877,11 @@ document.head.appendChild(s)})();</script>
     <div class="vw-cap" id="vwCap"></div>
     <div class="vw-act" id="vwAct" hidden></div>
   </div>
-  <div class="rd" id="rd" hidden role="dialog" aria-label="Выделить часть текста"><div class="rd-top"><b>Выделите нужное</b><button class="rd-x" id="rdX" type="button" aria-label="Закрыть">✕</button></div><p class="rd-hint">Подержите палец на слове и тяните ярлычки — выделение останется в этом тексте.</p><textarea class="rd-t" id="rdT" readonly></textarea><div class="rd-act"><button class="b2" type="button" id="rdAll">Весь текст</button><button class="b1" type="button" id="rdGo">Переслать выделенное</button></div></div>
+  <div class="rd" id="rd" hidden role="dialog" aria-label="Выделить часть текста"><div class="rd-top"><b>Выделите нужное</b><button class="rd-x" id="rdX" type="button" aria-label="Закрыть">✕</button></div><p class="rd-hint" id="rdHint" aria-live="polite"></p><div class="rd-bar"><button class="rd-m on" type="button" id="rdPred" aria-pressed="true">Предложения</button><button class="rd-m" type="button" id="rdSlov" aria-pressed="false">Слова</button><button class="rd-m clr" type="button" id="rdClr" hidden>Сбросить</button></div><div class="rd-t" id="rdT"></div><div class="rd-act"><button class="b2" type="button" id="rdAll">Весь текст</button><button class="b1" type="button" id="rdGo">Переслать выделенное</button></div></div>
   <div class="err" id="err" hidden><span id="errText"></span><button id="errRetry">Повторить</button><button class="x" id="errX" aria-label="Закрыть">✕</button></div>
   <div class="scrim" id="scrim"></div>
   <button class="selshr" id="selShr" type="button" hidden><svg class="zs" aria-hidden="true"><use href="#zn-share"/></svg><span>Переслать выделенное</span></button>
+  <button class="selshr cut" id="selCut" type="button" hidden><span>Выделить касаниями</span></button>
   <div class="sheet" id="sheet"></div>
   <div class="toast" id="toast"></div>
   <div class="noapp" id="noapp" hidden><div class="logo">🧠</div><div>Откройте в приложении «Помощник»</div>
@@ -1913,22 +1924,88 @@ function наДиск(текст, обмен) {
       + (o.ссылка ? '<button class="b1" type="button" data-u="' + esc(o.ссылка) + '">Открыть</button>' : '') + '</div>');
   });
 }
-// ✂️ 3.39: «Выделить часть» — окно с текстом одного сообщения (поле только для чтения: клавиатура не выходит, а ярлычки
-// выделения не выходят за поле). Выделенное помним при каждом изменении: касание кнопки может снять выделение раньше нажатия.
-function выделитьЧасть(текст) {
-  С.часть = String(текст || ''); С.частьКусок = '';
-  const п = $('rdT'); п.value = С.часть;
+// ✂️ «Выделить часть» (3.39; 23.12 — касаниями: «проблема с выделением… так и не решилась»). Ярлычки выделения рисует и двигает
+// Android, странице они не подчиняются и на ссылках, списках и картинках перескакивают. Здесь их нет: коснулись первого предложения,
+// коснулись последнего — выделено всё между ними; коснулись внутри — ближний край подвинулся сюда. «Слова» — то же по словам.
+const ЧАСТЬ = { слова: [], а: -1, б: -1, по: 'пред' };
+function разбитьТекст(текст) {
+  // слово с хвостом пробелов; n — номер предложения: новая строка или конец фразы («3.5», «т. е. две» и ссылку точка не рвёт: дальше
+  // нет пробела или идёт строчная буква)
+  const слова = [];
+  let n = 0;
+  String(текст || '').replace(/(\S+)(\s*)/g, (всё, с, хв, где, строка) => {
+    слова.push({ с, хв, n });
+    if (/\n/.test(хв) || (/[.!?…][»")\]]*$/.test(с) && !/^\d{1,2}\.$/.test(с) && !/^[а-яёa-z]/.test(строка.slice(где + всё.length)))) n += 1;
+    return '';
+  });
+  return слова;
+}
+function выделитьЧасть(текст, начало) {
+  С.часть = String(текст || '').trim();
+  Object.assign(ЧАСТЬ, { слова: разбитьТекст(С.часть), а: -1, б: -1, по: 'пред' });
+  const бокс = $('rdT'), сб = document.createDocumentFragment();
+  бокс.textContent = '';
+  ЧАСТЬ.слова.forEach((w, i) => {
+    const s = эл('span', 'w'), конец = w.хв.indexOf('\n');
+    s.setAttribute('data-w', i);
+    s.textContent = w.с + (конец < 0 ? w.хв : '');
+    сб.appendChild(s);
+    if (конец >= 0) сб.appendChild(document.createTextNode(w.хв));
+  });
+  бокс.appendChild(сб);
   $('rd').hidden = false; С.частьОткрыта = true;
-  п.scrollTop = 0;
+  бокс.scrollTop = 0;
+  // открыли с уже выделенного места — его начало отмечено сразу
+  const к = String(начало || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (к) {
+    let ряд = '';
+    const места = ЧАСТЬ.слова.map((w) => { const м = ряд.length; ряд += w.с + ' '; return м; });
+    const где = ряд.indexOf(к);
+    if (где >= 0) {
+      let i = 0;
+      while (i + 1 < места.length && места[i + 1] <= где) i += 1;
+      коснуться(i);
+      const w = бокс.querySelector('[data-w="' + ЧАСТЬ.а + '"]');
+      if (w) бокс.scrollTop = Math.max(0, w.offsetTop - бокс.offsetTop - 60);
+    }
+  }
+  рисоватьЧасть();
+}
+// границы куска, которого коснулись: предложение целиком или одно слово
+function кусокСлова(i) {
+  if (ЧАСТЬ.по === 'слово') return [i, i];
+  const n = ЧАСТЬ.слова[i].n;
+  let а = i, б = i;
+  while (а > 0 && ЧАСТЬ.слова[а - 1].n === n) а -= 1;
+  while (б + 1 < ЧАСТЬ.слова.length && ЧАСТЬ.слова[б + 1].n === n) б += 1;
+  return [а, б];
+}
+function коснуться(i) {
+  if (!ЧАСТЬ.слова[i]) return;
+  const [а, б] = кусокСлова(i);
+  if (ЧАСТЬ.а < 0) { ЧАСТЬ.а = а; ЧАСТЬ.б = б; }
+  else if (а === ЧАСТЬ.а && б === ЧАСТЬ.б) { ЧАСТЬ.а = ЧАСТЬ.б = -1; }      // тот же кусок ещё раз — снять
+  else if (а < ЧАСТЬ.а) ЧАСТЬ.а = а;
+  else if (б > ЧАСТЬ.б) ЧАСТЬ.б = б;
+  else if (а - ЧАСТЬ.а < ЧАСТЬ.б - б) ЧАСТЬ.а = а;                          // внутри — ближний край сюда
+  else ЧАСТЬ.б = б;
+  рисоватьЧасть();
+}
+function рисоватьЧасть() {
+  $('rdT').querySelectorAll('.w').forEach((s, i) => s.classList.toggle('on', ЧАСТЬ.а >= 0 && i >= ЧАСТЬ.а && i <= ЧАСТЬ.б));
+  const слово = ЧАСТЬ.по === 'слово', есть = ЧАСТЬ.а >= 0;
+  const один = есть && !слово ? ЧАСТЬ.слова[ЧАСТЬ.а].n === ЧАСТЬ.слова[ЧАСТЬ.б].n : ЧАСТЬ.а === ЧАСТЬ.б;
+  $('rdHint').textContent = !есть ? 'Коснитесь ' + (слово ? 'первого слова.' : 'первого предложения.')
+    : один ? 'Теперь коснитесь ' + (слово ? 'последнего слова' : 'последнего предложения') + '. Нужно только это — «Переслать выделенное».'
+    : 'Выделено. Подвинуть край — коснитесь ' + (слово ? 'нужного слова.' : 'нужного предложения; точнее — «Слова».');
+  $('rdPred').classList.toggle('on', !слово); $('rdSlov').classList.toggle('on', слово);
+  $('rdPred').setAttribute('aria-pressed', String(!слово)); $('rdSlov').setAttribute('aria-pressed', String(слово));
+  $('rdClr').hidden = !есть;
 }
 function закрытьЧасть() { $('rd').hidden = true; С.частьОткрыта = false; }
 function кусокЧасти() {
-  const п = $('rdT'), а = п.selectionStart, б = п.selectionEnd;
-  return б > а ? п.value.slice(а, б).trim() : '';
+  return ЧАСТЬ.а < 0 ? '' : ЧАСТЬ.слова.slice(ЧАСТЬ.а, ЧАСТЬ.б + 1).map((w) => w.с + w.хв).join('').trim();
 }
-function запомнитьЧасть() { if (!С.частьОткрыта) return; const к = кусокЧасти(); if (к) С.частьКусок = к; }
-$('rdT').addEventListener('select', запомнитьЧасть);
-document.addEventListener('selectionchange', запомнитьЧасть);
 // Касание кнопки на телефоне само снимает выделение (раньше, чем дойдёт нажатие): текст помним, кнопку прячем не сразу.
 let прятатьВыдел = 0, показатьВыдел = 0;
 // Режим выделения: шапка и поле ввода уходят (разговор встаёт на их место без сдвига текста — прокрутку поправляем на высоту шапки).
@@ -1942,18 +2019,24 @@ function режимВыделения(вкл) {
 document.addEventListener('selectionchange', () => {
   const кн = $('selShr');
   if (!кн) return;
+  const плашки = (нет) => { кн.hidden = нет; $('selCut').hidden = нет || !С.выделСообщ; };
   const в = выделено();
   clearTimeout(прятатьВыдел); clearTimeout(показатьВыдел);
   if (в) {
+    if (!С.выделено) {                      // с чего начали: сообщение и слово под пальцем — ярлычок дальше может убежать куда угодно
+      const узел = window.getSelection().anchorNode, эл0 = узел && (узел.nodeType === 1 ? узел : узел.parentElement);
+      С.выделСообщ = (эл0 && эл0.closest && эл0.closest('#msgs .msg')) || null;
+      С.выделНачало = в;
+    }
     С.выделено = в;
     режимВыделения(true);
-    кн.hidden = true;                       // пока ярлычок тянут — плашки нет (палец на ней сбивал выделение)
-    показатьВыдел = setTimeout(() => { if (выделено()) кн.hidden = false; }, 650);
+    плашки(true);                           // пока ярлычок тянут — плашки нет (палец на ней сбивал выделение)
+    показатьВыдел = setTimeout(() => { if (выделено()) плашки(false); }, 650);
   } else {
     // 3.39: ярлычок, перескочивший через начало выделения, на миг даёт пустое выделение — тогда ленту не трогаем: режим
     // выделения держится 700 мс, и только после него — шапка, поле ввода и отложенная перерисовка.
     прятатьВыдел = setTimeout(() => {
-      кн.hidden = true; С.выделено = ''; режимВыделения(false);
+      плашки(true); С.выделено = ''; режимВыделения(false);
       if (С.рисоватьПотом) { С.рисоватьПотом = false; рисоватьТему(); }
     }, 700);
   }
@@ -2823,10 +2906,12 @@ document.addEventListener('click', (e) => {
     if (за('#rdX')) закрытьЧасть();
     else if (за('#rdAll')) { закрытьЧасть(); текстЛисток(С.часть, false); }
     else if (за('#rdGo')) {
-      const к = кусокЧасти() || С.частьКусок;
-      if (!к) тост('Сначала выделите: подержите палец на слове');
+      const к = кусокЧасти();
+      if (!к) тост('Сначала выделите: коснитесь нужного предложения');
       else { закрытьЧасть(); текстЛисток(к, true); }
-    }
+    } else if (за('#rdPred') || за('#rdSlov')) { ЧАСТЬ.по = за('#rdSlov') ? 'слово' : 'пред'; рисоватьЧасть(); }
+    else if (за('#rdClr')) { ЧАСТЬ.а = ЧАСТЬ.б = -1; рисоватьЧасть(); }
+    else if ((el = за('[data-w]'))) коснуться(+el.getAttribute('data-w'));
     return;
   }
   if (С.просмотр) {                          // просмотр фото поверх всего
@@ -2841,7 +2926,15 @@ document.addEventListener('click', (e) => {
   if ((el = за('[data-snd]'))) { отправитьФайл(el.getAttribute('data-sid'), +el.getAttribute('data-si') || 0, el.getAttribute('data-snd')); return; }
   if ((el = за('[data-tx]'))) { отправитьТекст(el.getAttribute('data-tx')); return; }
   if ((el = за('[data-shut]'))) { безЛистка(); return; }
-  if ((el = за('#selShr'))) { const в = выделено() || С.выделено || ''; el.hidden = true; С.выделено = ''; текстЛисток(в, true); return; }
+  if ((el = за('#selShr'))) { const в = выделено() || С.выделено || ''; el.hidden = $('selCut').hidden = true; С.выделено = ''; текстЛисток(в, true); return; }
+  if (за('#selCut')) {                       // ✂️ ярлычки убежали — то же сообщение касаниями, начало уже отмечено
+    const м = С.выделСообщ, нач = С.выделНачало || '';
+    $('selShr').hidden = $('selCut').hidden = true;
+    try { window.getSelection().removeAllRanges(); } catch (x) { /* не важно */ }
+    const т = м && м.isConnected ? текстСообщения(м) : '';
+    if (т) выделитьЧасть(т, нач); else тост('Сообщение обновилось — нажмите «📤» у него и «Выделить часть»');
+    return;
+  }
   if ((el = за('[data-cp]'))) { const т = текстБлока(el); if (т) { скопировать(т); текстЛисток(т, 'скоп'); } return; }
   if ((el = за('.shr'))) { текстЛисток(текстСообщения(el.closest('.msg')), false); return; }
   if ((el = за('[data-u]'))) { e.preventDefault(); if (С.листок) безЛистка(); мост('open', el.getAttribute('data-u')); return; }
