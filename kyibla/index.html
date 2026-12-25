@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Кыйбла — время намаза</title>
+<meta name="description" content="Время намаза и направление на Каабу по карте. Считает само, без интернета.">
+<meta name="theme-color" content="#0c1729">
+<link rel="manifest" href="kyibla.webmanifest">
+<link rel="icon" href="ikonka-192.png">
+<link rel="apple-touch-icon" href="ikonka-192.png">
+<link rel="stylesheet" href="maplibre-gl.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-vid="vremya">
+<div id="app">
+  <header>
+    <button id="mesto" class="mesto" aria-label="Выбрать место"><svg class="i"><use href="#i-tochka"/></svg><span id="mestoIm">Место</span><svg class="i sm"><use href="#i-vniz"/></svg></button>
+    <button id="nastr" class="kn" aria-label="Настройки"><svg class="i"><use href="#i-nastr"/></svg></button>
+  </header>
+
+  <main>
+    <section id="vremya" aria-label="Время намаза">
+      <div class="chasy" id="chasy"></div>
+      <div class="geroy">
+        <div class="podpis" id="gPodpis"></div>
+        <div class="otschet" id="gOtschet" role="timer">--:--</div>
+        <div class="kogda" id="gKogda"></div>
+        <svg id="duga" viewBox="0 0 360 118" aria-hidden="true"></svg>
+      </div>
+      <div class="den">
+        <div class="seg" id="segDen"><button data-d="0" class="on">Сегодня</button><button data-d="1">Завтра</button></div>
+        <div class="data" id="data"></div>
+      </div>
+      <div class="tab" id="tab"></div>
+      <div class="pod" id="pod"></div>
+    </section>
+
+    <section id="kibla" aria-label="Направление на Каабу">
+      <div id="karta"></div>
+      <div id="bezkarty" class="bezkarty" hidden></div>
+      <div class="kverh">
+        <div class="seg" id="segKarta"><button data-r="kaaba">Кааба вверх</button><button data-r="kompas">По компасу</button><button data-r="sever">Север вверх</button></div>
+        <div class="kinfo"><b id="kGrad"></b><span id="kKm"></span></div>
+      </div>
+      <div class="kkn">
+        <button id="kPlus" class="kn" aria-label="Приблизить"><svg class="i"><use href="#i-plus"/></svg></button>
+        <button id="kMinus" class="kn" aria-label="Отдалить"><svg class="i"><use href="#i-minus"/></svg></button>
+        <button id="kCentr" class="kn" aria-label="Вернуть карту ко мне"><svg class="i"><use href="#i-centr"/></svg></button>
+      </div>
+      <div id="sever" class="sever" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 4l7 16H13z" class="s1"/><path d="M20 36l7-16H13z" class="s2"/></svg></div>
+      <div class="kniz" id="kniz"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-v="vremya" class="on"><svg class="i"><use href="#i-chasy"/></svg>Время</button>
+    <button data-v="kibla"><svg class="i"><use href="#i-kaaba"/></svg>Кааба</button>
+  </nav>
+</div>
+
+<dialog id="dMesto"><div class="list">
+  <h2>Где вы</h2>
+  <button class="stroka gps" id="gps"><svg class="i"><use href="#i-centr"/></svg><span><b>Определить по GPS</b><i id="gpsI">Само найдёт место, пояс и время</i></span></button>
+  <form id="poisk"><input id="q" type="search" placeholder="Город или село" autocomplete="off" enterkeyhint="search" aria-label="Город или село"><button class="glavn">Найти</button></form>
+  <div id="naideno"></div>
+  <h3>Мои места</h3>
+  <div id="spisok"></div>
+  <p class="melko">Долгое нажатие на карту тоже ставит место.</p>
+  <button class="zakr" data-zakr>Закрыть</button>
+</div></dialog>
+
+<dialog id="dNastr"><div class="list" id="nastrTelo"></div></dialog>
+<div id="tost" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-tochka" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-vniz" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-nastr" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-chasy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.4 2"/></symbol>
+  <symbol id="i-kaaba" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 11.5l8 4 8-4M12 12v9"/></symbol>
+  <symbol id="i-centr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5V6M12 18v3.500M2.500 12H6M18 12h3.500"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-krest" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-pero" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol>
+</defs></svg>
+
+<script src="tz.js"></script>
+<script src="magnit.js"></script>
+<script src="namaz.js"></script>
+<script src="goroda.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+ "name": "Кыйбла — время намаза",
+ "short_name": "Кыйбла",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "lang": "ru",
+ "background_color": "#0c1729",
+ "theme_color": "#0c1729",
+ "icons": [
+  {
+   "src": "ikonka-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikonka-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "ikonka-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikonka-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
