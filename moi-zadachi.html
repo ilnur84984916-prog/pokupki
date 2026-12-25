@@ -259,6 +259,19 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .zfind .r em{font-style:normal;font-weight:600;flex:1}
 .zfind .r button{border:0;background:var(--tn);color:var(--ac);border-radius:10px;padding:5px 9px;font:inherit;font-size:13px;font-weight:600}
 .zpf{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--tn);font-size:14px;line-height:1.4}
+.zsn{display:grid;gap:6px;margin:0 0 14px}
+.zsn>div{border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.zsn small{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px}
+.zsn .bad{background:var(--rdb)}.zsn .bad small{color:var(--rd)}.zsn .ok{background:var(--okb)}.zsn .ok small{color:var(--ok)}
+.zsn .ar{padding:0;text-align:center;color:var(--mu);font-size:16px;line-height:1}
+.zpay{border-top:1px solid var(--ln);padding:9px 0;font-size:15px}.zpay:first-of-type{border-top:0}
+.zpay b{font-weight:700}.zpay em{display:block;font-style:normal;color:var(--mu);font-size:13.5px;overflow-wrap:anywhere}
+.zpay .cp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.zpay .cp button{border:0;background:var(--tn);color:var(--ac);border-radius:10px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:600}
+.zwho{display:flex;flex-wrap:wrap;gap:8px}
+.zwho button{border:1px solid var(--b2bd);background:var(--b2);border-radius:99px;padding:9px 14px;font:inherit;font-size:15px;font-weight:600}
+.zwho button.like{border-color:var(--ac)}.zwho button[aria-pressed=true]{background:var(--ab);color:var(--on);border-color:var(--ab)}
+.zwho small{flex-basis:100%;color:var(--mu);font-size:13px;margin-top:4px}
 .zbox{padding:10px 12px;border-radius:14px;font-size:14.5px;margin-bottom:12px;line-height:1.4}
 .zbox.bad{background:var(--rdb);color:var(--rd)}.zbox.wait{background:var(--wb);color:var(--wn)}.zbox.ok{background:var(--okb);color:var(--ok)}.zbox.ac{background:var(--tn);color:var(--tx)}
 
@@ -730,7 +743,7 @@ setInterval(() => { if (ВКЛАДКА === 'mine' && Д && document.visibilitySt
 // и табель… автоматически обновлялись… удобно понять что ей и где надо было исправить… пошагово и визуально»).
 // Те же замечания, что в листе «📋 Замечания» её таблицы: /webhook/my/ask {вид: замечания | ответ замечания} → «📋 Замечания учёта».
 // Ответ отсюда = ответ в листе (F/G) — проверка идёт сама; пока Ильнур не дал приложение (ПРОСЬБЫ_ДАНО) — только просмотр.
-let ЗМ = null, ЗМ_ЖДУ = false, ЗОТВ = '';
+let ЗМ = null, ЗМ_ЖДУ = false, ЗОТВ = '', ЗКТО = '';
 const З_ИСТ = [[/^табел/i, '🧾'], [/^расч/i, '💳'], [/^уч[её]т/i, '📦'], [/^план|^пф/i, '💰']];
 const З_ШАГ = { 'отправлено': 0, 'проверка': 3, 'пф': 3, 'Ильнуру': 3, 'принято': 4 };
 const З_ЧИП = { 'отправлено': ['late', 'ждёт вас'], 'проверка': ['ac', '🔎 проверяем'], 'пф': ['ac', '🔎 перечитываю ПланФакт'],
@@ -773,6 +786,7 @@ function зПодпись(x) {
   return 'Вы отметили «' + э(x.ответ) + '» — проверка идёт сама';
 }
 function зКарточка(x) {
+  if (x.карточка) return зПростаяКарточка(x);
   const [кл, ч] = З_ЧИП[x.статус] || ['', x.статусТекст];
   const где = (x.где || [])[0] || [];
   return '<button class="card zm" type="button" data-zm="' + x.номер + '"><span class="ic">' + зИст(x) + '</span><span class="bd">'
@@ -790,7 +804,7 @@ function зВкладка() {
   const пф = все.some((x) => x.правка === 'ПланФакт');
   let h = '<div class="zin"><b>❗ Что поправить в учёте</b><p>Ошибки, которые нашла проверка в табеле и расчётах. В каждом — по шагам: где, что не так '
     + 'и как исправить. ' + (пф ? '<b style="display:inline;font:inherit;font-weight:700">Исправлять — в ПланФакте</b>: табель и расчёты обновятся из него сами, '
-      + 'в таблицах ничего не меняйте. ' : '') + 'Исправили — отметьте здесь, проверка придёт сама.</p><div class="upd">'
+      + 'в таблицах ничего не меняйте. ' : '') + (все.some((x) => x.карточка) ? 'Исправленное исчезает само.' : 'Исправили — отметьте здесь, проверка придёт сама.') + '</p><div class="upd">'
     + (к ? 'Обновлено ' + String(к.getHours()).padStart(2, '0') + ':' + String(к.getMinutes()).padStart(2, '0') + ' · само каждые 2 минуты' : 'Пример')
     + '<button type="button" id="zre">🔄 Обновить</button></div></div>';
   if (ЗМ.ошибка) h += '<div class="note bad">Не загрузилось: ' + э(ЗМ.ошибка) + '</div>';
@@ -826,9 +840,60 @@ function зНайти(x) {
   return '<div class="zfind"><b>🔎 Найти в ПланФакте: «Операции» → фильтр</b>' + ряды.map(([и, з, к]) => '<div class="r"><span>' + э(и) + '</span><em>' + э(з) + '</em>'
     + (к ? '<button type="button" data-copy="' + э(к) + '">📋 Скопировать</button>' : '') + '</div>').join('') + '</div>';
 }
+// Простые ошибки ПланФакта (25.12, Ильнур: «чтобы она просто и легко понимала свою ошибку… что надо исправить, чтобы замечание
+// снялось»): «Сейчас → Должно быть», шаги, выплаты с «скопировать»; отмечать не нужно — исправленное закрывается само.
+const зСум = (v) => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const зДень = (и) => (/^\d{4}-\d{2}-\d{2}/.test(и || '') ? и.slice(8, 10) + '.' + и.slice(5, 7) : s(и));
+function зПростаяКарточка(x) {
+  const к = x.карточка, в = к.выплаты || [], [кл, ч] = З_ЧИП[x.статус] || ['', x.статусТекст];
+  return '<button class="card zm" type="button" data-zm="' + x.номер + '"><span class="ic">' + (к.вид === 'кто' ? '👤' : '💰') + '</span><span class="bd">'
+    + '<span class="t">' + э(к.заголовок) + '</span><span class="zwh">' + в.length + ' ' + склон(в.length, 'выплата', 'выплаты', 'выплат') + ' · '
+    + зСум(в.reduce((a, y) => a + (Number(y.сумма) || 0), 0)) + ' ₽' + (в.length ? ' · ' + (в.length > 1 ? 'последняя ' : '') + зДень(в[0].дата) : '') + '</span>'
+    + '<span class="m"><span class="chip ' + кл + '">' + э(ч) + '</span>' + (x.круг && x.статус === 'отправлено' ? '<span class="chip late">🔁 пока так же</span>' : '') + '№' + x.номер + '</span>'
+    + '<span class="zbl">' + (x.статус === 'отправлено' ? (к.вид === 'кто' ? 'Выберите имя — и всё' : 'Исправите в ПланФакте — исчезнет само') : зПодпись(x)) + '</span></span><span class="go">›</span></button>';
+}
+function зВыплаты(к) {
+  return (к.выплаты || []).map((y) => '<div class="zpay"><b>' + зДень(y.дата) + ' · ' + зСум(y.сумма) + ' ₽</b>' + (y.коммент ? '<em>«' + э(y.коммент) + '»' + (y.счёт ? ' · счёт «' + э(y.счёт) + '»' : '') + '</em>' : '')
+    + '<div class="cp"><button type="button" data-copy="' + э(String(Math.round(Number(y.сумма) || 0))) + '">📋 Сумма</button>' + (y.оп ? '<button type="button" data-copy="' + э(y.оп) + '">📋 Номер операции</button>' : '') + '</div></div>').join('');
+}
+function зПростоеОкно(x) {
+  const к = x.карточка, ждёт = x.статус === 'отправлено', кто = к.вид === 'кто', нельзя = !ЗМ.отвечать && !ДЕМО;
+  let h = '<h3>' + э(к.заголовок) + '</h3><div class="m">№' + x.номер + ' · ' + э([x.дата, (З_ЧИП[x.статус] || [0, x.статусТекст])[1]].filter(Boolean).join(' · ')) + '</div>';
+  if (ждёт && x.круг && x.проверка) h += '<div class="zbox bad">🔁 Проверил ПланФакт — ' + э(x.проверка) + '</div>';
+  else if (x.статус === 'Ильнуру') h += '<div class="zbox wait">⏳ ' + (x.комментарий ? 'Вы написали: ' + э(x.комментарий) + '. ' : '') + 'Ильнур посмотрит и решит.</div>';
+  else if (x.статус === 'пф') h += '<div class="zbox ac">🔎 ' + (кто ? э(x.ответ) + '. Переношу выплаты в табель' : 'Перечитываю ПланФакт') + ' — обычно 10–20 минут. Исправлено — замечание исчезнет.</div>';
+  else if (x.статус === 'принято') h += '<div class="zbox ok">✅ ' + э(x.проверка || 'Исправлено') + '</div>';
+  h += '<div class="zsn"><div class="bad"><small>СЕЙЧАС</small>' + э(к.сейчас) + '</div><div class="ar" aria-hidden="true">↓</div><div class="ok"><small>ДОЛЖНО БЫТЬ</small>'
+    + (к.надо || []).map((y) => '<div>' + э(y) + '</div>').join('') + '</div></div>';
+  const блок = (n, заг, тело) => '<div class="zst do"><span class="n">' + n + '</span><h4>' + заг + '</h4>' + тело + '</div>';
+  const выплаты = зВыплаты(к), сп = (к.шаги || []);
+  if (кто) {
+    const похож = к.похожие || [], ост = (к.выбор || []).filter((и) => !похож.includes(и));
+    const кн = (и, кл) => '<button type="button" class="' + (кл || '') + '" data-zwho="' + э(и) + '" aria-pressed="false">' + э(и) + '</button>';
+    if (ждёт && !нельзя) h += '<div class="zsts">' + блок(1, '👤 Кто это в табеле?', '<div class="zwho">' + (похож.length ? '<small>Похоже на:</small>' + похож.map((и) => кн(и, 'like')).join('') + '<small>Или другой:</small>' : '')
+      + ост.map((и) => кн(и)).join('') + кн('Не сотрудник') + '</div><label class="fl" for="ztx">Комментарий</label><textarea class="fld" id="ztx" maxlength="800" placeholder="Можно оставить пустым"></textarea>')
+      + блок(2, '✅ Готово', '<p>' + э(к.закроется) + ' В ПланФакте менять ничего не нужно.</p>') + '</div>';
+    h += '<div class="sec"><h2>Выплаты</h2><span>' + (к.выплаты || []).length + '</span></div>' + выплаты;
+  } else {
+    h += '<div class="zsts">' + блок(1, '🔎 Найти в ПланФакте', '<p>«Операции» → поиск по сумме, дата рядом.</p>' + выплаты + '<div class="zo"><a class="b1" href="https://app.planfact.io/" target="_blank" rel="noopener">Открыть ПланФакт ↗</a></div>')
+      + блок(2, '🛠 Исправить', '<ol>' + сп.slice(/^Откройте/.test(сп[0] || '') ? 1 : 0).map((y) => '<li>' + э(y) + '</li>').join('') + '</ol>')
+      + блок(3, '✅ Готово', '<p>' + э(к.закроется) + ' Проверяю в 9:40 и 20:40, отмечать не нужно. Хочется сразу — «Проверить сейчас».</p>') + '</div>';
+    if (ждёт && !нельзя) h += '<label class="fl" for="ztx">Если непонятно — вопрос Ильнуру</label><textarea class="fld" id="ztx" maxlength="800" placeholder="Что непонятно?"></textarea>';
+  }
+  h += '<div class="btns">' + (ждёт && !нельзя ? '<button class="b1" type="button" id="zsend" data-n="' + x.номер + '" data-pf="' + (кто ? 'кто' : 'проверить') + '">' + (кто ? 'Выберите имя' : '🔎 Проверить сейчас') + '</button>'
+    + '<button class="b2" type="button" data-zq="' + x.номер + '">❓ Вопрос Ильнуру</button>' : '') + '<button class="b2" type="button" id="shut">Закрыть</button></div>';
+  открыть(h);
+}
+function зВыборКто(el) {
+  ЗКТО = el.dataset.zwho;
+  document.querySelectorAll('[data-zwho]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+  $('zsend').textContent = ЗКТО === 'Не сотрудник' ? 'Не сотрудник — отправить' : 'Это ' + ЗКТО + ' — отправить';
+}
+function зВопрос(номер) { ЗОТВ = 'Вопрос'; ЗКТО = ''; зОтправить(номер); }
 function зОкно(номер) {
   const x = ((ЗМ && ЗМ.список) || []).find((z) => z.номер === номер); if (!x) return;
-  ЗОТВ = '';
+  ЗОТВ = ''; ЗКТО = '';
+  if (x.карточка) { зПростоеОкно(x); return; }
   const ждёт = x.статус === 'отправлено';
   const шаги4 = [];
   const шаг = (i, заг, тело) => шаги4.push('<div class="zst ' + (ждёт ? (i <= 4 ? 'do' : '') : 'ok') + '"><span class="n">' + (ждёт ? i : '✓') + '</span><h4>' + заг + '</h4>' + тело + '</div>');
@@ -873,25 +938,33 @@ function зВыбор(el) {
 }
 async function зОтправить(номер) {
   if (ЗАНЯТО) return;
+  const режим = ($('zsend') || {}).dataset ? $('zsend').dataset.pf : '';
+  if (режим && ЗОТВ !== 'Вопрос') {
+    if (режим === 'кто' && !ЗКТО) { тост('Выберите, кто это'); return; }
+    ЗОТВ = 'Исправила в ПФ';
+  }
   if (!ЗОТВ) { тост('Выберите: «Исправила», «Не согласна» или «Вопрос»'); return; }
   const комм = s(($('ztx') || {}).value);
-  if ((ЗОТВ === 'Не согласна' || ЗОТВ === 'Вопрос') && комм.length < 3) { тост('Напишите в комментарии, почему — Ильнур прочитает'); $('ztx').focus(); return; }
-  const b = $('zsend'); ЗАНЯТО = true; b.disabled = true; b.textContent = 'Отправляю…';
+  if ((ЗОТВ === 'Не согласна' || ЗОТВ === 'Вопрос') && комм.length < 3) { тост(режим ? 'Напишите, что непонятно, — Ильнур прочитает' : 'Напишите в комментарии, почему — Ильнур прочитает'); if (режим) ЗОТВ = ''; $('ztx').focus(); return; }
+  const b = $('zsend'), подпись = b.textContent; ЗАНЯТО = true; b.disabled = true; b.textContent = 'Отправляю…';
   try {
     let з;
     if (ДЕМО) { await new Promise((ok) => setTimeout(ok, 400)); з = примерОтвета(номер, ЗОТВ, комм); }
-    else з = (await зовПр({ вид: 'ответ замечания', номер, ответ: ЗОТВ, комментарий: комм })).замечание;
+    else з = (await зовПр({ вид: 'ответ замечания', номер, ответ: ЗОТВ, комментарий: комм, выбор: ЗКТО })).замечание;
     if (з) ЗМ.список = ЗМ.список.map((x) => (x.номер === номер ? з : x));
     ЗАНЯТО = false; зНав();
     const к_ильнуру = з && з.статус === 'Ильнуру';
-    открыть('<div class="done"><div class="big">' + (к_ильнуру ? '🙋' : '✅') + '</div><b>' + (к_ильнуру ? 'Ушло Ильнуру' : 'Отмечено') + '</b><p>'
+    if (режим && !к_ильнуру) открыть('<div class="done"><div class="big">✅</div><b>' + (режим === 'кто' ? 'Записал: ' + э(ЗКТО) : 'Проверяю ПланФакт') + '</b><p>'
+      + (режим === 'кто' ? (ЗКТО === 'Не сотрудник' ? 'Эти выплаты в табель не пойдут.' : 'Выплаты сами лягут в табель — обычно за 10–20 минут.') : 'Обычно 10–20 минут. Исправлено — замечание исчезнет само.')
+      + '</p></div><div class="btns"><button class="b1" type="button" id="shut">Хорошо</button></div>');
+    else открыть('<div class="done"><div class="big">' + (к_ильнуру ? '🙋' : '✅') + '</div><b>' + (к_ильнуру ? 'Ушло Ильнуру' : 'Отмечено') + '</b><p>'
       + (к_ильнуру ? 'Он посмотрит ваш ответ и решит. Видно здесь, во вкладке «Поправить».' : з && з.правка === 'ПланФакт'
         ? 'Перечитаю ПланФакт и проверю сам — обычно за 10–15 минут. Итог появится здесь.' : 'Проверка посмотрит таблицу сама — обычно за 10 минут. Итог появится здесь.') + '</p>'
       + '<div class="steps"><span class="on">Исправила' + (з && з.правка === 'ПланФакт' ? ' в ПланФакте' : '') + '</span><span class="on">Отметила</span><span>' + (к_ильнуру ? 'Ильнур' : 'Проверка') + '</span><span>Принято</span></div></div>'
       + '<div class="btns"><button class="b1" type="button" id="shut">Хорошо</button></div>');
     показать();
   } catch (e) {
-    ЗАНЯТО = false; b.disabled = false; b.textContent = 'Отметить';
+    ЗАНЯТО = false; b.disabled = false; b.textContent = подпись; if (режим) ЗОТВ = '';
     тост('Не получилось: ' + (e.message || e));
   }
 }
@@ -1454,7 +1527,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "c26c3dbf698e";
+const ВЕРСИЯ = "32a7c15ecebb";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
   try {
@@ -1610,6 +1683,8 @@ document.addEventListener('click', (e) => {
   if ((el = к('[data-zm]'))) { зОкно(+el.dataset.zm); return; }
   if ((el = к('[data-copy]'))) { const v = el.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => тост('Скопировано: ' + v), () => тост(v)); return; }
   if ((el = к('[data-zans]'))) { зВыбор(el); return; }
+  if ((el = к('[data-zwho]'))) { зВыборКто(el); return; }
+  if ((el = к('[data-zq]'))) { зВопрос(+el.dataset.zq); return; }
   if ((el = к('#zsend'))) { зОтправить(+el.dataset.n); return; }
   if (к('#zre')) { if (ДЕМО) тост('В примере обновлять нечего'); else { тост('Обновляю…'); замечания(); } return; }
   if (к('#gear')) { настройки(); return; }
