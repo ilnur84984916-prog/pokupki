@@ -621,6 +621,11 @@ textarea::placeholder{color:var(--dim)}
 .rd-act{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:10px 12px calc(10px + var(--sb))}
 .cpb{min-height:34px;padding:0 12px;border-radius:17px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
 .cpb:active{opacity:.7}
+.sro{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;-webkit-user-select:none;user-select:none}
+.srb{min-height:34px;padding:0 12px;border-radius:17px;background:var(--tonal);color:var(--accent);font-weight:700;font-size:14px}
+.srb:active,.srb:disabled{opacity:.6}
+.perinp{width:calc(100% - 8px);margin:0 4px 6px;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;font-size:16px;line-height:1.35;resize:vertical}
+.perinp:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .txprev{margin:0 4px 14px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:14px;
   line-height:1.4;max-height:120px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 .mact{display:flex;gap:4px;width:340px;max-width:100%;margin:0 0 6px}
@@ -930,6 +935,8 @@ const аваВнутри = (а) => (а.зн ? аваСвг(а.зн) : '<b class=
 const КОМАНДЫ = { чат: ['что в работе', 'новый разговор', 'что сделано', 'помощь'],
   код: ['что в работе', 'новый разговор', 'что сделано', 'что изменено', 'передача', 'помощь'] };
 // 📊 «Учёт» (3.45, 23.12: «1-5 делай»): свои быстрые команды впереди — ответ программы, без ИИ (кроме «проверь Сирину»)
+const ЛИНИЯ = ['📤 На десктоп', '📥 Принять линию'];      // 2.08 (пакет 2): передавать линию фразами руками — 13 раз за девять дней
+const КОМАНДЫ_ПОСЛЕ = { n8n: ЛИНИЯ, pomoshnik: ЛИНИЯ };       // в конце ряда: нужны раз в день
 const КОМАНДЫ_ТЕМЫ = { uchet: ['💰 прайс', '📋 замечания', '🔎 проверь Сирину', '🧾 что запомнил', '🔄 обнови данные'] };
 const СПРОСИТЬ = { 'новый разговор': 'Начать новый разговор? Тема забудет, о чём шла речь до этого.' };
 const ШАГ_СПИСКА = 30000, ШАГ_ТЕМЫ = 20000, ШАГ_РАБОТЫ = 6000, ЖДАТЬ = 70000;
@@ -1183,7 +1190,7 @@ function слить(т, o, до) {
     const старые = т.строки.filter((x) => +x.id < мин);
     if (!старые.length) т.ещё = !!o.ещё;
     т.строки = старые.concat(новые);
-    т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0; т.с = +o.с || 0;
+    т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0; т.с = +o.с || 0; т.быстро = !!o.быстро;
     т.пауза = o.пауза && +o.пауза.до ? o.пауза : null;      // ⏸ 23.12: у Claude лимит, отвечать некому — до какого часа
     т.ход = o.ход && !(т.убран && +o.ход.к === т.убран) ? o.ход : null;       // итог, с которого сняли «Ок», запоздавший ответ не вернёт
     ['ссылка', 'title', 'kind', 'icon'].forEach((k) => { if (o[k]) т[k] = o[k]; });
@@ -1920,7 +1927,7 @@ function текстЛисток(текст, кусок) {
   С.текстЛистка = текст;
   листок('<h3>' + (кусок === 'скоп' ? 'Скопировано — переслать?' : кусок ? 'Переслать выделенное' : 'Переслать текст') + '</h3><div class="txprev">' + esc(текст.slice(0, 400))
     + (текст.length > 400 ? '…' : '') + '</div><div class="tiles">'
-    + КУДА_ТЕКСТ.concat(кусок ? [] : [['part', 'zn-a-dokument', 'Выделить часть']]).map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span class="tic">' + зн(знак)
+    + (темыДляПередачи().length ? [['tema', 'zn-temy', 'В тему…']] : []).concat(КУДА_ТЕКСТ).concat(кусок ? [] : [['part', 'zn-a-dokument', 'Выделить часть']]).map(([к, знак, слово]) => '<button class="tile" type="button" data-tx="' + к + '"><span class="tic">' + зн(знак)
       + '</span>' + слово + '</button>').join('') + '</div>');
 }
 function отправитьТекст(куда) {
@@ -1929,6 +1936,7 @@ function отправитьТекст(куда) {
   безЛистка();
   try { const s = window.getSelection && window.getSelection(); if (s) s.removeAllRanges(); } catch (e) { /* не важно */ }
   if (куда === 'part') { выделитьЧасть(текст); return; }
+  if (куда === 'tema') { вТему(текст); return; }             // ➡️ 2.08
   if (куда === 'disk') { наДиск(текст); return; }
   if (куда === 'pc') { наДиск(текст, true); return; }      // 13.12: в «📥 Обмен» — его видит компьютер
   if (P && typeof P.sendText === 'function') { try { P.sendText(текст, куда); return; } catch (e) { /* ниже — по-старому */ } }
@@ -1941,6 +1949,48 @@ function отправитьТекст(куда) {
   else if (куда === 'mail') мост('open', 'mailto:?subject=' + encodeURIComponent('Из Мастерской') + '&body=' + е);
   else if (navigator.share) navigator.share({ text: текст }).catch(() => {});
   else тост('Обновите «Помощник» — так ещё нельзя');
+}
+// ➡️ 2.08 (пакет 2, Ильнур 24.12: «всё делай»; разбор: «перешлите в другой чат» руками — не меньше 40 раз за три недели): ответ или
+// выделенное — в другую тему, с просьбой; её итог программа сама возвращает сюда. В «Подборе», «Найти», «Видео», «Библиотеке»
+// слова — команды, туда не передаём. Нужна программа 2.08: старая итог не вернёт, плитки нет.
+function темыДляПередачи() {
+  const с = (С.список && С.список.сервер) || {}, в = String(с.версия || '').match(/^(\d+)\.(\d+)/);
+  if (!в || +в[1] * 1000 + +в[2] < 2008) return [];
+  return ((С.список && С.список.темы) || []).filter((t) => t.key !== С.открыта && !/^(?:klod|biblioteka|podbor|najti|video\d)$/.test(t.key));
+}
+function вТему(текст) {
+  const откуда = С.открыта, темы = темыДляПередачи();
+  if (!откуда || !темы.length) return;
+  С.передать = { текст, откуда, кому: '' };
+  const ч = частота(Date.now()).раз, порядок = темы.map((t, i) => [t, i]).sort((a, b) => ((ч[b[0].key] || 0) - (ч[a[0].key] || 0)) || (a[1] - b[1])).map((x) => x[0]);
+  листок('<h3>В какую тему передать?</h3><div class="txprev">' + esc(текст.slice(0, 160)) + (текст.length > 160 ? '…' : '') + '</div>'
+    + '<div class="tiles">' + порядок.map((t) => {
+      const а = аваТемы(t);
+      return '<button class="tile" type="button" data-per="' + esc(t.key) + '"><div class="ava sm h-' + а.h + '">' + аваВнутри(а) + '</div>' + esc(t.title || t.key) + '</button>';
+    }).join('') + '</div>');
+}
+function просьбаКПередаче(кому) {
+  const п = С.передать, л = изСписка(кому);
+  if (!п) return;
+  п.кому = кому;
+  листок('<h3>Передать в «' + esc(л.title || кому) + '»</h3><div class="txprev">' + esc(п.текст.slice(0, 240)) + (п.текст.length > 240 ? '…' : '') + '</div>'
+    + '<textarea id="perinp" class="perinp" rows="2" placeholder="Что там сделать? Можно оставить пустым"></textarea>'
+    + '<p>Ответ вернётся сюда сам.</p><div class="btns"><button class="b2" type="button" data-shut="1">Отмена</button>'
+    + '<button class="b1" type="button" data-perok="1">Передать</button></div>');
+}
+function передатьТекст() {
+  const п = С.передать;
+  if (!п || !п.кому) return;
+  const просьба = String(($('perinp') || {}).value || '').replace(/\s+/g, ' ').trim() || 'посмотри и сделай, что тут нужно';
+  const имя = изСписка(п.откуда).title || тема(п.откуда).title || п.откуда, куда = изСписка(п.кому).title || п.кому;
+  безЛистка(); С.передать = null;
+  тост('➡️ Передаю в «' + куда + '»…');
+  звать({ действие: 'сказать', key: п.кому, текст: '➡️ Из темы «' + имя + '»: ' + просьба + '\n\n' + п.текст.slice(0, 6500) }).then((o) => {
+    if (!o.ок) { беда('Не передалось: ' + (o.ошибка || 'сервер не ответил'), () => { С.передать = п; передатьТекст(); }, 'дело'); return; }
+    безБеды('дело'); послал(п.кому); послал(п.откуда); С.менялось = true;
+    тост('➡️ Передал в «' + куда + '». Ответ придёт сюда');
+    грузитьСписок();
+  });
 }
 function наДиск(текст, обмен) {
   const key = С.открыта;
@@ -2449,6 +2499,15 @@ function пузырь(x, т, гр) {
   }
   const фон = фонЗадача(x, т);
   if (фон) b.appendChild(эл('div', 'bgjob', '⏳ ChatGPT делает · ' + (фон.мин < 1 ? 'только начал' : фон.мин + ' мин')));
+  if (свой && досланноеКн(гр, т)) {
+    const п = гр[гр.length - 1], ряд = эл('div', 'sro'), жмём = т.жмём[п.id];
+    [['⚡ Сейчас', 'sei'], ['⏭ После этого', 'pos']].forEach(([имя, д]) => {
+      const к = эл('button', 'srb', имя); к.type = 'button'; к.disabled = !!жмём;
+      к.setAttribute('data-d', 'ms:' + т.key + ':' + д); к.setAttribute('data-id', п.id); к.setAttribute('data-t', имя);
+      ряд.appendChild(к);
+    });
+    b.appendChild(ряд);
+  }
   b.appendChild(эл('span', 'meta', чм(гр[гр.length - 1].at) + своёДошло(гр, т)));
   return b;
 }
@@ -2460,8 +2519,17 @@ function своёДошло(гр, т) {
   if (п.who !== 'я') return '';
   const ответили = т.строки.some((r) => r.who === 'ии' && +r.id > +п.id);
   if (гр.some((r) => r.ждёт)) return заТекущей(т) || ' ✓ ждёт очереди';
-  return ответили ? ' ✓✓' : ' ✓✓ принято';
+  return ответили ? ' ✓✓' : досланное(гр, т) ? ' ➕ добавил к текущей работе' : ' ✓✓ принято';
 }
+// ⚡ 2.07 (26.12, пакет 1 «делай»): своё сообщение пришло, пока тема работает над прошлым, — под ним две кнопки: «⚡ Сейчас» (короткий ответ
+// отдельно, работа не прерывается) и «⏭ После этого» (отдельной работой, когда эта кончится). Можно ли — говорит мост (т.быстро: сервер 2.07+, не лимит).
+const БЫСТРО = '⚡ быстро';
+function досланное(гр, т) {
+  const п = гр[гр.length - 1], с = (т.ход && т.ход.сост === 'работает' && +т.ход.с) || +т.с || 0;
+  return п.who === 'я' && ['текст', 'голос', 'файл'].includes(п.kind) && т.занята && с > 0 && +п.at > с + 2000 && Date.now() - (С.часы || 0) - п.at < 3600000
+    && !/^\s*(?:⚡|быстро(?![а-яё]))/i.test(String(п.text || '')) && !т.строки.some((r) => r.who === 'ии' && +r.id > +п.id && !/^\W*⚡/.test(String(r.text || '')));
+}
+const досланноеКн = (гр, т) => !гр.some((r) => r.нажато) && досланное(гр, т) && !!т.быстро;
 // 📦 Пакет 1 (24.12, разбор переписки: «подпись программы сразу под досланным — в очереди за текущей (идёт 6 мин)»): тема занята
 // прошлой работой — под ждущим сообщением видно, за чем оно стоит и сколько та уже идёт. Тема свободна (лимит, сервер молчит) —
 // прежнее «✓ ждёт очереди».
@@ -2554,7 +2622,7 @@ function шапкаТемы() {
     : [л.кто, л.модель].filter(Boolean).join(' · ') || (т.kind === 'код' || л.kind === 'код' ? 'код' : 'чат');
   $('tg').hidden = !(т.ссылка || л.ссылка);
   const род = (т.kind || л.kind) === 'код' ? 'код' : 'чат';
-  const чипы = ((ОБОИМ_ТЕМЫ.includes(key) ? [ОБОИМ] : []).concat(глубокоМожно(key, род) ? [ГЛУБОКО] : [], КОМАНДЫ_ТЕМЫ[key] || [], КОМАНДЫ[род]))
+  const чипы = ((ОБОИМ_ТЕМЫ.includes(key) ? [ОБОИМ] : []).concat(т.быстро ? [БЫСТРО] : [], глубокоМожно(key, род) ? [ГЛУБОКО] : [], КОМАНДЫ_ТЕМЫ[key] || [], КОМАНДЫ[род], КОМАНДЫ_ПОСЛЕ[key] || []))
     .map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
   if ($('chips')._h !== чипы) { $('chips').innerHTML = чипы; $('chips')._h = чипы; }
   const занята = т.занята || т.ждут > 0;
@@ -2589,7 +2657,7 @@ function рисоватьТему() {
     const гр = [x];
     while (см && гр.length < 10 && вАльбом(гр[гр.length - 1], т.строки[n + 1])) гр.push(т.строки[++n]);
     вещи.push({ k: 'r:' + x.id, s: хэш(JSON.stringify([см, гр.map((r) => [r.id, r.who, r.kind, r.text, r.html, r.at, r.кнопки, r.нажато, r.медиа, r.подпись, r.ссылка]), т.жмём[x.id],
-      x.who === 'я' ? своёДошло(гр, т) : (фонЗадача(x, т) || {}).мин,
+      x.who === 'я' ? своёДошло(гр, т) + (досланноеКн(гр, т) ? 'к' : '') : (фонЗадача(x, т) || {}).мин,
       x.kind === 'план' && С.состХода === 'план'])),
       make: () => пузырь(x, т, гр) });
   }
@@ -2738,6 +2806,12 @@ const глубокоМожно = (key, род) => род === 'чат' && !ГЛУ
 function команда(к) {
   const key = С.открыта;
   if (!key) return;
+  if (к === БЫСТРО) {
+    const t = $('inp'), текст = t.value.trim();
+    if (!текст) { тост('Напишите вопрос и нажмите «⚡ быстро»'); t.focus(); return; }
+    t.value = ''; подсказка(''); высота(); сказать(key, 'быстро: ' + текст);
+    return;
+  }
   if (к === ГЛУБОКО) {
     const t = $('inp'), текст = t.value.trim();
     if (текст) { t.value = ''; подсказка(''); высота(); сказать(key, 'глубоко: ' + текст); return; }
@@ -3002,6 +3076,8 @@ document.addEventListener('click', (e) => {
   }
   if ((el = за('[data-snd]'))) { отправитьФайл(el.getAttribute('data-sid'), +el.getAttribute('data-si') || 0, el.getAttribute('data-snd')); return; }
   if ((el = за('[data-tx]'))) { отправитьТекст(el.getAttribute('data-tx')); return; }
+  if ((el = за('[data-per]'))) { просьбаКПередаче(el.getAttribute('data-per')); return; }
+  if (за('[data-perok]')) { передатьТекст(); return; }
   if ((el = за('[data-shut]'))) { безЛистка(); return; }
   if ((el = за('#selShr'))) { const в = выделено() || С.выделено || ''; el.hidden = $('selCut').hidden = true; С.выделено = ''; текстЛисток(в, true); return; }
   if (за('#selCut')) {                       // ✂️ ярлычки убежали — то же сообщение касаниями, начало уже отмечено
@@ -3025,7 +3101,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((el = за('.spoiler,.fold'))) { el.classList.toggle('all'); return; }
-  if ((el = за('.kbb'))) {
+  if ((el = за('.kbb,.srb'))) {
     if (el.disabled || !С.открыта) return;
     const д = el.getAttribute('data-d'), id = el.getAttribute('data-id'), надпись = el.getAttribute('data-t');
     if (/^ms:[^:]*:edit(?::|$)/.test(д)) { подсказка('Что поправить в плане?'); $('inp').focus(); return; }
