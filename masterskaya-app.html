@@ -1281,7 +1281,9 @@ function приложить(key, файлы) {
   if (файлы && подпись) { $('inp').value = ''; try { $('inp').dispatchEvent(new Event('input')); } catch (e) { /* старый браузер */ } }
   const id = 'f' + (++счёт);
   ждёмФайл[id] = { key, подпись, шш: [] };
-  ждём[id] = { r: (o) => файлУшёл(id, o), t: setTimeout(() => { delete ждём[id]; файлУшёл(id, { ок: false, ошибка: 'нет ответа за 10 минут' }); }, 600000) };
+  const долго = () => setTimeout(() => { delete ждём[id]; файлУшёл(id, { ок: false, ошибка: 'нет ответа за 10 минут' }); }, 600000);
+  ждём[id] = { r: (o) => файлУшёл(id, o), t: долго() };
+  ждёмФайл[id].идёт = () => { if (ждём[id]) { clearTimeout(ждём[id].t); ждём[id].t = долго(); } };       // проценты идут — ждём дальше
   try { if (файлы) P.attachFiles(id, key, подпись, файлы); else P.attach(id, key, подпись); } catch (e) {
     clearTimeout(ждём[id].t); delete ждём[id]; delete ждёмФайл[id];
     тост('Приложение не открыло выбор файла');
@@ -1303,6 +1305,16 @@ window.onPomoPicked = function (id, имя, k, всего) {
   т.вниз = true;
   if (ф.подпись && С.открыта === ф.key && $('inp').value.trim() === ф.подпись) { $('inp').value = ''; подсказка(''); высота(); }
   if (С.открыта === ф.key) рисоватьТему();
+};
+// 26.12: сколько процентов файла ушло (большой файл — прямо на Диск, это минуты) — на самом пузыре
+window.onPomoPct = function (id, k, pct) {
+  const ф = ждёмФайл[id], ш = ф && ф.шш[+k || 0];
+  if (!ш || ш.сост !== 'идёт') return;
+  if (ф.идёт) ф.идёт();
+  ш.пр = Math.max(0, Math.min(99, Math.round(+pct || 0)));
+  if (С.открыта !== ф.key) return;
+  const м = document.querySelector('#msgs [data-shl="' + ш.n + '"] .meta');
+  if (м) м.textContent = 'отправляется… ' + ш.пр + '%';
 };
 window.onPomoSent = function (id, k, o) {
   const ф = ждёмФайл[id];
@@ -1848,7 +1860,9 @@ function типФайла(м) {
   const р = /\.([a-z0-9]{1,4})$/i.exec(м.имя || '');
   return { метка: р ? р[1].toUpperCase() : 'FILE', к: 'etc', слово: 'Файл' };
 }
-const большой = (м) => +м.размер > МЕДИА_МБ * 1048576;
+// 26.12: файл больше 10 МБ телефон и компьютер кладут прямо на Google Диск («📥 Обмен») — м.диск: ссылка, открывается там
+const большой = (м) => !!м.диск || +м.размер > МЕДИА_МБ * 1048576;
+const гдеБольшой = (м) => (м.диск ? 'на Google Диске, откроется там' : 'больше 20 МБ, откроется в Telegram');
 // 📤 3.17 (Ильнур, 12.12: «прямой пересылки файла нету… хотелось бы напрямую из чата прямо файлы переслать» — Telegram, WhatsApp, почта;
 // «сохраняю — потом не найдёшь»): P.sendMedia(строка, i, куда) — приложение качает файл и сразу открывает окно «кому» нужного
 // приложения; «save» — в «Загрузки › Помощник». Старое приложение (нет P.sendMedia) — ряда нет, как раньше.
@@ -2185,10 +2199,10 @@ function блокМедиа(файлы) {
       if (ar < 0.9) v.classList.add('tall');
       пометить(v, ф.x.id, ф.i);
       v.setAttribute('aria-label', 'Видео ' + м.имя + ' — открыть');
-      if (бол && ф.x.ссылка) v.setAttribute('data-tg', ф.x.ссылка);
+      if (бол && (м.диск || ф.x.ссылка)) v.setAttribute('data-tg', м.диск || ф.x.ссылка);
       картинка(v, адресМедиа(ф.x.id, ф.i, true));
       v.appendChild(эл('span', 'pl'));
-      const подп = [длительность(м.сек), бол ? 'больше 20 МБ — в Telegram' : размерСловами(м.размер)].filter(Boolean).join(' · ');
+      const подп = [длительность(м.сек), бол ? (м.диск ? размерСловами(м.размер) + ' — на Диске' : 'больше 20 МБ — в Telegram') : размерСловами(м.размер)].filter(Boolean).join(' · ');
       const vl = эл('span', 'vl', подп || 'Видео');
       vl.setAttribute('data-sub', vl.textContent);
       v.appendChild(vl);
@@ -2219,11 +2233,11 @@ function блокМедиа(файлы) {
     const c = эл('button', 'mfile');
     пометить(c, ф.x.id, ф.i);
     c.setAttribute('aria-label', т.слово + ' ' + м.имя + ' — открыть');
-    if (бол && ф.x.ссылка) c.setAttribute('data-tg', ф.x.ссылка);
+    if (бол && (м.диск || ф.x.ссылка)) c.setAttribute('data-tg', м.диск || ф.x.ссылка);
     c.appendChild(эл('span', 'fi ' + (бол ? 'big' : т.к), т.метка.slice(0, 4)));
     const ft = эл('span', 'ft');
     ft.appendChild(эл('span', 'fn', м.имя || 'файл'));
-    const подп = бол ? размерСловами(м.размер) + ' — больше 20 МБ, откроется в Telegram'
+    const подп = бол ? размерСловами(м.размер) + ' — ' + гдеБольшой(м)
       : [т.слово, м.вид === 'видео' || м.вид === 'аудио' ? длительность(м.сек) : '', размерСловами(м.размер)].filter(Boolean).join(' · ');
     const fs = эл('span', 'fs', подп);
     fs.setAttribute('data-sub', подп);
@@ -2266,7 +2280,7 @@ window.onPomoMedia = function (o) {
   } else if (o.state === 'error') {
     мф[k] = { s: 'error', ош: String(o.error || 'не вышло'), ссылка: String(o.ссылка || '') };
     if (мф[k].ссылка) листок('<h3>Не открылось</h3><p>' + esc(мф[k].ош) + '</p><div class="btns"><button class="b2" data-sheet="x">Закрыть</button>'
-      + '<button class="b1" data-u="' + esc(мф[k].ссылка) + '">Открыть в Telegram</button></div>');
+      + '<button class="b1" data-u="' + esc(мф[k].ссылка) + '">' + (/drive\.google/.test(мф[k].ссылка) ? 'Открыть на Диске' : 'Открыть в Telegram') + '</button></div>');
     else тост('Не открылось: ' + мф[k].ош);
   } else delete мф[k];          // open — открыто телефоном; cancel — передумали
   document.querySelectorAll('[data-mid="' + k.split(':')[0] + '"][data-mi="' + i + '"]').forEach((el) => отметить(el, мф[k]));
@@ -2430,7 +2444,7 @@ function нажатМедиа(el) {
     return;
   }
   const тг = el.getAttribute('data-tg');
-  if (тг) { тост('Больше 20 МБ — открываю в Telegram'); мост('open', тг); return; }
+  if (тг) { тост(/drive\.google/.test(тг) ? 'Открываю на Google Диске' : 'Больше 20 МБ — открываю в Telegram'); мост('open', тг); return; }
   открытьФайл(id, i);
 }
 // Альбом: строки подряд с одним альбомом Telegram — или свои фото подряд в пределах двух минут без подписи (из приложения
@@ -2583,8 +2597,9 @@ function черновикНаМесте(бокс, черн) {
 }
 function своё(ш) {
   const b = эл('div', 'msg me' + (ш.сост === 'идёт' || ш.сост === 'очередь' ? ' pend' : ш.сост === 'сбой' ? ' fail' : ''));
+  b.setAttribute('data-shl', String(ш.n));
   b.appendChild(эл('div', 'txt', ш.текст));
-  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' : ш.сост === 'очередь' ? 'нет связи — уйдёт сама' : ш.сост === 'сбой'
+  b.appendChild(эл('span', 'meta', ш.сост === 'идёт' ? 'отправляется…' + (ш.пр ? ' ' + ш.пр + '%' : '') : ш.сост === 'очередь' ? 'нет связи — уйдёт сама' : ш.сост === 'сбой'
     ? (ш.файл ? 'не отправлено — нажмите, чтобы выбрать снова' : ш.голос ? (ш.ошибка || 'не расслышал') + ' — нажмите, чтобы сказать снова'
       : 'не отправлено — нажмите, чтобы повторить') : чм(ш.at) + ' ✓'));
   if (ш.сост === 'сбой') b.setAttribute('data-again', ш.n);
@@ -3886,19 +3901,61 @@ function пк() {
       ...(ok ? {} : { error: o && o.ключ ? 'ключ не подошёл — откройте ссылку из бота заново' : String((o && o.ошибка) || 'сервер не принял') }) });
   }
 
+  // 📥 26.12 (Ильнур: «файлы большого размера, как с ними происходит… реши»): больше 10 МБ — прямо на Google Диск, в «📥 Обмен»
+  // (адрес загрузки даёт сервер), тема получает его оттуда. Оборвалось — спрашиваем Google, сколько дошло, и шлём остаток.
+  const ПРЯМО_ОТ = 10 * 1024 * 1024;
+  function положить(url, ф, с, шаг) {
+    return new Promise((да, нет) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', url);
+      x.timeout = 3 * 3600000;
+      const сколько = с === null ? 'bytes */' + ф.size : 'bytes ' + с + '-' + (ф.size - 1) + '/' + ф.size;
+      x.setRequestHeader('Content-Range', сколько);
+      if (с !== null) x.upload.onprogress = (e) => шаг((с + e.loaded) / ф.size * 100);
+      x.onload = () => {
+        if (x.status === 200 || x.status === 201) { try { да({ id: JSON.parse(x.responseText).id }); } catch (e) { нет(new Error('Google ответил непонятно')); } return; }
+        if (x.status === 308) { const m = /-(\d+)$/.exec(x.getResponseHeader('Range') || ''); да({ с: m ? +m[1] + 1 : 0 }); return; }
+        нет(new Error('Google ответил ' + x.status));
+      };
+      x.onerror = () => нет(new Error('связь с Google оборвалась'));
+      x.ontimeout = x.onerror;
+      x.send(с === null ? null : ф.slice(с));
+    });
+  }
+  async function наДиск(ф, шаг) {
+    const н = await спросить({ действие: 'обмен начать', имя: ф.name || 'файл', mime: ф.type || '', размер: ф.size, источник: location.origin }, 60000);
+    if (!н || !н.ок) throw new Error((н && н.ошибка) || 'сервер не дал адрес загрузки');
+    let с = 0, беда = null;
+    for (let k = 0; k < 6; k++) {
+      try {
+        if (k) {
+          await new Promise((r) => setTimeout(r, 3000 * k));
+          const где = await положить(н.url, ф, null, шаг);
+          if (где.id) return где.id;
+          с = где.с;
+        }
+        const о = await положить(н.url, ф, с, шаг);
+        if (о.id) return о.id;
+      } catch (e) { беда = e; }
+    }
+    throw беда || new Error('файл не загрузился');
+  }
+  const метка = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
   async function шлиФайлы(id, key, text, ф) {
     if (!ф.length) { ответ(id, { ок: false, отмена: true }); return; }
     let ушло = 0, почему = '';
     for (let k = 0; k < ф.length; k++) {
       try { window.onPomoPicked(id, ф[k].name, k, ф.length); } catch (e) { /* старая страница */ }
       let o;
-      if (ф[k].size > 20 * 1024 * 1024) o = { ок: false, ошибка: 'больше 20 МБ — Telegram такой не примет' };
-      else {
-        try {
-          const б = new Uint8Array(await ф[k].arrayBuffer());
-          o = await спросить({ действие: 'файл', key, имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', b64: вB64(б), текст: k ? '' : String(text || '').trim() }, 180000);
-        } catch (e) { o = ошибка(e); }
-      }
+      const о = { действие: 'файл', key, имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', текст: k ? '' : String(text || '').trim(), метка: метка() };
+      try {
+        if (ф[k].size > ПРЯМО_ОТ) { о.диск = await наДиск(ф[k], (п) => { try { window.onPomoPct(id, k, п); } catch (e) { /* старая страница */ } }); о.размер = ф[k].size; }
+        else о.b64 = вB64(new Uint8Array(await ф[k].arrayBuffer()));
+        // 26.12: ответ потерялся, а файл в теме уже есть — вторая попытка с той же меткой не задваивает
+        try { o = await спросить(о, 180000); }
+        catch (e) { await new Promise((r) => setTimeout(r, 15000)); o = await спросить(о, 180000); }
+      } catch (e) { o = ошибка(e); }
       if (o && o.ок) ушло++; else if (!почему) почему = (o && o.ошибка) || 'не вышло';
       try { window.onPomoSent(id, k, JSON.stringify(o || {})); } catch (e) { /* старая страница */ }
     }
