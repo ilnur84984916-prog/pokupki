@@ -3904,9 +3904,13 @@ function пк() {
   }
   // имя файла для компьютера: из сообщения (оно же на экране), иначе из ответа сервера, иначе «файл.<расширение по типу>»
   function имяФайла(id, i, ф) {
-    let м = null;
-    for (const к in С.темы) { const x = (С.темы[к].строки || []).find((r) => String(r.id) === String(id)); if (x) { м = (x.медиа || [])[+i || 0]; break; } }
-    const имя = String((м && м.имя) || ф.имя || '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+    // 26.12: у файла от ИИ точное имя — в «файлы» (Telegram выбрасывает из имени тире и кавычки: «отчёт   февраль»)
+    let м = null, точно = '';
+    for (const к in С.темы) {
+      const x = (С.темы[к].строки || []).find((r) => String(r.id) === String(id));
+      if (x) { м = (x.медиа || [])[+i || 0]; точно = (x.файлы || []).length === (x.медиа || []).length ? x.файлы[+i || 0] : ''; break; }
+    }
+    const имя = String(точно || (м && м.имя) || ф.имя || '').replace(/[\\/:*?"<>|]+/g, '_').trim();
     if (имя) return имя;
     const тип = String((м && м.mime) || ф.тип || '').toLowerCase();
     const РАСШ = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3',
@@ -4150,7 +4154,8 @@ function пк() {
     async openMedia(id, i) {
       const ф = await взятьФайл(id, i);
       if (!ф) return;
-      if (/^(image|video|audio)\/|pdf|text\//.test(ф.тип)) window.open(ф.url, '_blank', 'noopener'); else скачать(ф);
+      if (/^(image|video|audio)\/|pdf|text\//.test(ф.тип)) window.open(ф.url, '_blank', 'noopener');
+      else { const имя = имяФайла(id, i, ф); скачать(ф, имя); тост('💾 В «Загрузках»: ' + имя); }   // 26.12: нажатие на сам файл сохраняло его как «файл»
       медиа({ id, i, state: 'open' });
     },
     async sendMedia(id, i, how) {
