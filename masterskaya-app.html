@@ -232,6 +232,19 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .ch-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 6px}
 .ch-ttl{min-width:0;flex:1}
 .ch-ttl .name{font-family:var(--hfont);font-size:17px;display:block}
+/* 🗂 26.12 (2.14; Ильнур: «Делай вкладки»): проекты студии — вкладками под шапкой */
+.tabs{flex:none;display:flex;align-items:stretch;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 8px;background:var(--top);border-bottom:1px solid var(--line)}
+.tabs[hidden]{display:none}
+.tabs::-webkit-scrollbar{display:none}
+.tb{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;max-width:210px;padding:0 12px;background:none;border:0;border-bottom:3px solid transparent;
+  color:var(--muted);font-size:14.5px;font-weight:600}
+.tb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tb .mk{width:18px;height:18px;flex:none}
+.tb .q{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--tonal);color:var(--accent);font-size:12px;font-weight:700;line-height:18px;text-align:center}
+.tb .dt{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.tb.add{padding:0 14px;font-size:20px;font-weight:500}
+.tb:active{opacity:.7}
 .mwrap{flex:1;min-height:0;position:relative;display:flex}
 .msgs{flex:1;overflow-y:auto;padding:12px 10px 10px;display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain}
 .msgs>*{flex:none}
@@ -503,6 +516,7 @@ textarea::placeholder{color:var(--dim)}
 [data-theme=D] .composer{display:contents}
 [data-theme=D] .ch-top{order:-3;border-bottom-color:transparent}
 [data-theme=D] .prog,[data-theme=D] .wbar{margin:6px 12px 4px}
+[data-theme=D] .tabs{order:-2;border-bottom-color:transparent}
 [data-theme=D] .mwrap{order:-1}
 [data-theme=D] .chips{padding-top:4px}
 [data-theme=D] .cbar{padding-bottom:calc(8px + var(--sb))}
@@ -865,6 +879,7 @@ document.head.appendChild(s)})();</script>
       <div class="ch-who"><div class="ava sm" id="chAva"></div><div class="ch-ttl"><span class="name" id="chName"></span><div class="sub" id="chSub"></div></div></div>
       <button class="ib" id="tg" aria-label="Открыть тему в Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4L3 11l6 2.5M21 4l-3 15-6.5-4M21 4L9 13.5m0 0V19l2.5-4"/></svg></button>
     </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Проекты студии" hidden></div>
     <div class="mwrap"><div class="msgs" id="msgs"></div><button class="down" id="down" hidden>↓ Новые</button></div>
     <div class="composer">
       <div class="prog" id="prog" hidden></div>
@@ -936,9 +951,12 @@ const КОМАНДЫ = { чат: ['что в работе', 'новый разг
   код: ['что в работе', 'новый разговор', 'что сделано', 'что изменено', 'передача', 'помощь'] };
 // 📊 «Учёт» (3.45, 23.12: «1-5 делай»): свои быстрые команды впереди — ответ программы, без ИИ (кроме «проверь Сирину»)
 const ЛИНИЯ = ['📤 На десктоп', '📥 Принять линию'];      // 2.08 (пакет 2): передавать линию фразами руками — 13 раз за девять дней
+const НОВЫЙ_ПРОЕКТ = '➕ новый проект', ЗАВЕРШИТЬ = '📦 завершить проект';      // 🗂 26.12: два проекта — две вкладки
 const КОМАНДЫ_ПОСЛЕ = { n8n: ЛИНИЯ, pomoshnik: ЛИНИЯ };       // в конце ряда: нужны раз в день
+for (let n = 1; n <= 7; n++) КОМАНДЫ_ПОСЛЕ['studio' + n] = [НОВЫЙ_ПРОЕКТ, ЗАВЕРШИТЬ];
 const КОМАНДЫ_ТЕМЫ = { uchet: ['💰 прайс', '📋 замечания', '🔎 проверь Сирину', '🧾 что запомнил', '🔄 обнови данные'] };
-const СПРОСИТЬ = { 'новый разговор': 'Начать новый разговор? Тема забудет, о чём шла речь до этого.' };
+const СПРОСИТЬ = { [ЗАВЕРШИТЬ]: 'Завершить этот проект? Итог запишется в папку проекта и на Диск, вкладка закроется. Открыть снова можно через «проекты».',
+  'новый разговор': 'Начать новый разговор? Тема забудет, о чём шла речь до этого.' };
 const ШАГ_СПИСКА = 30000, ШАГ_ТЕМЫ = 20000, ШАГ_РАБОТЫ = 6000, ЖДАТЬ = 70000;
 // Б (12.12, Ильнур: «Делай ускорение»): после своего сообщения минуту спрашиваем часто (раз в 3 с, и список, и тему), а пока сервер
 // его не взял — «Передаю на сервер…», не «В очереди: 1» (11.12: «в очереди» висело дольше, чем на деле, — список спрашивали раз в 30 с).
@@ -977,13 +995,43 @@ const хран = {
 // ——— состояние ———
 const С = { список: хран.взять('мс:список'), свежий: false, спрошено: 0, темы: {}, открыта: '', беда: null, листок: false, ещёСервер: false };
 const снимки = хран.взять('мс:темы') || { порядок: [], темы: {} };
-function тема(key) {
-  if (!С.темы[key]) {
-    const с = снимки.темы[key] || {};
-    С.темы[key] = { key, строки: с.строки || [], ещё: !!с.ещё, занята: false, статус: '', ждут: 0, ссылка: '', title: '', kind: '', загружена: false,
+// 🗂 26.12 (2.14; Ильнур: «в студиях если они работают в разных проектах сделать подчаты внутри» → «Делай вкладки»). Сервер шлёт
+// «вкладки» темы, когда в студии два и больше живых проекта: [{ид, имя, открыт, работает, ждут, был}]. У каждой — своя лента
+// (С.темы['studio7/<ид>']), своя очередь и свой ход работы; писать можно в любую, пока работает другая. Одна — всё как раньше.
+// Выбранную помнит устройство (мс:вкл: {тема: {п: ид, видел: {ид: когда}}}); точка — ИИ ответил, а вкладку ещё не открывали.
+const ВКЛ = хран.взять('мс:вкл') || {};
+const вкладкиТемы = (key) => { const в = (((С.список && С.список.темы) || []).find((x) => x.key === key) || {}).вкладки; return Array.isArray(в) && в.length > 1 ? в : []; };
+function вкладка(key) {
+  const в = вкладкиТемы(key);
+  if (!в.length) return '';
+  const своя = (ВКЛ[key] || {}).п;
+  return (в.find((x) => x.ид === своя) || в.find((x) => x.открыт) || в[0]).ид;
+}
+const ск = (key) => { const п = вкладка(key); return п ? key + '/' + п : key; };
+function помнитьВкл(key, ещё) { ВКЛ[key] = Object.assign({ видел: {} }, ВКЛ[key], ещё || {}); хран.класть('мс:вкл', ВКЛ); return ВКЛ[key]; }
+// Сервер сказал, какие вкладки есть (в списке тем и в самой теме). Новый проект — сразу его вкладка: «новый проект …» открыт.
+function принятьВкладки(key, стали, были) {
+  стали = Array.isArray(стали) && стали.length > 1 ? стали : [];
+  const л = ((С.список && С.список.темы) || []).find((x) => x.key === key);
+  if (л) { if (стали.length) л.вкладки = стали; else delete л.вкладки; }
+  if (!стали.length) return;
+  const з = ВКЛ[key] || помнитьВкл(key), знал = з.знал || (были || []).map((x) => x.ид);
+  const новая = знал.length ? стали.find((x) => x.открыт && знал.indexOf(x.ид) < 0) : null;
+  let менять = false;
+  if (новая) { з.п = новая.ид; менять = true; }
+  стали.forEach((x) => { if (з.видел[x.ид] === undefined) { з.видел[x.ид] = +x.был || 0; менять = true; } });       // до вкладок отвеченное — не новость
+  const ид = стали.map((x) => x.ид);
+  if (String(ид) !== String(з.знал || '')) { з.знал = ид; менять = true; }
+  if (менять) помнитьВкл(key);
+}
+function тема(ключ) {
+  const key = ключ, с1 = ск(ключ);
+  if (!С.темы[с1]) {
+    const с = снимки.темы[с1] || {};
+    С.темы[с1] = { key, ск: с1, строки: с.строки || [], ещё: !!с.ещё, занята: false, статус: '', ждут: 0, ссылка: '', title: '', kind: '', загружена: false,
       спрошено: 0, шлём: [], жмём: {}, вниз: true, раньше: false, ход: null, убран: 0 };
   }
-  return С.темы[key];
+  return С.темы[с1];
 }
 // ⬜ 23.12 (Ильнур: «зашёл в чат студии 2 — висит белый экран и не открывается»): лист помнил 5 последних тем — у шестой
 // экран был пуст, пока сервер не ответит (а телефон ждёт ответа до минуты). Теперь помним 20: пять свежих — по 60 строк,
@@ -991,8 +1039,8 @@ function тема(key) {
 // бы — не сохранилось бы ничего.
 const СНИМКИ_ТЕМ = 20, СНИМКИ_ПОЛНЫХ = 5, СНИМКИ_СТРОК = 60, СНИМКИ_КОРОТКО = 25, СНИМКИ_ЗНАКОВ = 2500000;
 function запомнитьТему(т) {
-  снимки.темы[т.key] = { строки: т.строки.slice(-СНИМКИ_СТРОК), ещё: т.ещё || т.строки.length > СНИМКИ_СТРОК };
-  снимки.порядок = [т.key].concat(снимки.порядок.filter((k) => k !== т.key)).slice(0, СНИМКИ_ТЕМ);
+  снимки.темы[т.ск] = { строки: т.строки.slice(-СНИМКИ_СТРОК), ещё: т.ещё || т.строки.length > СНИМКИ_СТРОК };
+  снимки.порядок = [т.ск].concat(снимки.порядок.filter((k) => k !== т.ск)).slice(0, СНИМКИ_ТЕМ);
   Object.keys(снимки.темы).forEach((k) => { if (снимки.порядок.indexOf(k) < 0) delete снимки.темы[k]; });
   const короче = (с, n) => { if (с && с.строки.length > n) { с.строки = с.строки.slice(-n); с.ещё = true; } };
   снимки.порядок.slice(СНИМКИ_ПОЛНЫХ).forEach((k) => короче(снимки.темы[k], СНИМКИ_КОРОТКО));
@@ -1171,7 +1219,9 @@ function грузитьСписок() {
     if (+o.сейчас) С.часы = Date.now() - +o.сейчас;
     (o.темы || []).forEach((x) => { const у = С.темы[x.key]; if (у && у.убран && x.ход && +x.ход.к === у.убран) delete x.ход; });
     if (С.открыта) (o.темы || []).forEach((x) => { if (x.key === С.открыта) x.новых = 0; });
+    const былиВкл = С.список && С.список.темы ? С.список.темы : [];
     С.список = o; С.свежий = true;
+    (o.темы || []).forEach((x) => { if (x.вкладки) принятьВкладки(x.key, x.вкладки, (былиВкл.find((y) => y.key === x.key) || {}).вкладки); });
     пкЗвонки(o);
     хран.класть('мс:список', o);
     рисоватьСписок();
@@ -1191,6 +1241,7 @@ function слить(т, o, до) {
     if (!старые.length) т.ещё = !!o.ещё;
     т.строки = старые.concat(новые);
     т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0; т.с = +o.с || 0; т.быстро = !!o.быстро;
+    т.рядом = o.рядом && o.рядом.ид ? o.рядом : null;       // 🗂 студия занята другим проектом — каким
     т.пауза = o.пауза && +o.пауза.до ? o.пауза : null;      // ⏸ 23.12: у Claude лимит, отвечать некому — до какого часа
     т.ход = o.ход && !(т.убран && +o.ход.к === т.убран) ? o.ход : null;       // итог, с которого сняли «Ок», запоздавший ответ не вернёт
     ['ссылка', 'title', 'kind', 'icon'].forEach((k) => { if (o[k]) т[k] = o[k]; });
@@ -1213,28 +1264,54 @@ function слить(т, o, до) {
 function вСписок(т) {
   const л = ((С.список && С.список.темы) || []).find((x) => x.key === т.key);
   if (!л) return;
-  л.занята = т.занята; л.статус = т.статус; л.ждут = т.ждут; л.новых = 0; л.ход = т.ход; л.пауза = т.пауза;
+  л.новых = 0; л.пауза = т.пауза;
+  if (!т.рядом) { л.занята = т.занята; л.статус = т.статус; л.ход = т.ход; }
+  л.ждут = вкладкиТемы(т.key).length ? вкладкиТемы(т.key).reduce((s, x) => s + (+x.ждут || 0), 0) : т.ждут;
   л.план = т.строки.some((x) => x.kind === 'план' && Array.isArray(x.кнопки) && x.кнопки.length && !x.нажато);
   const п = т.строки.filter((x) => x.who !== 'бот').slice(-1)[0];
   if (п) л.последнее = { who: п.who, kind: п.kind, text: String(п.text || '').slice(0, 160), at: п.at };
   хран.класть('мс:список', С.список);
 }
 function грузитьТему(key, до) {
-  const т = тема(key);
+  const т = тема(key), п = вкладка(key);
   if (!до) т.спрошено = Date.now();
-  const действие = до ? { действие: 'тема', key, до } : { действие: 'тема', key };
-  return разом('тема:' + key + (до ? ':до' : ''), () => читать(действие)).then((o) => {
+  const действие = Object.assign({ действие: 'тема', key }, п ? { проект: п } : {}, до ? { до } : {});
+  return разом('тема:' + т.ск + (до ? ':до' : ''), () => читать(действие)).then((o) => {
     if (o.брошен) return o;
     if (!o.ок) { беда(o.ошибка || 'сервер не ответил', () => грузитьТему(key, до), 'опрос'); if (С.открыта === key) рисоватьТему(); return o; }
     безБеды('опрос');
     if (+o.сейчас) С.часы = Date.now() - +o.сейчас;
+    if (!до) {
+      принятьВкладки(key, o.вкладки, вкладкиТемы(key));
+      if (!п && o.студия) { const л = изСписка(key); if (л.title) л.студия = o.студия; }      // проект открыли или закончили — имя в шапке сразу
+      // вкладки появились (завели второй проект) или стали другими — спросить ленту той, что теперь открыта
+      if (вкладка(key) !== п) { if (С.открыта === key) { тема(key).вниз = true; рисоватьТему(); } return грузитьТему(key); }
+      if (п) { const в = вкладкиТемы(key).find((x) => x.ид === п), з = ВКЛ[key]; if (в && з && +в.был > (+з.видел[п] || 0) && С.открыта === key && !document.hidden) { з.видел[п] = +в.был; помнитьВкл(key); } }
+    }
     слить(т, o, до);
     if (С.открыта === key) рисоватьТему();
     return o;
   });
 }
+// Нажали вкладку: своя лента сразу (снимок), сервер — следом. Набранное в строке ввода остаётся.
+function открытьВкладку(key, ид) {
+  if (!key || вкладка(key) === ид || !вкладкиТемы(key).some((x) => x.ид === ид)) return;
+  помнитьВкл(key, { п: ид });
+  const т = тема(key);
+  т.вниз = true; т.держу = null;
+  $('msgs').innerHTML = ''; $('down').hidden = true;
+  рисоватьТему();
+  грузитьТему(key);
+}
+// Голос и файлы с телефона уходят мимо страницы — открытому проекту студии: перед записью и выбором файла открываем видимую вкладку.
+function вкладкаСерверу(key) {
+  const п = вкладка(key), в = вкладкиТемы(key);
+  if (!п || (в.find((x) => x.ид === п) || {}).открыт) return;
+  звать({ действие: 'вкладка', key, проект: п }).then((o) => { if (o.ок) в.forEach((x) => { if (x.ид === п) x.открыт = true; else delete x.открыт; }); });
+}
+window.__вкладка = вкладка;       // компьютерный мост (ниже) называет её сам
 // После своего действия: дождаться запроса, который уже в пути (он мог уйти раньше действия), и спросить заново.
-const свежо = (key) => (идут['тема:' + key] || Promise.resolve()).then(() => грузитьТему(key));
+const свежо = (key) => (идут['тема:' + ск(key)] || Promise.resolve()).then(() => грузитьТему(key));
 let цепь = Promise.resolve();       // свои сообщения уходят по одному, по порядку
 function сказать(key, текст, прежнее) {
   текст = String(текст || '').trim();
@@ -1242,11 +1319,12 @@ function сказать(key, текст, прежнее) {
   писалВ(key);
   const т = тема(key);
   const ш = прежнее || { n: ++счёт, текст, at: Date.now(), сост: 'идёт' };
+  if (ш.вк === undefined) ш.вк = вкладка(key);          // 🗂 во вкладку, где написано, — даже если открыли другую, пока сообщение шло
   ш.сост = 'идёт';
   if (!прежнее) т.шлём.push(ш);
   т.вниз = true;
   if (С.открыта === key) рисоватьТему();
-  цепь = цепь.then(() => звать({ действие: 'сказать', key, текст })).then((o) => {
+  цепь = цепь.then(() => звать(Object.assign({ действие: 'сказать', key, текст }, ш.вк ? { проект: ш.вк } : {}))).then((o) => {
     if (!o.ок) {
       ш.сост = 'сбой';
       беда('Не отправилось: ' + (o.ошибка || 'сервер не ответил'), () => сказать(key, текст, ш), 'дело');
@@ -1279,6 +1357,7 @@ function приложить(key, файлы) {
   if (!P || typeof P.attach !== 'function') { тост('📎 Фото и файлы — в новой версии «Помощника» (3.01). Пока — через Telegram'); return; }
   const подпись = $('inp').value.trim().slice(0, 900);
   if (файлы && подпись) { $('inp').value = ''; try { $('inp').dispatchEvent(new Event('input')); } catch (e) { /* старый браузер */ } }
+  вкладкаСерверу(key);
   const id = 'f' + (++счёт);
   ждёмФайл[id] = { key, подпись, шш: [] };
   const долго = () => setTimeout(() => { delete ждём[id]; файлУшёл(id, { ок: false, ошибка: 'нет ответа за 10 минут' }); }, 600000);
@@ -1383,7 +1462,7 @@ const обрезать = (s, k) => (s.length > k ? s.slice(0, k - 1).trimEnd() +
 function имяТемы(t) {
   const имя = t.title || t.key, с = t.студия;
   if (!с || typeof с !== 'object') return имя;
-  return имя + ' · ' + (с.проект ? обрезать(String(с.проект), 26) : 'свободна');
+  return имя + ' · ' + (с.проект ? обрезать(String(с.проект), 26) : 'свободна') + (Array.isArray(t.вкладки) && t.вкладки.length > 1 ? ' +' + (t.вкладки.length - 1) : '');
 }
 // Одна подпись состояния (3.09, шаг 2; было разом кольцо, точка, плашка «ждут N», число и значок в тексте): план — «Ждёт вас»
 // акцентом; работа — «В работе · 2 из 5 · 3:14» и живой знак в аватаре; очередь — «В очереди: N»; новые — только число.
@@ -1406,7 +1485,7 @@ function поискHTML(темы) {
   const имя = (key) => { const t = темы.find((x) => x.key === key); return t ? имяТемы(t) : key; };
   return h + заг + '<div class="list">' + р.найдено.map((x) => {
     const о = String(x.отрывок || ''), с = Math.max(0, +x.с || 0), д = Math.max(0, +x.д || 0);
-    return '<button class="fnd" data-key="' + esc(x.key) + '" data-id="' + esc(x.id) + '"><div class="ft"><b>' + esc(имя(x.key)) + '</b><span>'
+    return '<button class="fnd" data-key="' + esc(x.key) + '" data-id="' + esc(x.id) + '"' + (x.проект ? ' data-proj="' + esc(x.проект) + '"' : '') + '><div class="ft"><b>' + esc(имя(x.key)) + '</b><span>'
       + (x.who === 'я' ? 'вы' : x.who === 'ии' ? 'ИИ' : 'бот') + ' · ' + esc(когдаКоротко(x.at)) + '</span></div><div class="fx">'
       + esc(о.slice(0, с)) + '<mark>' + esc(о.slice(с, с + д)) + '</mark>' + esc(о.slice(с + д)) + '</div></button>';
   }).join('') + '</div>';
@@ -1427,9 +1506,10 @@ function искать(v) {
     былСписок = ''; рисоватьСписок();
   }), 400);
 }
-function открытьНайденное(key, id) {
+function открытьНайденное(key, id, проект) {
   if (document.querySelector('.app.pcv-on')) { const b = document.querySelector('#nav .nb[data-go="temy"]'); if (b) b.click(); }
   if (С.открыта !== key) { if (С.открыта) закрытьТему(); открытьТему(key); }
+  if (проект) открытьВкладку(key, проект);
   const до = Date.now() + 8000;
   const найти = () => {
     const el = Array.prototype.find.call($('msgs').children, (x) => x._k === 'r:' + id);
@@ -2623,6 +2703,28 @@ function сверить(бокс, список) {
   });
   Object.keys(есть).forEach((k) => есть[k].remove());
 }
+function рисоватьВкладки(key) {
+  const бокс = $('tabs'), в = вкладкиТемы(key), п = вкладка(key), видел = (ВКЛ[key] || {}).видел || {};
+  бокс.hidden = !в.length;
+  const h = в.map((x) => {
+    const свой = x.ид === п, новое = !свой && +x.был > (+видел[x.ид] || 0);
+    const слово = (x.работает ? ', сейчас работает' : '') + (+x.ждут ? ', в очереди ' + (+x.ждут) : '') + (новое ? ', есть новый ответ' : '');
+    return '<button class="tb' + (свой ? ' on' : '') + '" role="tab" aria-selected="' + свой + '" data-tab="' + esc(x.ид) + '" aria-label="' + esc(x.имя + слово) + '">'
+      + (x.работает ? знак('run') : '') + '<span class="n">' + esc(x.имя) + '</span>' + (новое ? '<i class="dt"></i>' : '') + (+x.ждут ? '<i class="q">' + (+x.ждут) + '</i>' : '') + '</button>';
+  }).join('') + (в.length ? '<button class="tb add" data-tab-new="1" aria-label="Новый проект">＋</button>' : '');
+  if (бокс._h === h) return;
+  const сдвиг = бокс.scrollLeft, другая = бокс._п !== п;
+  бокс.innerHTML = h; бокс._h = h; бокс._п = п; фаза(бокс);
+  бокс.scrollLeft = сдвиг;
+  const акт = бокс.querySelector('.tb.on');
+  if (другая && акт) бокс.scrollLeft = Math.max(0, акт.offsetLeft - (бокс.clientWidth - акт.offsetWidth) / 2);
+}
+function новыйПроект() {
+  const t = $('inp');
+  t.value = 'новый проект ';
+  подсказка('Название проекта'); высота(); t.focus();
+  try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) { /* старый WebView */ }
+}
 function шапкаТемы() {
   const key = С.открыта;
   if (!key) return;
@@ -2630,7 +2732,8 @@ function шапкаТемы() {
   const ava = $('chAva'), внутри = аваВнутри(а);
   ava.className = 'ava sm h-' + а.h;
   if (ava._h !== внутри) { ava.innerHTML = внутри; ava._h = внутри; }
-  $('chName').textContent = имяТемы({ title: т.title || л.title || key, студия: л.студия });
+  рисоватьВкладки(key);
+  $('chName').textContent = вкладкиТемы(key).length ? (т.title || л.title || key) : имяТемы({ title: т.title || л.title || key, студия: л.студия });
   const с = (С.список && С.список.сервер) || {};
   $('chSub').textContent = !т.загружена ? 'обновляю…' : с.насвязи === false ? 'сервер не на связи — сообщение дождётся'
     : наПаузе(т) ? 'лимит Claude до ' + чм(+т.пауза.до) + ' — сообщение дождётся'
@@ -2646,6 +2749,7 @@ function шапкаТемы() {
   if (!$('workMk').firstChild) $('workMk').innerHTML = знак('run');
   // знак «Рассвет» слева уже говорит «работает» — значок из начала статуса не повторяем (сам текст — как прислал сервер)
   $('workText').textContent = т.занята ? (String(т.статус || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '') || 'Работает…') + (т.ждут > 0 ? ' · в очереди ещё ' + т.ждут : '') : наПаузе(т) ? '⏸ ' + паузаСлова(т) + ' — отвечу сам, как лимит сбросится'
+    : т.рядом && т.ждут > 0 ? 'Сейчас работает «' + обрезать(String(т.рядом.имя), 40) + '» — сюда возьмётся следом'
     : передаю(т) ? 'Передаю на сервер…' : 'В очереди: ' + т.ждут + ' — возьмёт, как освободится';
 }
 // черновик показываем, пока тема работает и ответа ещё нет (ответ пришёл — ход уже «готово», черновик не нужен)
@@ -2662,7 +2766,7 @@ function рисоватьТему() {
   if (выделено() || $('chat').classList.contains('sel')) { С.рисоватьПотом = true; return; }
   const уНиза = бокс.scrollHeight - бокс.scrollTop - бокс.clientHeight < 140, было = бокс.scrollHeight;
   const вещи = [];
-  if (т.ещё && т.строки.length) вещи.push({ k: 'ещё', s: 'e' + (идут['тема:' + key + ':до'] ? 1 : 0), make: () => { const b = эл('button', 'older', идут['тема:' + key + ':до'] ? 'Загружаю…' : '↑ Показать раньше'); b.id = 'older'; return b; } });
+  if (т.ещё && т.строки.length) вещи.push({ k: 'ещё', s: 'e' + (идут['тема:' + т.ск + ':до'] ? 1 : 0), make: () => { const b = эл('button', 'older', идут['тема:' + т.ск + ':до'] ? 'Загружаю…' : '↑ Показать раньше'); b.id = 'older'; return b; } });
   let д = '';
   const см = сМедиа();
   for (let n = 0; n < т.строки.length; n++) {
@@ -2821,6 +2925,7 @@ const глубокоМожно = (key, род) => род === 'чат' && !ГЛУ
 function команда(к) {
   const key = С.открыта;
   if (!key) return;
+  if (к === НОВЫЙ_ПРОЕКТ) { новыйПроект(); return; }
   if (к === БЫСТРО) {
     const t = $('inp'), текст = t.value.trim();
     if (!текст) { тост('Напишите вопрос и нажмите «⚡ быстро»'); t.focus(); return; }
@@ -2860,6 +2965,7 @@ function кудаСказать() {
 // остаётся на экране (из листка «В какую тему сказать?» — сначала открываем тему). Итог — window.onPomoRec. Приложение старее
 // 3.04 — как раньше, окно записи (P.say).
 function голосом(key) {
+  вкладкаСерверу(key);
   const л = изСписка(key), т = тема(key), имя = т.title || л.title || key;
   if (P && typeof P.rec === 'function') {
     if (С.открыта !== key) { if (С.открыта) закрытьТему(); открытьТему(key); }
@@ -3141,7 +3247,9 @@ document.addEventListener('click', (e) => {
     else if (ш) сказать(С.открыта, ш.текст, ш);
     return;
   }
-  if ((el = за('.fnd'))) { открытьНайденное(el.getAttribute('data-key'), el.getAttribute('data-id')); return; }
+  if ((el = за('[data-tab]'))) { открытьВкладку(С.открыта, el.getAttribute('data-tab')); return; }
+  if (за('[data-tab-new]')) { новыйПроект(); return; }
+  if ((el = за('.fnd'))) { открытьНайденное(el.getAttribute('data-key'), el.getAttribute('data-id'), el.getAttribute('data-proj') || ''); return; }
   if ((el = за('#findX'))) { $('findIn').value = ''; искать(''); $('findIn').focus(); return; }
   if ((el = за('.row'))) {
     const к = el.getAttribute('data-key');
@@ -3181,6 +3289,8 @@ document.addEventListener('click', (e) => {
   if (за('#errX')) { безБеды(); }
 });
 $('inp').addEventListener('input', высота);
+// 26.12: курсор в поле ввода прокручивал саму оболочку — шапка уезжала вверх на 26 точек (overflow:clip тут нельзя: превью не грузятся)
+$('app').addEventListener('scroll', () => { const a = $('app'); if (a.scrollTop || a.scrollLeft) a.scrollTo(0, 0); });
 $('inp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); отправить(); } });
 $('inp').addEventListener('blur', () => { if (!$('inp').value.trim()) подсказка(''); });
 // 🖥 14.12, компьютер: скриншот — Ctrl+V прямо в тему, файлы — перетащить в разговор; Enter — отправить (Shift+Enter — новая
@@ -3948,7 +4058,8 @@ function пк() {
     for (let k = 0; k < ф.length; k++) {
       try { window.onPomoPicked(id, ф[k].name, k, ф.length); } catch (e) { /* старая страница */ }
       let o;
-      const о = { действие: 'файл', key, имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', текст: k ? '' : String(text || '').trim(), метка: метка() };
+      const вк = window.__вкладка ? window.__вкладка(key) : '';
+      const о = { действие: 'файл', key, ...(вк ? { проект: вк } : {}), имя: ф[k].name || 'файл', mime: ф[k].type || 'application/octet-stream', текст: k ? '' : String(text || '').trim(), метка: метка() };
       try {
         if (ф[k].size > ПРЯМО_ОТ) { о.диск = await наДиск(ф[k], (п) => { try { window.onPomoPct(id, k, п); } catch (e) { /* старая страница */ } }); о.размер = ф[k].size; }
         else о.b64 = вB64(new Uint8Array(await ф[k].arrayBuffer()));
