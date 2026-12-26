@@ -315,6 +315,17 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .wbar .wst{flex:none;min-height:36px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:13.5px}
 .wbar .wst:active{opacity:.7}
 .wbar #workMk{display:flex;flex:none}
+/* 🎬 2.19: ролик снимается — полоса с процентом; кнопки говорят в тему «пауза съёмки», «продолжить съёмку», «что снято» */
+.sbar{position:relative;display:flex;align-items:center;gap:8px;margin:0 8px 6px;padding:7px 8px 9px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:14px;overflow:hidden}
+.sbar[hidden]{display:none}
+.sbar .sb-t{flex:1;min-width:0;line-height:1.3}
+.sbar .sb-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.sbar .sb-t span{color:var(--muted);font-size:13px}
+.sbar button{flex:none;min-width:44px;min-height:40px;padding:0 10px;border-radius:12px;background:var(--tonal);border:0;color:var(--accent);font-weight:700;font-size:13.5px}
+.sbar button:disabled{opacity:.5}
+.sbar i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);border-radius:0 3px 3px 0;transition:width .6s}
+.sbar.stoit i{opacity:.45}
+[data-theme=D] .sbar{margin:6px 12px 4px}
 .wbar:not(.busy) #workMk,.wbar:not(.busy) .wst{display:none}
 /* ход работы: этапы с галками, кружок, время (06.12) */
 .tnum{font-variant-numeric:tabular-nums}
@@ -882,6 +893,7 @@ document.head.appendChild(s)})();</script>
     <div class="tabs" id="tabs" role="tablist" aria-label="Проекты студии" hidden></div>
     <div class="mwrap"><div class="msgs" id="msgs"></div><button class="down" id="down" hidden>↓ Новые</button></div>
     <div class="composer">
+      <div class="sbar" id="shoot" hidden></div>
       <div class="prog" id="prog" hidden></div>
       <div class="wbar" id="work" hidden><span id="workMk"></span><span id="workText"></span><button class="wst" data-pg="stop">Остановить</button></div>
       <div class="chips" id="chips"></div>
@@ -1244,6 +1256,7 @@ function слить(т, o, до) {
     т.строки = старые.concat(новые);
     т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0; т.с = +o.с || 0; т.быстро = !!o.быстро;
     т.рядом = o.рядом && o.рядом.ид ? o.рядом : null;       // 🗂 студия занята другим проектом — каким
+    т.съёмка = o.съёмка && o.съёмка.имя !== undefined ? o.съёмка : null;      // 🎬 2.19: ролик этой темы снимается
     т.пауза = o.пауза && +o.пауза.до ? o.пауза : null;      // ⏸ 23.12: у Claude лимит, отвечать некому — до какого часа
     т.ход = o.ход && !(т.убран && +o.ход.к === т.убран) ? o.ход : null;       // итог, с которого сняли «Ок», запоздавший ответ не вернёт
     ['ссылка', 'title', 'kind', 'icon'].forEach((k) => { if (o[k]) т[k] = o[k]; });
@@ -2772,6 +2785,7 @@ function шапкаТемы() {
     .map((к) => '<button class="chip" data-cmd="' + esc(к) + '">' + esc(к) + '</button>').join('');
   if ($('chips')._h !== чипы) { $('chips').innerHTML = чипы; $('chips')._h = чипы; }
   const занята = т.занята || т.ждут > 0;
+  рисоватьСъёмку(key, т);
   $('work').hidden = рисоватьХод() || !занята;
   if (!занята) т.стопЖму = 0;
   $('work').classList.toggle('busy', !!т.занята && !гасим(т));
@@ -2780,6 +2794,29 @@ function шапкаТемы() {
   $('workText').textContent = гасим(т) ? 'Останавливаю…' : т.занята ? (String(т.статус || '').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '') || 'Работает…') + (т.ждут > 0 ? ' · в очереди ещё ' + т.ждут : '') : наПаузе(т) ? '⏸ ' + паузаСлова(т) + ' — отвечу сам, как лимит сбросится'
     : т.рядом && т.ждут > 0 ? 'Сейчас работает «' + обрезать(String(т.рядом.имя), 40) + '» — сюда возьмётся следом'
     : передаю(т) ? 'Передаю на сервер…' : 'В очереди: ' + т.ждут + ' — возьмёт, как освободится';
+}
+// 🎬 2.19 (26.12): «что снимается, процент, оставшееся время, кнопки «Пауза», «Продолжить»» — полосой над строкой ввода.
+const СЪЁМКА_СЛОВА = { p: '⏸ пауза съёмки', c: '▶️ продолжить съёмку', k: '🖼 что снято' };
+function рисоватьСъёмку(key, т) {
+  const с = т.съёмка, б = $('shoot');
+  if (!с) { б.hidden = true; б._h = ''; т.съЖму = null; return; }
+  if (т.съЖму && (Date.now() - т.съЖму.в > 40000 || (т.съЖму.к !== 'k' && т.съЖму.было !== с.сост))) т.съЖму = null;      // дошло — состояние сменилось
+  const жму = т.съЖму ? т.съЖму.к : '', стоит = с.сост === 'пауза';
+  const подпись = жму === 'p' ? 'ставлю на паузу…' : жму === 'c' ? 'продолжаю…' : стоит ? 'на паузе · останется ≈ ' + с.мин + ' мин'
+    : с.сост === 'очередь' ? 'ждёт очереди на съёмку' : с.сост === 'чаты' ? 'уступил чату, продолжит сам' : 'ещё ≈ ' + с.мин + ' мин';
+  const h = '<div class="sb-t"><b>🎬 ' + esc(с.имя) + ' — ' + (+с.проц || 0) + ' %</b><span>' + esc(подпись) + (с.ещё ? ' · и ещё роликов: ' + (+с.ещё) : '') + '</span></div>'
+    + '<button data-shoot="k" aria-label="Что снято"' + (жму === 'k' ? ' disabled' : '') + '>🖼</button>'
+    + (с.безПаузы ? '' : стоит ? '<button data-shoot="c"' + (жму ? ' disabled' : '') + '>Продолжить</button>' : '<button data-shoot="p"' + (жму ? ' disabled' : '') + '>Пауза</button>')
+    + '<i style="width:' + (+с.проц || 0) + '%"></i>';
+  б.hidden = false; б.classList.toggle('stoit', с.сост !== 'идёт');
+  if (б._h !== h) { б.innerHTML = h; б._h = h; }
+  б.onclick = (e) => {
+    const к = e.target.closest('[data-shoot]');
+    if (!к || к.disabled) return;
+    т.съЖму = { к: к.dataset.shoot, в: Date.now(), было: с.сост };
+    сказать(key, СЪЁМКА_СЛОВА[к.dataset.shoot]);
+    if (С.открыта === key) рисоватьТему();
+  };
 }
 // черновик показываем, пока тема работает и ответа ещё нет (ответ пришёл — ход уже «готово», черновик не нужен)
 const черновикТемы = (т) => (т && т.занята && т.ход && т.ход.сост === 'работает' && typeof т.ход.черн === 'string' && т.ход.черн.trim()
