@@ -277,8 +277,43 @@
     }
     return out;
   }
+  // 27.12 (Ильнур: «если что запускай агента на телефоне» — меню соседей): карточка кафе на 2ГИС, вкладка «Меню» — страница целиком и по
+  // строкам: список подгружается по мере прокрутки, а что уехало вверх — пропадает. Собираем, пока страница ждёт перед extract().
+  function меню2гис() { return /(^|\.)2gis\.\w+$/.test(location.hostname) && /\/tab\/(prices|menu)/.test(location.pathname); }
+  function собратьМеню() {
+    var окно = document.scrollingElement || document.documentElement, блок = null, все = document.querySelectorAll('div,main,section,article,ul');
+    for (var i = 0; i < все.length; i++) {
+      var e = все[i];
+      if (e.clientHeight < 200 || e.scrollHeight < e.clientHeight + 100 || !/auto|scroll/.test(getComputedStyle(e).overflowY)) continue;
+      if (!блок || e.scrollHeight - e.clientHeight > блок.scrollHeight - блок.clientHeight) блок = e;
+    }
+    if (блок && окно.scrollHeight - window.innerHeight > блок.scrollHeight - блок.clientHeight) блок = null;
+    var что = блок || окно, шаг = (блок ? блок.clientHeight : window.innerHeight) * 0.7, собрано = [], стоит = 0, раз = 0;
+    function взять() {
+      var н = строки((блок || document.body).innerText);
+      if (!собрано.length) { собрано = н; return; }
+      for (var к = Math.min(12, собрано.length); к > 0; к--) {
+        var хвост = собрано.slice(-к).join('\n');
+        for (var j = н.length - к; j >= 0; j--) if (н.slice(j, j + к).join('\n') === хвост) { собрано = собрано.concat(н.slice(j + к)); return; }
+      }
+      var есть = собрано.slice(-60);
+      собрано = собрано.concat(н.filter(function (с) { return есть.indexOf(с) < 0; }));
+    }
+    var шапка = строки(document.body.innerText).slice(0, 80).join('\n');
+    что.scrollTop = 0;
+    (function дальше() {
+      тихо(взять);
+      window.__podborМеню = (шапка + '\n———\n' + собрано.join('\n')).slice(0, 60000);
+      if (стоит >= 3 || раз++ > 60) return;
+      var у = что.scrollTop, д = что.scrollHeight;
+      что.scrollTop = у + шаг;
+      setTimeout(function () { стоит = что.scrollTop <= у + 2 && что.scrollHeight <= д + 2 ? стоит + 1 : 0; дальше(); }, 220);
+    })();
+  }
+
   function prepare() {
     var нажато = [], прокручено = false;
+    if (document.body && меню2гис()) { тихо(собратьМеню); return JSON.stringify({ нажато: нажато, прокручено: true }); }
     if (!document.body) return JSON.stringify({ нажато: нажато, прокручено: прокручено });
     var h1 = тихо(главныйH1, null);
     // 1) прокрутка: к отзывам, иначе на три экрана; дальше — шагами, пока страница ждёт перед extract()
@@ -1046,7 +1081,7 @@
       v: 7, адрес: location.href.slice(0, 500), заголовок: заголовок.slice(0, 200), цена: ц.цена || 0, старая: ц.старая || 0,
       хар: хар, рейтинг: р.рейтинг, отзывов: р.отзывов, отзывы: отзывы, продавец: пр.имя, рейтингПродавца: пр.рейтинг,
       доставка: доставка, наличие: наличие, город: городНа(всё), проверка: этоПроверка(всё, h1, t),
-      текст: полный.slice(0, МАКС_ТЕКСТ), длина: полный.length, ссылки: ссылки
+      текст: полный.slice(0, МАКС_ТЕКСТ), длина: полный.length, ссылки: ссылки, меню: window.__podborМеню || undefined
     });
   }
 
