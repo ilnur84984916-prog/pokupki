@@ -340,17 +340,31 @@ function жнУстр() {
   return (где + (НА_ЭКРАНЕ ? ' · значок' : '') + (стр ? ' · стр ' + стр : '')).slice(0, 60);
 }
 function жнХранить() { try { localStorage.setItem(ЖН_КЛЮЧ, JSON.stringify(ЖН.сп.slice(-300))); } catch (e) { /* нет хранилища — только в памяти */ } }
-function жн(что, t0, ок, ош) {
+// 28.12: 25 из 33 «нет связи» за неделю были перезагрузкой страницы — браузер обрывает все запросы разом. Обрыв сначала под
+// вопросом (обр): страница жива через 1,5 с — связи правда нет; не дожила — при следующем открытии он станет «перезагрузка без ответа».
+function жнОбрыв(что, t0, текст) {
+  жн(что, t0, false, 'нет связи: ' + текст, true);
+  setTimeout(() => { let было = false; ЖН.сп.forEach((x) => { if (x.обр && x.t === t0) { delete x.обр; было = true; } }); if (было) жнХранить(); }, 1500);
+}
+function жнПерезагрузка() {
+  const об = ЖН.сп.filter((x) => x.обр); if (!об.length) return;
+  ЖН.сп = ЖН.сп.filter((x) => !x.обр);
+  try { if (sessionStorage.getItem('mz-обновилось')) return; } catch (e) { /* проверить нечем */ }     // сама обновилась до новой версии
+  const t = Math.min(...об.map((x) => x.t)), до = Math.max(...об.map((x) => x.t + (x.мс || 0)));
+  ЖН.сп.push({ t, что: Date.now() - до < 15000 ? 'перезагрузка без ответа' : 'закрытие без ответа', ок: true, мс: до - t,
+    ош: ('не дождался: ' + [...new Set(об.map((x) => x.что))].join(', ')).slice(0, 200) });
+}
+function жн(что, t0, ок, ош, обр) {
   if (!ЖН_ВКЛ) return;
-  ЖН.сп.push({ t: t0, что: String(что).slice(0, 40), ок: !!ок, мс: Math.max(0, Date.now() - t0), ош: String(ош || '').slice(0, 200) });
+  ЖН.сп.push(Object.assign({ t: t0, что: String(что).slice(0, 40), ок: !!ок, мс: Math.max(0, Date.now() - t0), ош: String(ош || '').slice(0, 200) }, обр ? { обр: 1 } : {}));
   if (ЖН.сп.length > 300) ЖН.сп.splice(0, ЖН.сп.length - 300);
   жнХранить();
   clearTimeout(ЖН.таймер);
   ЖН.таймер = setTimeout(() => жнОтправить(false), ЖН.сп.length >= 20 ? 500 : 15000);
 }
 async function жнОтправить(уходит) {
-  if (!ЖН_ВКЛ || !ЖН.сп.length || ЖН.идёт) return;
-  const пачка = ЖН.сп.slice(0, 60);
+  const пачка = ЖН.сп.filter((x) => !x.обр).slice(0, 60);      // обрыв под вопросом ждёт на телефоне
+  if (!ЖН_ВКЛ || !пачка.length || ЖН.идёт) return;
   const тело = JSON.stringify({ вид: 'журнал', записи: пачка, устр: жнУстр() });
   const адрес = N8N + '/webhook/my/ask?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k'));
   const убрать = () => { ЖН.сп = ЖН.сп.filter((x) => !пачка.includes(x)); жнХранить(); };
@@ -380,7 +394,7 @@ function жнЧто(u, опц) {
   return путь.slice(0, 40);
 }
 if (ЖН_ВКЛ) {
-  try { const б = JSON.parse(localStorage.getItem(ЖН_КЛЮЧ) || '[]'); if (Array.isArray(б)) ЖН.сп = б.filter((x) => x && x.t && x.что).slice(-300); } catch (e) { /* пусто */ }
+  try { const б = JSON.parse(localStorage.getItem(ЖН_КЛЮЧ) || '[]'); if (Array.isArray(б)) ЖН.сп = б.filter((x) => x && x.t && x.что).slice(-300); жнПерезагрузка(); } catch (e) { /* пусто */ }
   ЖН_ФЕТЧ = window.fetch.bind(window);
   window.fetch = async function (адрес, опц) {
     const u = String((адрес && адрес.url) || адрес || '');
@@ -389,7 +403,7 @@ if (ЖН_ВКЛ) {
     const t0 = Date.now();
     let r;
     try { r = await ЖН_ФЕТЧ(адрес, опц); }
-    catch (e) { жн(что, t0, false, 'нет связи: ' + (e && e.message || e)); throw e; }
+    catch (e) { жнОбрыв(что, t0, String(e && e.message || e)); throw e; }
     r.clone().json().then(
       (j) => { const плохо = !r.ok || (j && (j.ок === false || j.ошибка)); жн(что, t0, !плохо, плохо ? (j && j.ошибка) || (r.ok ? 'ок: нет' : 'сервер ответил ' + r.status) : ''); },
       () => жн(что, t0, r.ok, r.ok ? 'ответ не JSON' : 'сервер ответил ' + r.status));
@@ -472,6 +486,16 @@ function снимокСохранить(j) {
 }
 function снимокЗабыть() { try { localStorage.removeItem(СН_КЛЮЧ()); } catch (e) { /* нет хранилища */ } }
 
+// 28.12 (журнал за неделю: Сирина по пять раз за минуту открывала страницу заново — сервер отвечал 7–15 с, до 51): дольше МЕДЛ_МС —
+// говорим, что обновлять не нужно; оборвалась связь — чтение повторяем один раз сами. Отправку отчётов сама не повторяет никогда.
+const МЕДЛ_МС = 4000, ПОВТОР_МС = 2000;
+async function читать(зов) {
+  try { return await зов(); } catch (e) {
+    if (!(e instanceof TypeError)) throw e;                  // сервер ответил ошибкой — повтор не поможет
+    await new Promise((ok) => setTimeout(ok, ПОВТОР_МС));
+    return зов();
+  }
+}
 function загрузить() { СВЕЖИЙ = загрузитьСвежий(); return СВЕЖИЙ; }
 async function загрузитьСвежий() {
   if (ДЕМО) { Д = пример(); лчЗагрузить(); показать(); замечания(); return; }
@@ -481,19 +505,25 @@ async function загрузитьСвежий() {
       : '<div class="note bad">Ссылка неполная. Откройте её из сообщения бота ещё раз.</div>';
     return;
   }
-  if (!ЗМ) замечания(true);          // параллельно с задачами
+  if (!ЗМ || ЗМ.снимок) замечания(true);          // параллельно с задачами
   if (!ЛЧ.д) лчЗагрузить();          // своё — тоже параллельно; покажется на «Сегодня» и в «Моё»
   if (!Д) { const сн = снимокВзять(); if (сн) { Д = Object.assign(сн, { сейчас: мскСейчас(), снимок: 'идёт' }); показать(); } }
+  if (Д && Д.снимок === 'нет связи') { Д.снимок = 'идёт'; заметки(); }          // нажали «🔄 Обновить»
+  const медл = setTimeout(() => {
+    if (Д && Д.снимок === 'идёт') { Д.медленно = true; заметки(); }
+    else if (!Д) $('notes').innerHTML = '<div class="note fresh">⏳ Сервер отвечает медленно — обновлять страницу не нужно, список придёт сам.</div>';
+  }, МЕДЛ_МС);
   try {
-    const r = await fetch(N8N + '/webhook/my/data?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')));
+    const r = await читать(() => fetch(N8N + '/webhook/my/data?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k'))));
     const j = await r.json().catch(() => ({ ошибка: 'сервер ответил ' + r.status }));
     if (j.ошибка) { if (r.status === 403) снимокЗабыть(); throw new Error(j.ошибка); }
     снимокСохранить(j);
     Д = j; показать(); открытьПоСсылке();
   } catch (e) {
-    if (Д && Д.снимок) { Д.снимок = 'нет связи'; Д.ошибка = s(e.message || e); показать(); return; }
+    if (Д && Д.снимок) { Д.снимок = 'нет связи'; Д.медленно = false; Д.ошибка = s(e.message || e); показать(); return; }
+    if (!Д) $('notes').innerHTML = '';
     $('main').innerHTML = '<div class="note bad">Не загрузилось: ' + э(e.message || e) + '</div><button class="b2" type="button" onclick="загрузить()">🔄 Ещё раз</button>';
-  }
+  } finally { clearTimeout(медл); }
 }
 
 // Пришли кнопкой «📱 В приложении» — сразу эта задача; закрытая — коротко, что с ней. id из адреса убираем, чтобы не открывалась снова.
@@ -520,7 +550,9 @@ function сн_когда() {
 function заметки() {
   const н = [];
   if (ДЕМО) н.push('<div class="note">🧪 Пример на выдуманных задачах — нажимайте что угодно, ничего никуда не уйдёт.</div>');
-  if (Д && Д.снимок === 'идёт') н.push('<div class="note fresh">⟳ Обновляю… Сейчас — список ' + э(сн_когда()) + '</div>');
+  if (Д && Д.снимок === 'идёт') н.push(Д.медленно
+    ? '<div class="note fresh">⏳ Сервер отвечает медленно — обновлять страницу не нужно, список придёт сам. Сейчас — список ' + э(сн_когда()) + '</div>'
+    : '<div class="note fresh">⟳ Обновляю… Сейчас — список ' + э(сн_когда()) + '</div>');
   if (Д && Д.снимок === 'нет связи') н.push('<div class="note warn">📴 Нет связи — показан список ' + э(сн_когда()) + '. <button class="b2" type="button" onclick="загрузить()">🔄 Обновить</button></div>');
   else if (!Д.действия) н.push('<div class="note warn">👁 Просмотр. Отправка отчётов отсюда пока выключена — пока Ильнур проверяет приложение. Отчёты — как раньше, в Telegram.</div>');
   $('notes').innerHTML = н.join('');
@@ -606,7 +638,7 @@ async function зовПр(тело) {
   const r = await fetch(N8N + '/webhook/my/ask?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')),
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(тело) });
   const j = await r.json().catch(() => ({ ок: false, ошибка: 'сервер ответил ' + r.status }));
-  if (!j.ок) throw new Error(j.ошибка || 'не получилось');
+  if (!j.ок) throw Object.assign(new Error(j.ошибка || 'не получилось'), { код: r.status });
   return j;
 }
 async function просьбы() {
@@ -743,23 +775,45 @@ setInterval(() => { if (ВКЛАДКА === 'mine' && Д && document.visibilitySt
 // и табель… автоматически обновлялись… удобно понять что ей и где надо было исправить… пошагово и визуально»).
 // Те же замечания, что в листе «📋 Замечания» её таблицы: /webhook/my/ask {вид: замечания | ответ замечания} → «📋 Замечания учёта».
 // Ответ отсюда = ответ в листе (F/G) — проверка идёт сама; пока Ильнур не дал приложение (ПРОСЬБЫ_ДАНО) — только просмотр.
-let ЗМ = null, ЗМ_ЖДУ = false, ЗОТВ = '', ЗКТО = '';
+let ЗМ = null, ЗМ_ЖДУ = false, ЗОТВ = '', ЗКТО = '', ЗМ_МЕДЛ = false, ЗСВЕЖИЙ = null;
+// 28.12: и «Поправить» открывается сразу — список с прошлого раза из памяти телефона (ЗМ.снимок), свежий подтягивается фоном.
+const ЗСН_КЛЮЧ = () => 'mz-z:' + П.get('w');
+function зСнимокВзять() {
+  try { const j = JSON.parse(localStorage.getItem(ЗСН_КЛЮЧ()) || 'null'); return j && Array.isArray(j.список) && j.когда ? j : null; } catch (e) { return null; }
+}
+function зСнимокСохранить() {
+  try { if (!ЗМ || ЗМ.нет) localStorage.removeItem(ЗСН_КЛЮЧ()); else localStorage.setItem(ЗСН_КЛЮЧ(), JSON.stringify(Object.assign({}, ЗМ, { снимок: undefined, ошибка: undefined }))); }
+  catch (e) { /* нет места — без снимка */ }
+}
 const З_ИСТ = [[/^табел/i, '🧾'], [/^расч/i, '💳'], [/^уч[её]т/i, '📦'], [/^план|^пф/i, '💰']];
 const З_ШАГ = { 'отправлено': 0, 'проверка': 3, 'пф': 3, 'Ильнуру': 3, 'принято': 4 };
 const З_ЧИП = { 'отправлено': ['late', 'ждёт вас'], 'проверка': ['ac', '🔎 проверяем'], 'пф': ['ac', '🔎 перечитываю ПланФакт'],
   'Ильнуру': ['wait', '⏳ у Ильнура'], 'принято': ['ok', '✅ принято'] };
-async function замечания(тихо) {
-  if (ЗМ_ЖДУ) return;
+function замечания(тихо) { if (!ЗМ_ЖДУ) ЗСВЕЖИЙ = замечанияСвежие(тихо); return ЗСВЕЖИЙ; }
+let ЗМ_ПОЗЖЕ = false;                  // свежий список пришёл при открытом окне — покажется, как окно закроют
+const зПоказать = () => { if (!Д || !['fix', 'today'].includes(ВКЛАДКА)) return; if ($('sheet').classList.contains('on')) ЗМ_ПОЗЖЕ = true; else показать(); };
+async function замечанияСвежие(тихо) {
   if (ДЕМО) { ЗМ = ЗМ || примерЗамечаний(); зНав(); if (Д && ['fix', 'today'].includes(ВКЛАДКА) && !$('sheet').classList.contains('on')) показать(); return; }
   if (!П.get('w') || !П.get('k')) return;
   ЗМ_ЖДУ = true;
+  if (!ЗМ) { const сн = зСнимокВзять(); if (сн) { ЗМ = Object.assign(сн, { снимок: 'идёт' }); зНав(); } }
+  else if (ЗМ.снимок) ЗМ.снимок = 'идёт';
+  const медл = !тихо || !ЗМ || ЗМ.снимок ? setTimeout(() => { ЗМ_МЕДЛ = true; if (ВКЛАДКА === 'fix') зПоказать(); }, МЕДЛ_МС) : 0;
   try {
-    const j = await зовПр({ вид: 'замечания' });
+    const j = await читать(() => зовПр({ вид: 'замечания' }));
     ЗМ = j.ссылка ? { список: j.замечания || [], ссылка: j.ссылка, отвечать: !!j.отвечать, когда: Date.now() } : { нет: true };
-  } catch (e) { if (!тихо || !ЗМ) ЗМ = Object.assign({}, ЗМ || { список: [] }, { ошибка: e.message || String(e) }); }
-  ЗМ_ЖДУ = false;
-  зНав();
-  if (Д && ['fix', 'today'].includes(ВКЛАДКА) && !$('sheet').classList.contains('on')) показать();
+    зСнимокСохранить();
+  } catch (e) {
+    if (e.код === 403) { ЗМ = null; зСнимокСохранить(); }
+    if (ЗМ && ЗМ.снимок) ЗМ.снимок = 'нет связи';
+    else if (!тихо || !ЗМ) ЗМ = Object.assign({}, ЗМ || { список: [] }, { ошибка: e.message || String(e) });
+  }
+  clearTimeout(медл); ЗМ_МЕДЛ = false; ЗМ_ЖДУ = false;
+  зНав(); зПоказать();
+}
+function зКогда() {
+  const к = new Date(ЗМ.когда), z = (n) => String(n).padStart(2, '0'), ч = z(к.getHours()) + ':' + z(к.getMinutes());
+  return к.toDateString() === new Date().toDateString() ? ч : z(к.getDate()) + '.' + z(к.getMonth() + 1) + ' ' + ч;
 }
 const зЖдут = () => (ЗМ && ЗМ.список ? ЗМ.список.filter((x) => x.статус === 'отправлено') : []);
 function зНав() {
@@ -796,17 +850,21 @@ function зКарточка(x) {
     + зПолоса(x) + '<span class="zbl">' + зПодпись(x) + '</span></span><span class="go">›</span></button>';
 }
 function зВкладка() {
-  if (!ЗМ) { замечания(); return '<div class="skel"></div><div class="skel"></div>'; }
+  if (!ЗМ) замечания();
+  const долго = '⏳ Сервер отвечает медленно — обновлять страницу не нужно, список придёт сам.';
+  if (!ЗМ) return (ЗМ_МЕДЛ ? '<div class="note fresh">' + долго + '</div>' : '') + '<div class="skel"></div><div class="skel"></div>';
   const все = ЗМ.список || [];
   const гр = (ст) => все.filter((x) => ст.includes(x.статус));
   const ждут = гр(['отправлено']), пров = гр(['проверка', 'пф']), иль = гр(['Ильнуру']), прин = гр(['принято']);
-  const к = ЗМ.когда ? new Date(ЗМ.когда) : null;
   const пф = все.some((x) => x.правка === 'ПланФакт');
   let h = '<div class="zin"><b>❗ Что поправить в учёте</b><p>Ошибки, которые нашла проверка в табеле и расчётах. В каждом — по шагам: где, что не так '
     + 'и как исправить. ' + (пф ? '<b style="display:inline;font:inherit;font-weight:700">Исправлять — в ПланФакте</b>: табель и расчёты обновятся из него сами, '
       + 'в таблицах ничего не меняйте. ' : '') + (все.some((x) => x.карточка) ? 'Исправленное исчезает само.' : 'Исправили — отметьте здесь, проверка придёт сама.') + '</p><div class="upd">'
-    + (к ? 'Обновлено ' + String(к.getHours()).padStart(2, '0') + ':' + String(к.getMinutes()).padStart(2, '0') + ' · само каждые 2 минуты' : 'Пример')
+    + (!ЗМ.когда ? 'Пример' : ЗМ.снимок ? 'Список на ' + зКогда() : 'Обновлено ' + зКогда() + ' · само каждые 2 минуты')
     + '<button type="button" id="zre">🔄 Обновить</button></div></div>';
+  if (ЗМ.снимок === 'нет связи') h += '<div class="note warn">📴 Нет связи — показан список на ' + зКогда() + '. Обновится сам.</div>';
+  else if (ЗМ_МЕДЛ) h += '<div class="note fresh">' + долго + '</div>';
+  else if (ЗМ.снимок) h += '<div class="note fresh">⟳ Обновляю…</div>';
   if (ЗМ.ошибка) h += '<div class="note bad">Не загрузилось: ' + э(ЗМ.ошибка) + '</div>';
   if (!ЗМ.отвечать && !ДЕМО && все.length) h += '<div class="note warn">👁 Просмотр: отметить «Исправила» пока можно только в таблице — лист «📋 Замечания», колонка «Ваш ответ».</div>';
   if (!все.length && !ЗМ.ошибка) return h + '<div class="done"><div class="big">🎉</div><b>Исправлять нечего</b><p>Новые замечания появятся здесь сами.</p></div>';
@@ -947,11 +1005,22 @@ async function зОтправить(номер) {
   const комм = s(($('ztx') || {}).value);
   if ((ЗОТВ === 'Не согласна' || ЗОТВ === 'Вопрос') && комм.length < 3) { тост(режим ? 'Напишите, что непонятно, — Ильнур прочитает' : 'Напишите в комментарии, почему — Ильнур прочитает'); if (режим) ЗОТВ = ''; $('ztx').focus(); return; }
   const b = $('zsend'), подпись = b.textContent; ЗАНЯТО = true; b.disabled = true; b.textContent = 'Отправляю…';
+  if (ЗМ.снимок) {                     // на экране список с прошлого раза — сначала свежий, потом ответ
+    тост('Секунду, обновляю список…');
+    const от = ЗОТВ, кт = ЗКТО;
+    await замечания();
+    ЗОТВ = от; ЗКТО = кт;              // пока ждали, могли закрыть окно или открыть другое замечание
+    const св = ЗМ && !ЗМ.снимок && !ЗМ.ошибка ? (ЗМ.список || []).find((x) => x.номер === номер) : null;
+    const нет = !ЗМ || ЗМ.снимок || ЗМ.ошибка ? '📴 Нет связи — ответ ещё не отправлен. Нажмите ещё раз через минуту'
+      : !св || св.статус !== 'отправлено' ? 'Это замечание уже закрыто — список обновлён' : '';
+    if (нет) { ЗАНЯТО = false; b.disabled = false; b.textContent = подпись; if (режим) ЗОТВ = ''; тост(нет); return; }
+  }
   try {
     let з;
     if (ДЕМО) { await new Promise((ok) => setTimeout(ok, 400)); з = примерОтвета(номер, ЗОТВ, комм); }
     else з = (await зовПр({ вид: 'ответ замечания', номер, ответ: ЗОТВ, комментарий: комм, выбор: ЗКТО })).замечание;
     if (з) ЗМ.список = ЗМ.список.map((x) => (x.номер === номер ? з : x));
+    if (!ДЕМО) зСнимокСохранить();
     ЗАНЯТО = false; зНав();
     const к_ильнуру = з && з.статус === 'Ильнуру';
     if (режим && !к_ильнуру) открыть('<div class="done"><div class="big">✅</div><b>' + (режим === 'кто' ? 'Записал: ' + э(ЗКТО) : 'Проверяю ПланФакт') + '</b><p>'
@@ -1008,7 +1077,8 @@ const запись = (ид) => (Д.журнал || []).find((r) => s(r['ID за�
 const ПК = () => !!(window.matchMedia && matchMedia('(min-width:1000px)').matches);
 function открыть(html) { $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.add('on'); $('shade').classList.add('on'); }
 function закрыть() { ЛЧГ = false; ОТЧГ = false; if (РЕК) { РЕК.мр.onstop = null; try { РЕК.мр.stop(); РЕК.мр.stream.getTracks().forEach((т) => т.stop()); } catch (e) { /* уже */ } clearInterval(РЕК.т); РЕК = null; }
-  $('sheet').classList.remove('on'); $('shade').classList.remove('on'); ОТКР = null; ФАЙЛ = null; }
+  $('sheet').classList.remove('on'); $('shade').classList.remove('on'); ОТКР = null; ФАЙЛ = null;
+  if (ЗМ_ПОЗЖЕ) { ЗМ_ПОЗЖЕ = false; зПоказать(); } }
 
 function отчёт(ид) {
   const r = запись(ид); if (!r) return;
@@ -1527,7 +1597,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "1148306513fd";
+const ВЕРСИЯ = "7240840654c1";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
   try {
