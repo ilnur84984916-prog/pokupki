@@ -16,7 +16,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.6'
+$ВЕРСИЯ = '1.7'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -55,7 +55,7 @@ if (Test-Path -LiteralPath $КассаФ) {
   $ЖурналФ = if ($env:RUKI_PC_LOG) { $env:RUKI_PC_LOG } else { Join-Path $Папка 'chto-delal.log' }
 }
 $КАССА_МОЖНО = @('экран', 'снимок', 'окна', 'окно', 'элементы', 'текст', 'нажми', 'впиши', 'клик', 'двойной', 'правый', 'мышь', 'тащи',
-  'колесо', 'печатай', 'клавиши', 'запусти', 'жди', 'пинг')
+  'колесо', 'печатай', 'клавиши', 'запусти', 'жди', 'пинг', 'отчёт')
 # окна выбора файлов у самой программы («Открыть», «Сохранить как») показывают чужие файлы — в них не смотрим, только Esc
 $КАССА_ФАЙЛЫ = '^(открыть|открытие|сохранить как|сохранение|обзор|выбор папки|выбор файла|open|save|save as|browse|select folder)(?![а-яa-z])'
 # это в кассе не делаем никогда, даже с «да»: деньги, смены, чеки, удаление
@@ -83,7 +83,11 @@ function Касса-Файлы($о) { return [bool]($null -ne $о -and $о.кл�
 function Касса-Наше($о) { return ((Касса-Свой $о) -and -not (Касса-Файлы $о)) }
 function Касса-Проверить([string]$что, [string[]]$р, $акт, [bool]$да) {
   if ($КАССА_МОЖНО -notcontains $что) { throw ("🛑 «$что» на этом компьютере нельзя: Помощник кассы работает только в программе «" + (Касса-Имена) + '».') }
-  if ($что -in @('жди', 'пинг', 'окна', 'окно', 'запусти')) { return }
+  if ($что -eq 'отчёт' -and $р.Count -and -not $да) {
+    throw ('🛑 Отчёт за даты — это ввод в фильтр и «Ok»: с «да» Ильнура. Закончи ответ строкой `✅ ДА, ЖМИ: снять отчёт кассы за <даты>` (в ней — сразу все периоды), ' +
+           'нажмёт — повтори с `--да`. Уже открытый отчёт читается без «да»: `система отчёт`.')
+  }
+  if ($что -in @('жди', 'пинг', 'окна', 'окно', 'запусти', 'отчёт')) { return }
   if ($что -in @('экран', 'снимок')) {
     if (-not @(W-Окна | Where-Object { -not $_.свёрнуто }).Count) { throw ('🧾 «' + (Касса-Имена) + '» не открыта или свёрнута — `система окна`, потом `система окно …` или `система запусти …`. Остального экрана Помощник кассы не видит.') }
     return
@@ -108,6 +112,160 @@ function Касса-Проверить([string]$что, [string[]]$р, $акт, 
 function Касса-Надпись([string]$н, [bool]$да, [string]$надпись, [string]$как) {
   if ($н -match $КАССА_НИКОГДА -and ($н -match 'z.?отч|зет.?отч' -or $н -notmatch $КАССА_СМОТРЕТЬ)) { throw ('🛑 «' + $надпись + '» — смены, чеки, возвраты, деньги и удаление Помощник кассы не трогает никогда. Это делает человек.') }
   if (-not $да -and $н -match $КАССА_РЕШАЮЩИЕ) { throw ('🛑 «' + $надпись + '» может изменить данные в кассе — только после «✅ Да, жми» Ильнура. Нажмёт — повтори: ' + $как) }
+}
+# ───────────── 📄 «отчёт» (1.7, 29.12; Ильнур: «чтобы ты работал вообще просто быстро, не тормозил») ─────────────
+# По одному PageDown на команду выходило 5–6 с на кадр: работа — 1,5 с, остальное — дорога до сервера и обратно. Здесь листает сама программа, а кадры
+# уходят одним ответом; в целые страницы без повторов их складывает сервер (masterskaya.py, `отчёт_сшить`).
+$ОТЧЁТ_СЕК = 50; $ОТЧЁТ_ЖДАТЬ = 40; $ОТЧЁТ_БАЙТ = 4200000
+$ОТЧЁТ_ОКНО = '^(preview|предварительный просмотр|просмотр)'
+# «Отчеты → Выручка → Отчеты по расходу → Кубы → Расход блюд по категориям»: точки от видимого угла главного окна (сняты 29.12), поэтому окно
+# можно двигать. Названий пунктов Windows не видит — каждый шаг проверяем тем, что под точкой раскрылось меню кассы, а в конце — «Фильтр отчета».
+$ОТЧЁТ_МЕНЮ = @(@(429, 43), @(458, 241), @(665, 241), @(818, 241), @(956, 285))
+$ОТЧЁТ_ДАТЫ = @(@(314, 65), @(451, 65))                       # «с» и «по» — от угла окна «Фильтр отчета»
+function Сдвиг([int[]]$до, [int[]]$после) { # на сколько строк уехала страница: 0 — стоит, -1 — общих строк не видно
+  $где = @{}; $та = 0
+  for ($y = 0; $y -lt $до.Length; $y++) {
+    $о = $до[$y]; if ($y -lt $после.Length -and $о -eq $после[$y]) { $та++ }
+    if ($о) { if ($где.ContainsKey($о)) { $где[$о] = -1 } else { $где[$о] = $y } }                 # строка встретилась дважды — по ней не судим
+  }
+  $голоса = @{}
+  for ($y = 0; $y -lt $после.Length; $y++) {
+    $о = $после[$y]; if (-not $о -or -not $где.ContainsKey($о)) { continue }
+    $д = $где[$о] - $y; if ($где[$о] -ge 0 -and $д -gt 0) { $голоса[$д] = 1 + [int]$голоса[$д] }
+  }
+  $луч = 0; $сколько = 0
+  foreach ($д in $голоса.Keys) { if ($голоса[$д] -gt $сколько) { $луч = $д; $сколько = $голоса[$д] } }
+  if ($сколько -ge 8) { return [int]$луч }
+  if ($та -ge 0.9 * $до.Length) { return 0 }
+  return -1
+}
+function Равны([int[]]$а, [int[]]$б) { return ($а.Length -eq $б.Length -and [Linq.Enumerable]::SequenceEqual([int[]]$а, [int[]]$б)) }
+function Лист-Дождаться([long]$h, [int[]]$было) { # страница сдвинулась и замерла; за 0,7 с не сдвинулась — $null
+  $ч = [Diagnostics.Stopwatch]::StartNew(); $нов = $null
+  while ($ч.ElapsedMilliseconds -lt $(if ($Тест) { 60 } else { 700 })) {
+    W-Насос; Start-Sleep -Milliseconds $(if ($Тест) { 5 } else { 40 })
+    $к = W-Часть $h
+    if ($null -eq $к) { return $нов }
+    if ($null -ne $нов) { $т = Равны $к.ряды $нов.ряды; W-Забыть $нов; $нов = $к; if ($т) { return $нов } }
+    elseif (Равны $к.ряды $было) { W-Забыть $к }
+    else { $нов = $к }
+  }
+  return $нов
+}
+function Листать([long]$h, $листы) { # PageDown до конца; в $листы — PNG только тех кадров, без которых страница не сложится. Ответ: '' — до конца, иначе — почему нет
+  $ч = [Diagnostics.Stopwatch]::StartNew(); $пред = W-Часть $h
+  if ($null -eq $пред) { throw 'окно отчёта слишком маленькое или свёрнуто — `система экран`' }
+  $листы.Add((W-Png $пред)); $запряды = $пред.ряды; $предушло = $true; $стоит = 0; $почему = ''
+  while ($true) {
+    if ($ч.Elapsed.TotalSeconds -gt $ОТЧЁТ_СЕК) { $почему = "листал $ОТЧЁТ_СЕК с, отчёт длиннее"; break }
+    if (($листы | Measure-Object -Property Length -Sum).Sum -gt $ОТЧЁТ_БАЙТ) { $почему = 'кадров набралось на предел одного ответа'; break }
+    Стоп-Проверить
+    $а = W-Активное
+    if ($null -eq $а -or [long]$а.h -ne $h) { $почему = 'поверх отчёта открылось другое окно'; break }
+    W-Клавиши @(0x22)
+    $тек = Лист-Дождаться $h $пред.ряды
+    if ($null -ne $тек -and (Сдвиг $пред.ряды $тек.ряды) -eq 0) { W-Забыть $тек; $тек = $null }    # мигнул курсор или часы — это не страница
+    if ($null -eq $тек) { $стоит++; if ($стоит -ge 2) { break }; continue }
+    $стоит = 0; $тушло = $false
+    if ((Сдвиг $запряды $тек.ряды) -lt 0) {                                 # с последним отправленным кадром общего уже нет — нужен промежуточный
+      if (-not $предушло) { $листы.Add((W-Png $пред)); $запряды = $пред.ряды }
+      if ((Сдвиг $запряды $тек.ряды) -lt 0) { $листы.Add((W-Png $тек)); $запряды = $тек.ряды; $тушло = $true }
+    }
+    W-Забыть $пред; $пред = $тек; $предушло = $тушло
+  }
+  if (-not $предушло) { $листы.Add((W-Png $пред)) }
+  W-Забыть $пред
+  return $почему
+}
+function Касса-Окно([string]$маска) { return (W-Окна | Where-Object { -not $_.свёрнуто -and (Чисто $_.заголовок) -match $маска } | Select-Object -First 1) }
+function Касса-Жду([string]$маска, [int]$сек) {
+  $ч = [Diagnostics.Stopwatch]::StartNew()
+  do { $о = Касса-Окно $маска; if ($о) { return $о }; Стоп-Проверить; W-Насос; Start-Sleep -Milliseconds $(if ($Тест) { 10 } else { 150 }) } while ($ч.Elapsed.TotalSeconds -lt $(if ($Тест) { 0.2 } else { $сек }))
+  return $null
+}
+function Касса-Вперёд($о) { # вывести окно вперёд и убедиться, что впереди именно оно
+  $а = W-Активное; if ($а -and [long]$а.h -eq [long]$о.h) { return }
+  $null = W-Вперёд ([long]$о.h); $а = W-Активное
+  if (-not $а -or [long]$а.h -ne [long]$о.h) { # Windows бережёт чужой ввод и не всегда даёт — нажимаем на заголовок самого окна, если он виден
+    $р0 = W-Рамка $о; $x = [int]($р0[0] + $р0[2] / 2); $y = $р0[1] + 10; $там = W-ОкноТочки $x $y
+    if ($там -and [long]$там.h -eq [long]$о.h) { Касса-Жать $x $y; Start-Sleep -Milliseconds $(if ($Тест) { 1 } else { 200 }); $а = W-Активное }
+  }
+  if (-not $а -or [long]$а.h -ne [long]$о.h) { throw ('⚠️ Windows не дала вывести вперёд «' + $о.заголовок + '» — `система экран`, нажми на него мышью и повтори.') }
+}
+function Касса-Жать([int]$x, [int]$y) { Стоп-Проверить; Касса-Точка $x $y; W-Мышь $x $y; W-Клик 'left' 1 }
+function Касса-Кнопка($о, [string]$подпись, [int[]]$точка) { # кнопка окна по подписи; нет — $false
+  $к = W-Кнопки ([long]$о.h) | Where-Object { (Чисто $_.имя) -eq $подпись } | Select-Object -First 1
+  if ($к) { Касса-Жать ([int]($к.x + $к.w / 2)) ([int]($к.y + $к.h / 2)); return $true }
+  # подписи окно не отдало — место кнопки 29.12 (от угла окна), но только если Windows и под ним называет её же
+  $р0 = W-Рамка $о; $x = $р0[0] + $точка[0]; $y = $р0[1] + $точка[1]
+  if ((Чисто (W-Под $x $y).имя) -ne $подпись) { return $false }
+  Касса-Жать $x $y; return $true
+}
+function Отчёт-Закрыть($о) { # закрыть «Preview», который открыл сам; $true — окна больше нет
+  if (-not (Касса-Кнопка $о 'close' @(612, 39))) { W-Клавиши @(0x1B) }
+  $ч = [Diagnostics.Stopwatch]::StartNew()
+  do { W-Насос; Start-Sleep -Milliseconds $(if ($Тест) { 5 } else { 120 }); $ещё = W-Окна | Where-Object { [long]$_.h -eq [long]$о.h } } while ($ещё -and $ч.ElapsedMilliseconds -lt $(if ($Тест) { 60 } else { 4000 }))
+  return (-not $ещё)
+}
+function Отчёт-Фильтр { # открыть «Фильтр отчета» через меню
+  $свои = @(W-Окна | Where-Object { -not $_.свёрнуто })
+  if (-not $свои.Count) { throw ('🧾 «' + (Касса-Имена) + '» не открыта или свёрнута — `система окна`.') }
+  if ($свои.Count -gt 1) { throw ('🙋 В кассе открыто ещё одно окно: ' + ((@($свои) | ForEach-Object { '«' + $_.заголовок + '»' }) -join ', ') + ' — вдруг с ним работают, не трогаю. Посмотри: `система экран`.') }
+  $гл = $свои[0]; Касса-Вперёд $гл; $р0 = W-Рамка $гл
+  for ($i = 0; $i -lt $ОТЧЁТ_МЕНЮ.Count; $i++) {
+    $x = $р0[0] + $ОТЧЁТ_МЕНЮ[$i][0]; $y = $р0[1] + $ОТЧЁТ_МЕНЮ[$i][1]
+    if ($i) { # второй и дальше — в раскрывшемся меню, а не в самом окне кассы
+      $ч = [Diagnostics.Stopwatch]::StartNew(); $там = $null
+      do { W-Насос; Start-Sleep -Milliseconds $(if ($Тест) { 5 } else { 120 }); $там = W-ОкноТочки $x $y; $есть = ((Касса-Наше $там) -and [long]$там.h -ne [long]$гл.h) } while (-not $есть -and $ч.ElapsedMilliseconds -lt $(if ($Тест) { 60 } else { 1500 }))
+      if (-not $есть) {
+        1..$i | ForEach-Object { W-Клавиши @(0x1B) }
+        throw ('⚠️ Меню отчётов раскрылось не так, как 29.12 (шаг ' + ($i + 1) + ' из ' + $ОТЧЁТ_МЕНЮ.Count + ') — закрыл его. Открой нужный отчёт сам: `система экран`, `система клик X Y` по меню до окна «Фильтр отчета», потом та же команда — она возьмёт открытый фильтр.')
+      }
+    }
+    Касса-Жать $x $y
+  }
+  $ф = Касса-Жду '^фильтр отчет' 10
+  if (-not $ф) { throw '⚠️ Пункт меню нажал, а окно «Фильтр отчета» не открылось — посмотри: `система экран`.' }
+  return $ф
+}
+function Отчёт-Дата($ф, [int]$i, [string]$дата) {
+  $р0 = W-Рамка $ф; $а = W-Активное
+  if (-not $а -or [long]$а.h -ne [long]$ф.h) { throw 'окно «Фильтр отчета» ушло с переднего плана — остановился, «Ok» не нажимал. `система экран`' }
+  Касса-Жать ($р0[0] + $ОТЧЁТ_ДАТЫ[$i][0]) ($р0[1] + $ОТЧЁТ_ДАТЫ[$i][1]); Start-Sleep -Milliseconds $(if ($Тест) { 1 } else { 180 })
+  $было = W-ВПоле
+  if ($было -and $было -notmatch '^[\s._/-]*$' -and ($было -replace '\D', '').Length -ne 8) { throw ('⚠️ В фильтре на месте даты — «' + $было + '»: это другой отчёт или фильтр сдвинут. Ничего не вписал, «Ok» не нажимал.') }
+  W-Печать $дата; Start-Sleep -Milliseconds $(if ($Тест) { 1 } else { 120 })
+  $стало = W-ВПоле
+  if ($стало -and ($стало -replace '\D', '') -ne ($дата -replace '\D', '')) { throw ('⚠️ Вписал ' + $дата + ', а в поле «' + $стало + '» — остановился, «Ok» не нажимал.') }
+  W-Клавиши @(0x09); Start-Sleep -Milliseconds $(if ($Тест) { 1 } else { 120 })
+}
+function Касса-Отчёт([string[]]$р) {
+  $листы = New-Object 'System.Collections.Generic.List[byte[]]'; $ч = [Diagnostics.Stopwatch]::StartNew(); $фильтр = $false; $сам = $false
+  $о = Касса-Окно $ОТЧЁТ_ОКНО
+  if ($р.Count) {
+    $ки = [Globalization.CultureInfo]::InvariantCulture; $дни = @()
+    foreach ($д in $р) { $в = [datetime]::MinValue; if (-not [datetime]::TryParseExact($д, 'dd.MM.yyyy', $ки, 'None', [ref]$в)) { throw 'как: `система отчёт 01.06.2026 30.06.2026` (один день — одна дата), без дат — прочитать открытый отчёт' }; $дни += $в }
+    if ($дни.Count -gt 2 -or $дни[-1] -lt $дни[0]) { throw 'дат нужно одна или две: с какого и по какое число, первая не позже второй' }
+    if ($о) { throw '📄 Уже открыт отчёт («Preview») — может быть, чужой. Прочитать его — `система отчёт` без дат; не нужен — `система нажми Close`, потом снова эта команда.' }
+    $ф = Касса-Окно '^фильтр отчет'; if (-not $ф) { $ф = Отчёт-Фильтр }
+    Касса-Вперёд $ф
+    Отчёт-Дата $ф 0 $дни[0].ToString('dd.MM.yyyy', $ки); Отчёт-Дата $ф 1 $дни[-1].ToString('dd.MM.yyyy', $ки)
+    $к = W-Часть ([long]$ф.h); if ($к) { $листы.Add((W-Png $к)); W-Забыть $к; $фильтр = $true }          # чтобы было видно, какие даты стояли при «Ok»
+    if (-not (Касса-Кнопка $ф 'ok' @(447, 348))) { throw '⚠️ Не нашёл в «Фильтре отчета» кнопку «Ok» — даты вписал, дальше сам: `система экран`.' }
+    $о = Касса-Жду $ОТЧЁТ_ОКНО $ОТЧЁТ_ЖДАТЬ; $сам = $true
+    if (-not $о) { throw ("⏳ «Ok» нажал, но за $ОТЧЁТ_ЖДАТЬ с отчёт не открылся (окна: " + ((@(W-Окна) | ForEach-Object { '«' + $_.заголовок + '»' }) -join ', ') + '). Построится — прочитай его: `система отчёт`.') }
+  }
+  if (-not $о) { $о = W-Активное; if (-not (Касса-Наше $о)) { throw ('📄 Открытого отчёта («Preview») нет. Снять за период — `система отчёт 01.06.2026 30.06.2026 --да`.') } }
+  Касса-Вперёд $о
+  Start-Sleep -Milliseconds $(if ($Тест) { 1 } else { 400 })
+  $почему = Листать ([long]$о.h) $листы
+  $закрыт = ($сам -and -not $почему -and (Отчёт-Закрыть $о))
+  Запись ('отчёт ' + ($р -join '–') + ': кадров ' + $листы.Count)
+  $длины = @($листы | ForEach-Object { $_.Length }); $всё = New-Object 'byte[]' ([int]($длины | Measure-Object -Sum).Sum); $место = 0
+  foreach ($л in $листы) { [Array]::Copy($л, 0, $всё, $место, $л.Length); $место += $л.Length }
+  $т = '📄 Снял «' + $о.заголовок + '»' + $(if ($р.Count) { ' за ' + ($р -join ' – ') } else { '' }) + ' за ' + [int]$ч.Elapsed.TotalSeconds + ' с' +
+    $(if ($почему) { ' — ⚠️ НЕ до конца: ' + $почему + '. Продолжение с этого места — `система отчёт` без дат.' } else { ', до конца.' + $(if ($закрыт) { ' Окно отчёта закрыл.' } elseif ($сам) { ' Окно отчёта осталось открытым — закрой: `система нажми Close`.' } else { '' }) })
+  return @{ текст = $т; снимок = ('data:image/png;base64,' + [Convert]::ToBase64String($всё)); отчёт = @{ длины = $длины; фильтр = $фильтр; конец = (-not $почему) } }
 }
 function Касса-Точка([int]$x, [int]$y) { # нажатие и мышь — только по окну кассы, даже если поверх неё что-то всплыло
   if ($Касса -and -not (Касса-Наше (W-ОкноТочки $x $y))) { throw '🛑 В этом месте экрана не касса (поверх неё другое окно) — не нажимаю. Посмотри заново: `система экран`.' }
@@ -176,6 +334,10 @@ namespace RukiPc {
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
+    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] static extern int DwmGetWindowRect(IntPtr h, int a, out RECT v, int s);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, StringBuilder l, uint f, uint ms, out IntPtr res);
+    [StructLayout(LayoutKind.Sequential)] struct GUITHREAD { public int cbSize; public int flags; public IntPtr active; public IntPtr focus; public IntPtr capture; public IntPtr menu; public IntPtr move; public IntPtr caret; public RECT rc; }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint t, ref GUITHREAD g);
     [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] i, int size);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
     [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr h, uint a);
@@ -238,24 +400,7 @@ namespace RukiPc {
       Rectangle r = SystemInformation.VirtualScreen;
       double s = Math.Min(1.0, Math.Min((double)maxW / r.Width, (double)maxH / r.Height));
       int ow = Math.Max(1, (int)Math.Round(r.Width * s)), oh = Math.Max(1, (int)Math.Round(r.Height * s));
-      List<Okno> all = new List<Okno>();
-      EnumWindows(delegate (IntPtr h, IntPtr l) {                     // сверху вниз: верхнее окно закрывает нижние
-        if (!IsWindowVisible(h) || IsIconic(h)) return true;
-        int cloaked = 0; try { DwmGetWindowAttribute(h, 14, out cloaked, 4); } catch (Exception) { }
-        if (cloaked != 0 || (GetWindowLong(h, -20) & 0x20) != 0) return true;
-        Okno o = Info(h);
-        if (o.W <= 0 || o.Ht <= 0 || o.Cls == "RukiOver" || o.Cls == "Progman" || o.Cls == "WorkerW") return true;
-        all.Add(o); return true;
-      }, IntPtr.Zero);
-      using (Region covered = new Region()) using (Region show = new Region()) {
-        covered.MakeEmpty(); show.MakeEmpty();
-        foreach (Okno o in all) {
-          Rectangle w = new Rectangle(o.X - r.X, o.Y - r.Y, o.W, o.Ht);
-          bool ours = false; foreach (string n in procs) if (String.Equals(n, o.Proc, StringComparison.OrdinalIgnoreCase)) ours = true;
-          if (ours && o.Cls == "#32770" && System.Text.RegularExpressions.Regex.IsMatch((o.Title ?? "").Trim().ToLower(), filesRe)) ours = false;
-          if (ours) using (Region v = new Region(w)) { v.Exclude(covered); show.Union(v); }
-          covered.Union(w);
-        }
+      using (Region show = Own(r, procs, filesRe)) {
         using (Bitmap full = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) using (Bitmap clean = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) {
           using (Graphics g = Graphics.FromImage(full)) g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy);
           using (Graphics g = Graphics.FromImage(clean)) {
@@ -269,6 +414,88 @@ namespace RukiPc {
           }
         }
       }
+    }
+    // 1.7 (заявка «Агента» 29.12): Windows 10 считает окном и невидимые 7–8 точек по краям — в них на снимке кассы просвечивали соседние программы.
+    // Берём рамку, которую видно глазом.
+    static Rectangle Vis(IntPtr h) {
+      RECT r;
+      try { if (DwmGetWindowRect(h, 9, out r, 16) == 0 && r.Right > r.Left && r.Bottom > r.Top) return Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom); } catch (Exception) { }
+      GetWindowRect(h, out r); return Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
+    }
+    public static int[] Frame(long hl) { Rectangle r = Vis(new IntPtr(hl)); return new int[] { r.X, r.Y, r.Width, r.Height }; }
+    // где на экране видны окна этих программ (координаты — от угла r); окна выбора файлов — не они
+    static Region Own(Rectangle r, string[] procs, string filesRe) {
+      List<Okno> all = new List<Okno>(); List<Rectangle> at = new List<Rectangle>();
+      EnumWindows(delegate (IntPtr h, IntPtr l) {                     // сверху вниз: верхнее окно закрывает нижние
+        if (!IsWindowVisible(h) || IsIconic(h)) return true;
+        int cloaked = 0; try { DwmGetWindowAttribute(h, 14, out cloaked, 4); } catch (Exception) { }
+        if (cloaked != 0 || (GetWindowLong(h, -20) & 0x20) != 0) return true;
+        Okno o = Info(h);
+        if (o.W <= 0 || o.Ht <= 0 || o.Cls == "RukiOver" || o.Cls == "Progman" || o.Cls == "WorkerW") return true;
+        all.Add(o); at.Add(Vis(h)); return true;
+      }, IntPtr.Zero);
+      Region show = new Region(); show.MakeEmpty();
+      using (Region covered = new Region()) {
+        covered.MakeEmpty();
+        for (int i = 0; i < all.Count; i++) {
+          Okno o = all[i]; Rectangle w = at[i]; w.Offset(-r.X, -r.Y);
+          bool ours = false; foreach (string n in procs) if (String.Equals(n, o.Proc, StringComparison.OrdinalIgnoreCase)) ours = true;
+          if (ours && o.Cls == "#32770" && System.Text.RegularExpressions.Regex.IsMatch((o.Title ?? "").Trim().ToLower(), filesRe)) ours = false;
+          Rectangle c = w;                                             // раскрытое меню рисует тень само: справа и снизу под ней видно чужое
+          if (ours && String.IsNullOrEmpty(o.Title) && w.Width > 30 && w.Height > 20) { c.Width -= 5; c.Height -= 5; }
+          if (ours) using (Region v = new Region(c)) { v.Exclude(covered); show.Union(v); }
+          covered.Union(w);
+        }
+      }
+      return show;
+    }
+    // Одно окно без сжатия и без мыши; чужое поверх него — серым. R — отпечатки строк картинки (0 — строка одного цвета): по ним видно,
+    // сдвинулась ли страница и на сколько. Берём 30–70 % ширины: край листа у текущей страницы меняет цвет.
+    public class Kadr { public Bitmap B; public int[] R; }
+    public static Kadr Part(long hl, string[] procs, string filesRe) {
+      Rectangle v = Rectangle.Intersect(Vis(new IntPtr(hl)), SystemInformation.VirtualScreen);
+      if (v.Width < 40 || v.Height < 40) return null;
+      Kadr k = new Kadr(); k.B = new Bitmap(v.Width, v.Height, PixelFormat.Format24bppRgb);
+      using (Graphics g = Graphics.FromImage(k.B)) {
+        g.CopyFromScreen(v.X, v.Y, 0, 0, v.Size, CopyPixelOperation.SourceCopy);
+        using (Region hide = new Region(new Rectangle(0, 0, v.Width, v.Height))) using (Region own = Own(v, procs, filesRe)) using (Brush b = new SolidBrush(Color.FromArgb(120, 120, 124))) {
+          hide.Exclude(own); g.FillRegion(b, hide);
+        }
+      }
+      BitmapData d = k.B.LockBits(new Rectangle(0, 0, v.Width, v.Height), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+      try {
+        int x1 = v.Width / 10 * 3 * 3, len = v.Width / 10 * 4 * 3; byte[] s = new byte[len]; k.R = new int[v.Height];
+        for (int y = 0; y < v.Height; y++) {
+          Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride + x1), s, 0, len);
+          uint f = 2166136261; bool flat = true;
+          for (int i = 0; i < len; i++) { f = unchecked((f ^ s[i]) * 16777619); if (i > 2 && s[i] != s[i - 3]) flat = false; }
+          k.R[y] = flat ? 0 : (f == 0 ? 1 : unchecked((int)f));
+        }
+      } finally { k.B.UnlockBits(d); }
+      return k;
+    }
+    public static byte[] Png(Kadr k) { using (MemoryStream ms = new MemoryStream()) { k.B.Save(ms, ImageFormat.Png); return ms.ToArray(); } }
+    static string Said(IntPtr h) { StringBuilder s = new StringBuilder(260); IntPtr res; SendMessageTimeout(h, 0x0D, new IntPtr(256), s, 2, 300, out res); return s.ToString(); }
+    // кнопки окна по подписям: программы на Delphi не отдают их через UI Automation. Только кнопки — поля не читаем.
+    public static List<Okno> Buttons(long hl) {
+      List<Okno> list = new List<Okno>();
+      EnumChildWindows(new IntPtr(hl), delegate (IntPtr c, IntPtr l) {
+        if (!IsWindowVisible(c)) return true;
+        StringBuilder cl = new StringBuilder(256); GetClassName(c, cl, 256); string n = cl.ToString().ToLower();
+        if (n.IndexOf("button") < 0 && n.IndexOf("btn") < 0) return true;
+        RECT r; GetWindowRect(c, out r); Okno o = new Okno(); o.H = c.ToInt64(); o.Cls = n; o.Title = Said(c).Replace("&", "").Trim();
+        o.X = r.Left; o.Y = r.Top; o.W = r.Right - r.Left; o.Ht = r.Bottom - r.Top;
+        if (o.Title.Length > 0 && o.W > 4 && o.Ht > 4) list.Add(o);
+        return true;
+      }, IntPtr.Zero);
+      return list;
+    }
+    // что сейчас в поле, где курсор (нужно одному «отчёту»: та ли это дата)
+    public static string FocusText() {
+      uint pid; uint t = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+      GUITHREAD g = new GUITHREAD(); g.cbSize = Marshal.SizeOf(typeof(GUITHREAD));
+      if (!GetGUIThreadInfo(t, ref g) || g.focus == IntPtr.Zero) return "";
+      return Said(g.focus);
     }
     public static Okno At(int x, int y) {
       POINT p; p.X = x; p.Y = y; IntPtr h = WindowFromPoint(p); if (h == IntPtr.Zero) return null;
@@ -393,10 +620,10 @@ namespace RukiPc {
       }, IntPtr.Zero);
       return best;
     }
-    public static List<Okno> Windows() {
+    public static List<Okno> Windows(bool owned) { // owned — и окна поверх главного: «Фильтр отчета», «Preview»
       List<Okno> list = new List<Okno>();
       EnumWindows(delegate (IntPtr h, IntPtr l) {
-        if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true;
+        if (!IsWindowVisible(h) || (!owned && GetWindow(h, 4) != IntPtr.Zero)) return true;
         if ((GetWindowLong(h, -20) & 0x80) != 0) return true;
         int cloaked = 0; try { DwmGetWindowAttribute(h, 14, out cloaked, 4); } catch (Exception) { }
         if (cloaked != 0 || GetWindowTextLength(h) == 0) return true;
@@ -468,7 +695,8 @@ namespace RukiPc {
 }
 
 # Подделка для проверки на Linux: состояние экрана — из файла RUKI_PC_FAKE (перечитывается на каждую команду), действия — в журнал ответа
-$Script:ФейкМышь = $null
+$Script:ФейкМышь = $null; $Script:ФейкКликов = 0; $Script:ФейкСдвиг = 0; $Script:ФейкАктив = 0; $Script:ФейкБыл = 0; $Script:ФейкПоле = $null
+function Фейк-Окна($ф) { return @($ф.окна | Where-Object { $_ -and (-not $_.после -or $Script:ФейкКликов -ge [int]$_.после) -and (-not $_.до -or $Script:ФейкКликов -lt [int]$_.до) }) }
 function Фейк { if ($env:RUKI_PC_FAKE -and (Test-Path -LiteralPath $env:RUKI_PC_FAKE)) { return (Get-Content -LiteralPath $env:RUKI_PC_FAKE -Raw -Encoding UTF8 | ConvertFrom-Json) }; return $null }
 function Действие([string]$т) { $Script:Действия.Add($т) }
 $ФЕЙК_JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=='
@@ -493,10 +721,10 @@ function W-Снимок([long]$качество) {
 }
 function W-Мышь([int]$x, [int]$y) { if ($Тест) { $Script:ФейкМышь = @($x, $y); Действие "мышь $x,$y"; return }; [RukiPc.W]::Move($x, $y, 260) }
 function W-Кнопка([string]$к, [bool]$вниз) { if ($Тест) { Действие ("кнопка $к " + $(if ($вниз) { 'вниз' } else { 'вверх' })); return }; [RukiPc.W]::MouseButton($к, $вниз) }
-function W-Клик([string]$к, [int]$раз) { if ($Тест) { Действие "клик $к x$раз"; return }; [RukiPc.W]::Click($к, $раз) }
+function W-Клик([string]$к, [int]$раз) { if ($Тест) { $Script:ФейкКликов++; $Script:ФейкПоле = $null; Действие "клик $к x$раз"; return }; [RukiPc.W]::Click($к, $раз) }
 function W-Колесо([int]$щелчков) { if ($Тест) { Действие "колесо $щелчков"; return }; [RukiPc.W]::Wheel($щелчков) }
-function W-Клавиши([int[]]$коды) { if ($Тест) { Действие ('клавиши ' + (($коды | ForEach-Object { '{0:X2}' -f $_ }) -join '+')); return }; [RukiPc.W]::Combo([uint16[]]$коды) }
-function W-Печать([string]$т) { if ($Тест) { Действие ('печать ' + $т.Length + ' зн.'); return }; [RukiPc.W]::TypeText($т) }
+function W-Клавиши([int[]]$коды) { if ($Тест) { $ф = Фейк; if ($коды[0] -eq 0x22 -and $ф.лист) { $Script:ФейкСдвиг = [Math]::Min($Script:ФейкСдвиг + [int]$ф.лист.шаг, [Math]::Max(0, [int]$ф.лист.всего - [int]$ф.лист.высота + 70)) }; Действие ('клавиши ' + (($коды | ForEach-Object { '{0:X2}' -f $_ }) -join '+')); return }; [RukiPc.W]::Combo([uint16[]]$коды) }
+function W-Печать([string]$т) { if ($Тест) { if (-not (Фейк).поле_не_берёт) { $Script:ФейкПоле = $т }; Действие ('печать ' + $т.Length + ' зн.'); return }; [RukiPc.W]::TypeText($т) }
 function W-Волна([int]$x, [int]$y) { if ($Тест) { Действие "волна $x,$y"; return }; try { [RukiPc.W]::Ripple($x, $y) } catch { } }
 function W-Плашка([bool]$вкл) {
   if ($Тест) { return }
@@ -512,14 +740,15 @@ function Окно-Из($о) {
             x = [int]$о.X; y = [int]$о.Y; w = [int]$о.W; ht = [int]$о.Ht }
 }
 function W-Окна {
-  $спис = if ($Тест) { $ф = Фейк; @($ф.окна | ForEach-Object { Окно-Из $_ }) } else { @([RukiPc.W]::Windows() | ForEach-Object { Окно-Из $_ }) }
-  if ($Касса) { return @($спис | Where-Object { Касса-Наше $_ }) }      # чужих окон Помощник кассы не видит даже по названию
+  $спис = if ($Тест) { $ф = Фейк; @(Фейк-Окна $ф | ForEach-Object { Окно-Из $_ }) } else { @([RukiPc.W]::Windows([bool]$Касса) | ForEach-Object { Окно-Из $_ }) }
+  # чужих окон Помощник кассы не видит даже по названию; у программ на Delphi есть ещё окно-хозяин 0×0 с тем же именем — это не окно
+  if ($Касса) { return @($спис | Where-Object { (Касса-Наше $_) -and ($_.свёрнуто -or ([int]$_.w -ge 60 -and [int]$_.ht -ge 40)) }) }
   return @($спис)
 }
 function W-ОкноТочки([int]$x, [int]$y) { # чьё окно под точкой экрана
   if (-not $Тест) { return (Окно-Из ([RukiPc.W]::At($x, $y))) }
   $ф = Фейк
-  return (Окно-Из (@($ф.окна) | Where-Object { [int]$_.w -and $x -ge [int]$_.x -and $x -lt [int]$_.x + [int]$_.w -and $y -ge [int]$_.y -and $y -lt [int]$_.y + [int]$_.ht } | Select-Object -First 1))
+  return (Окно-Из (@(Фейк-Окна $ф) | Where-Object { [int]$_.w -and $x -ge [int]$_.x -and $x -lt [int]$_.x + [int]$_.w -and $y -ge [int]$_.y -and $y -lt [int]$_.y + [int]$_.ht } | Select-Object -First 1))
 }
 function W-Простой { if ($Тест) { $ф = Фейк; if ($null -ne $ф.простой) { return [int]$ф.простой }; return 9999 }; return [RukiPc.W]::Idle() }
 function W-Сеанс { if ($Тест) { $ф = Фейк; if ($null -ne $ф.сеанс) { return [int]$ф.сеанс }; return 0 }; return [RukiPc.W]::Session() }
@@ -535,10 +764,34 @@ function W-Спросить([string]$т) { # 1 — можно, 0 — не сей
   return [RukiPc.W]::Ask('Помощник кассы', $т, 'Можно', 'Не сейчас', 40)
 }
 function W-Активное {
-  if ($Тест) { $ф = Фейк; if (-not $ф) { return $null }; return (Окно-Из (@($ф.окна) | Where-Object { [long]$_.h -eq [long]$ф.активное } | Select-Object -First 1)) }
+  if ($Тест) { $ф = Фейк; if (-not $ф) { return $null }; if ($Script:ФейкБыл -ne [long]$ф.активное) { $Script:ФейкАктив = 0 }; $кто = if ($Script:ФейкАктив) { $Script:ФейкАктив } else { [long]$ф.активное }; return (Окно-Из (@(Фейк-Окна $ф) | Where-Object { [long]$_.h -eq $кто } | Select-Object -First 1)) }
   return (Окно-Из ([RukiPc.W]::Fore()))
 }
-function W-Вперёд([long]$h) { if ($Тест) { Действие "окно $h"; return $true }; return [RukiPc.W]::Activate($h) }
+function W-Вперёд([long]$h) { if ($Тест) { $Script:ФейкАктив = $h; $Script:ФейкБыл = [long](Фейк).активное; Действие "окно $h"; return $true }; return [RukiPc.W]::Activate($h) }
+function W-Рамка($о) { # @(x, y, w, h) — окно, как его видно глазом
+  if ($Тест) { return @([int]$о.x, [int]$о.y, [int]$о.w, [int]$о.ht) }
+  return [RukiPc.W]::Frame([long]$о.h)
+}
+function W-Часть([long]$h) { # одно окно кассы без сжатия: @{ ряды — отпечатки строк; вид — картинка }
+  if (-not $Тест) {
+    $к = [RukiPc.W]::Part($h, [string[]]@(@($Касса.программы) | ForEach-Object { [string]$_.процесс }), $КАССА_ФАЙЛЫ)
+    if ($null -eq $к) { return $null }
+    return @{ ряды = $к.R; вид = $к }
+  }
+  $л = (Фейк).лист; $в = [int]$л.высота; $ряды = New-Object 'int[]' $в     # 50 строк панели сверху, 20 — строка состояния, между ними страница
+  for ($y = 0; $y -lt $в; $y++) {
+    if ($y -lt 50) { $ряды[$y] = 900000 + $y } elseif ($y -ge $в - 20) { $ряды[$y] = 800000 + $y }
+    else { $п = $Script:ФейкСдвиг + $y - 50; $ряды[$y] = if ($п -ge [int]$л.всего -or $п % 18 -gt 12) { 0 } elseif ($п % 18 -eq 0) { 7 } else { 100000 + $п } }
+  }
+  return @{ ряды = $ряды; вид = $Script:ФейкСдвиг }
+}
+function W-Png($к) { if ($Тест) { return ,([Text.Encoding]::UTF8.GetBytes('кадр ' + $к.вид + ';')) }; return ,([RukiPc.W]::Png($к.вид)) }
+function W-Забыть($к) { if (-not $Тест -and $null -ne $к -and $к.вид) { try { $к.вид.B.Dispose() } catch { } } }
+function W-Кнопки([long]$h) { # кнопки окна по подписям: @{ имя; x; y; w; h }
+  if ($Тест) { $ф = Фейк; if (-not $ф.кнопки -or -not $ф.кнопки.("$h")) { return @() }; return @($ф.кнопки.("$h") | ForEach-Object { @{ имя = [string]$_.имя; x = [int]$_.x; y = [int]$_.y; w = [int]$_.w; h = [int]$_.h } }) }
+  return @([RukiPc.W]::Buttons($h) | ForEach-Object { @{ имя = [string]$_.Title; x = [int]$_.X; y = [int]$_.Y; w = [int]$_.W; h = [int]$_.Ht } })
+}
+function W-ВПоле { if ($Тест) { $ф = Фейк; if ($null -eq $ф.вполе) { return '' }; if ($null -ne $Script:ФейкПоле) { return $Script:ФейкПоле }; return [string]$ф.вполе }; return [RukiPc.W]::FocusText() }
 function W-Страница($о) { # @(x, y, w, h) самой страницы в окне Chrome; нет — $null
   if ($Тест) { if ($о.вид) { return @([int]$о.вид[0], [int]$о.вид[1], [int]$о.вид[2], [int]$о.вид[3]) }; return $null }
   return [RukiPc.W]::View([long]$о.h)
@@ -874,9 +1127,9 @@ function VK-Из([string]$клав) {
 $СИН = @{ screen = 'экран'; windows = 'окна'; window = 'окно'; elements = 'элементы'; click = 'клик'; 'нажать' = 'нажми'; 'двойной' = 'двойной';
   'правый' = 'правый'; type = 'печатай'; 'напечатай' = 'печатай'; 'введи' = 'печатай'; keys = 'клавиши'; key = 'клавиши'; 'клавиша' = 'клавиши';
   run = 'запусти'; 'открой' = 'запусти'; ps = 'повершелл'; powershell = 'повершелл'; 'пш' = 'повершелл'; scroll = 'колесо'; 'листай' = 'колесо';
-  drag = 'тащи'; text = 'текст'; shot = 'снимок'; hover = 'мышь'; 'наведи' = 'мышь'; wait = 'жди'; ping = 'пинг'; type2 = 'впиши' }
+  drag = 'тащи'; 'отчет' = 'отчёт'; report = 'отчёт'; text = 'текст'; shot = 'снимок'; hover = 'мышь'; 'наведи' = 'мышь'; wait = 'жди'; ping = 'пинг'; type2 = 'впиши' }
 $КОМАНДЫ = @('экран', 'снимок', 'окна', 'окно', 'элементы', 'текст', 'нажми', 'впиши', 'клик', 'двойной', 'правый', 'мышь', 'тащи', 'колесо',
-  'печатай', 'клавиши', 'запусти', 'повершелл', 'жди', 'пинг', 'укажи')
+  'печатай', 'клавиши', 'запусти', 'повершелл', 'жди', 'пинг', 'укажи', 'отчёт')
 function Кадр($р) { # снимок после шага (агент смотрит сам, Ильнуру не уходит)
   Start-Sleep -Milliseconds 550
   $р.снимок = 'data:image/jpeg;base64,' + (Снимок-Б64); $р.кадр = $true
@@ -893,6 +1146,7 @@ function Описать-Активное {
   if ($null -eq $о) { return 'активного окна нет (рабочий стол)' }
   return ('активно «' + $о.заголовок + '» (' + $о.процесс + ')')
 }
+function Кнопки-Эл([long]$h) { return @(W-Кнопки $h | ForEach-Object { @{ имя = $_.имя; тип = 'Button'; x = $_.x; y = $_.y; w = $_.w; h = $_.h; пароль = $false; вкл = $true; знач = ''; эл = $null } }) }
 function Эл-По([string]$ц) { # номер из последних `элементы` или часть надписи
   $спис = @($Сост.элементы)
   if ($ц -match '^\d+$') {
@@ -900,7 +1154,11 @@ function Эл-По([string]$ц) { # номер из последних `элем
     if ($н -lt 1 -or $н -gt $спис.Count) { throw "нет элемента [$ц] — сначала ``система элементы`` (номера меняются после каждого списка)" }
     return $спис[$н - 1]
   }
-  if (-not $спис.Count) { $Сост.элементы = @((W-Элементы ([long](W-Активное).h)).список); $спис = @($Сост.элементы) }
+  if (-not $спис.Count) {
+    $акт2 = [long](W-Активное).h; $Сост.элементы = @((W-Элементы $акт2).список)
+    if ($Касса -and -not $Сост.элементы.Count) { $Сост.элементы = @(Кнопки-Эл $акт2) }
+    $спис = @($Сост.элементы)
+  }
   $ч = Чисто $ц
   $эл = $спис | Where-Object { (Чисто $_.имя) -eq $ч } | Select-Object -First 1
   if (-not $эл) { $эл = $спис | Where-Object { (Чисто $_.имя).Contains($ч) } | Select-Object -First 1 }
@@ -994,6 +1252,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
       К-Окну $акт $false
       $найдено = W-Элементы ([long]$акт.h)
       $все = @($найдено.список)
+      if ($Касса -and $что -eq 'элементы' -and -not $все.Count) { $все = @(Кнопки-Эл ([long]$акт.h)) }
       if ($что -eq 'текст') {
         $строки = @($все | ForEach-Object { $т = $_.имя; if ($_.знач -and $_.знач -ne $_.имя) { $т = ($т + ' ' + $_.знач).Trim() }; $т } | Where-Object { $_ })
         $всё = ($строки -join "`n")
@@ -1182,6 +1441,11 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
       return @{ текст = ('🖱 Мышь — к месту на странице @' + (ВКадр $x $y) + '.') }
     }
     'повершелл' { return (ПШ ($р -join ' ') $да) }
+    'отчёт' {
+      if (-not $Касса) { throw '«отчёт» — только на компьютере кассы: `браузер пк --комп касса система отчёт`' }
+      $Сост.элементы = @()
+      return (Касса-Отчёт $р)
+    }
   }
 }
 
