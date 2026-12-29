@@ -16,7 +16,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.4'
+$ВЕРСИЯ = '1.5'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -70,9 +70,13 @@ $КАССА_РЕШАЮЩИЕ = '^(ок|ok|да|yes|применить|запис
 $КАССА_КЛАВИШИ = '^(esc|escape|tab|таб|shift\+tab|up|down|left|right|вверх|вниз|влево|вправо|pageup|pagedown|pgup|pgdn|home|end|f5|ctrl\+f|ctrl\+home|ctrl\+end)$'
 $КАССА_СИСТЕМНЫЕ = '(^|\+)(win|вин|пуск|printscreen|apps|menu)(\+|$)|^alt\+(tab|esc|escape|space|пробел)$|^ctrl\+(esc|escape|shift\+esc|shift\+escape|alt\+.*)$|^alt\+ctrl'
 function Касса-Имена { return ((@($Касса.программы) | ForEach-Object { [string]$_.название } | Where-Object { $_ }) -join ', ') }
+# это кассой не бывает, даже если попало в kassa.json: через браузер, проводник или удалённый доступ открылось бы всё остальное
+$КАССА_НЕ_КАССА = '^(chrome|msedge|yandex|browser|firefox|opera|iexplore|explorer|cmd|powershell|powershell_ise|pwsh|windowsterminal|wt|conhost|regedit|mmc|taskmgr|' +
+  'mstsc|msrdc|anydesk|teamviewer.*|rustdesk|rudesktop.*|aeroadmin|ammyy.*|aa_v3|assistant|assistantui|radmin|rutview|rfusclient|vncviewer|tvnviewer|supremo|getscreen|quickassist|dwagent|remoting_.*)$'
 function Касса-Свой($о) { # окно программы из списка (в том числе её окно выбора файлов)
   if ($null -eq $о) { return $false }
   $п = Чисто $о.процесс
+  if ($п -match $КАССА_НЕ_КАССА) { return $false }
   return [bool]($п -and @(@($Касса.программы) | ForEach-Object { Чисто $_.процесс }) -contains $п)
 }
 function Касса-Файлы($о) { return [bool]($null -ne $о -and $о.класс -eq '#32770' -and (Чисто $о.заголовок) -match $КАССА_ФАЙЛЫ) }
@@ -269,6 +273,20 @@ namespace RukiPc {
     public static Okno At(int x, int y) {
       POINT p; p.X = x; p.Y = y; IntPtr h = WindowFromPoint(p); if (h == IntPtr.Zero) return null;
       IntPtr k = GetAncestor(h, 2); return Info(k == IntPtr.Zero ? h : k);
+    }
+    [DllImport("user32.dll", SetLastError = true)] static extern IntPtr OpenInputDesktop(uint f, bool inherit, uint access);
+    [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr h);
+    [DllImport("wtsapi32.dll", SetLastError = true)] static extern bool WTSQuerySessionInformation(IntPtr srv, int sess, int cls, out IntPtr buf, out uint bytes);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+    // 0 — экран виден, 1 — заблокирован (или окно разрешения Windows), 2 — сеанс отключён, 3 — виден, но сюда подключены по удалённому рабочему столу
+    public static int Session() {
+      try {
+        IntPtr b; uint n;
+        if (WTSQuerySessionInformation(IntPtr.Zero, -1, 8, out b, out n)) { int s = n >= 4 ? Marshal.ReadInt32(b) : 0; WTSFreeMemory(b); if (s == 4) return 2; }
+      } catch (Exception) { }
+      try { IntPtr d = OpenInputDesktop(0, false, 1); if (d == IntPtr.Zero) return 1; CloseDesktop(d); } catch (Exception) { }
+      try { if (SystemInformation.TerminalServerSession) return 3; } catch (Exception) { }
+      return 0;
     }
     public static int Idle() { // сколько секунд человек не трогал мышь и клавиатуру
       LASTINPUT i = new LASTINPUT(); i.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUT)); if (!GetLastInputInfo(ref i)) return 0;
@@ -504,6 +522,14 @@ function W-ОкноТочки([int]$x, [int]$y) { # чьё окно под то�
   return (Окно-Из (@($ф.окна) | Where-Object { [int]$_.w -and $x -ge [int]$_.x -and $x -lt [int]$_.x + [int]$_.w -and $y -ge [int]$_.y -and $y -lt [int]$_.y + [int]$_.ht } | Select-Object -First 1))
 }
 function W-Простой { if ($Тест) { $ф = Фейк; if ($null -ne $ф.простой) { return [int]$ф.простой }; return 9999 }; return [RukiPc.W]::Idle() }
+function W-Сеанс { if ($Тест) { $ф = Фейк; if ($null -ne $ф.сеанс) { return [int]$ф.сеанс }; return 0 }; return [RukiPc.W]::Session() }
+# 29.12: экран заблокирован или удалённый рабочий стол закрыли — окна Windows не рисует, снимок был бы чёрным, а нажатия уходили бы в никуда
+function Сеанс-Проверить([string]$что) {
+  if ($что -in @('жди', 'пинг', 'повершелл')) { return }
+  $с = W-Сеанс
+  if ($с -eq 1) { throw '🔒 Экран компьютера заблокирован (или Windows ждёт разрешения) — ничего не видно и не нажать. Пусть за ним войдут в Windows; пароль здесь не вводим.' }
+  if ($с -eq 2) { throw '🔌 К этому компьютеру подключались удалённо и отключились — рабочий стол закрыт, ничего не видно. Пусть за ним войдут в Windows или подключатся снова.' }
+}
 function W-Спросить([string]$т) { # 1 — можно, 0 — не сейчас, -1 — не ответил
   if ($Тест) { Действие 'вопрос человеку'; $ф = Фейк; if ($null -ne $ф.человек) { return [int]$ф.человек }; return -1 }
   return [RukiPc.W]::Ask('Помощник кассы', $т, 'Можно', 'Не сейчас', 40)
@@ -911,6 +937,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
   if ($что -eq 'пинг') { return @{ текст = ("🖥 Программа Windows Рук $ВЕРСИЯ на связи" + $(if ($Тест) { ' (проверка)' } else { ' · ' + [Environment]::OSVersion.VersionString })); версия = $ВЕРСИЯ } }
   Размер
   $Сост.последнее = [datetime]::Now
+  Сеанс-Проверить $что
   W-Плашка $true
   $акт = W-Активное
   if ($Касса) { Касса-Проверить $что $р $акт $да; Касса-Человек $что; if (-not (Касса-Наше $акт)) { $акт = $null } }
@@ -1164,7 +1191,8 @@ function Касса-Человек([string]$что) {
   $т = [datetime]::Now
   if ($Сост.позжеДо -and $т -lt $Сост.позжеДо) { throw ('🙋 Человек за компьютером попросил не сейчас — до ' + $Сост.позжеДо.ToString('HH:mm') + ' не беспокою.') }
   if ($Сост.сеансДо -and $т -lt $Сост.сеансДо) { $Сост.сеансДо = $т.AddMinutes(5); return }
-  if ((W-Простой) -lt 120) {
+  # подключены по удалённому рабочему столу (калькулятор из дома) — тишина 2 минуты ещё не «никого»: спрашиваем, пока не прошло 15
+  if ((W-Простой) -lt $(if ((W-Сеанс) -eq 3) { 900 } else { 120 })) {
     $о = W-Спросить ('Помощник кассы хочет поработать в программе «' + (Касса-Имена) + '» несколько минут: мышь будет двигаться сама.' + "`n`n" +
       'В другие программы, файлы и почту он не заходит. Остановить в любой момент — мышь в левый верхний угол экрана.')
     if ($о -ne 1) {

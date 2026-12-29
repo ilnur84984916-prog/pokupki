@@ -26,7 +26,9 @@ function Конец([int]$код) { if (-not $Проба) { Read-Host 'Нажм�
 
 # 1. какая программа — кассовая: выбирают из открытых окон, поэтому откройте её заранее
 $НЕЛЬЗЯ = '^(chrome|msedge|yandex|browser|firefox|opera|iexplore|explorer|cmd|powershell|powershell_ise|pwsh|windowsterminal|wt|conhost|regedit|mmc|' +
-          'taskmgr|outlook|thunderbird|telegram|whatsapp|winword|excel|notepad|applicationframehost|systemsettings|textinputhost|1cv8|1cv8c|1cestart)$'
+          'taskmgr|outlook|thunderbird|telegram|whatsapp|winword|excel|notepad|applicationframehost|systemsettings|textinputhost|1cv8|1cv8c|1cestart|' +
+          'mstsc|msrdc|anydesk|teamviewer.*|rustdesk|rudesktop.*|aeroadmin|ammyy.*|aa_v3|assistant|assistantui|radmin|rutview|rfusclient|vncviewer|tvnviewer|' +
+          'supremo|getscreen|quickassist|dwagent|remoting_.*)$'
 function Окна {
   if ($env:KASSA_OKNA) { return @(Get-Content -LiteralPath $env:KASSA_OKNA -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) }
   return @(Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object {
