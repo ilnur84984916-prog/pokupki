@@ -127,7 +127,7 @@
     const дело = (async () => {
       const л = await библиотека();
       const холст = await л.domToCanvas(document.documentElement, { width: ш, height: в, scale: мера, timeout: 6000, backgroundColor: getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' ? '#ffffff' : getComputedStyle(document.body).backgroundColor,
-        filter: (n) => n !== дом && !(n.nodeType === 1 && /^(IFRAME|VIDEO|OBJECT)$/.test(n.tagName)),
+        filter: (n) => n !== дом && !(n.nodeType === 1 && /^(IFRAME|VIDEO|OBJECT|NOSCRIPT)$/.test(n.tagName)),
         style: { transform: `translate(${-x0}px, ${-y0}px)`, transformOrigin: '0 0', width: document.documentElement.scrollWidth + 'px', height: document.documentElement.scrollHeight + 'px', overflow: 'visible' },
         onCloneEachNode: (n) => { if (n.nodeType === 1 && n.style && n.style.position === 'fixed') { const было = n.style.transform && n.style.transform !== 'none' ? ' ' + n.style.transform : ''; n.style.transform = `translate(${x0}px, ${y0}px)` + было; } } });
       if (r) { const c = холст.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = '#ffffff'; c.lineWidth = 7 * мера; const п = [(r.left - 3) * мера, (r.top - 3) * мера, (r.width + 6) * мера, (r.height + 6) * мера]; c.strokeRect(...п); c.strokeStyle = '#e5262b'; c.lineWidth = 4 * мера; c.strokeRect(...п); }
