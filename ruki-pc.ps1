@@ -16,7 +16,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.8'
+$ВЕРСИЯ = '1.9'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -42,7 +42,7 @@ $СЕКРЕТЫ = 'credential|securestring|password|парол|secret|секре
            '\.kdbx|wallet|cookies|login data|\.n8nkey|writer_secret|dpapi|protectdata|wlan|wi-?fi.*key|netsh'
 
 # Имена переменных PowerShell не различают регистр: $сост в функции затёр бы это состояние — локальные называть иначе.
-$Сост = @{ x0 = 0; y0 = 0; w = 0; h = 0; масштаб = 1.0; окна = @(); элементы = @(); стопДо = [datetime]::MinValue; последнее = [datetime]::Now }
+$Сост = @{ x0 = 0; y0 = 0; w = 0; h = 0; масштаб = 1.0; окна = @(); элементы = @(); стопДо = [datetime]::MinValue; последнее = [datetime]::Now; сеансДо = $null; позжеДо = $null; позжеОтказ = $false }
 $Script:Действия = New-Object System.Collections.Generic.List[string]
 
 # ───────────────────────────── 🧾 «Помощник кассы»: только программы из kassa.json ─────────────────────────────
@@ -305,6 +305,20 @@ namespace RukiPc {
 
   public class Okno { public long H; public string Title; public string Proc; public string Cls; public int X; public int Y; public int W; public int Ht; public bool Min; }
 
+  // 🙋 1.9 (29.12): свои нажатия — не человек. Windows помнит только время последнего ввода, а чей он — не говорит (наши SendInput тоже
+  // в счёт). Поэтому перед каждым своим нажатием смотрим, не было ли ввода позже нашего прошлого: был — это человек.
+  public static class Kto {
+    static uint own, man; static bool ownSet, manSet;
+    public static void See(uint last) { if (ownSet && unchecked((int)(last - own)) <= 50) return; man = last; manSet = true; }
+    public static void Own(uint now) { own = now; ownSet = true; }
+    public static int Idle(uint last, uint now) { See(last); return manSet ? (int)(unchecked(now - man) / 1000) : 0; }
+    public static string Save() { return ownSet && manSet ? own + ";" + man : ""; }
+    public static void Load(string s) {
+      string[] p = (s ?? "").Split(';'); uint a, b;
+      if (p.Length == 2 && uint.TryParse(p[0], out a) && uint.TryParse(p[1], out b)) { own = a; man = b; ownSet = manSet = true; }
+    }
+  }
+
   public class Over : Form {
     public Over() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; }
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -513,10 +527,12 @@ namespace RukiPc {
       try { if (SystemInformation.TerminalServerSession) return 3; } catch (Exception) { }
       return 0;
     }
-    public static int Idle() { // сколько секунд человек не трогал мышь и клавиатуру
-      LASTINPUT i = new LASTINPUT(); i.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUT)); if (!GetLastInputInfo(ref i)) return 0;
-      return (int)(unchecked((uint)Environment.TickCount - i.dwTime) / 1000);
+    static uint Now() { return unchecked((uint)Environment.TickCount); }
+    static uint LastIn() { // когда был последний ввод — чей угодно; Windows не ответила — считаем, что сейчас
+      LASTINPUT i = new LASTINPUT(); i.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUT)); return GetLastInputInfo(ref i) ? i.dwTime : Now();
     }
+    static void Send(INPUT[] i) { Kto.See(LastIn()); SendInput((uint)i.Length, i, Marshal.SizeOf(typeof(INPUT))); Kto.Own(Now()); }
+    public static int Idle() { uint l = LastIn(); return Kto.Idle(l, Now()); } // сколько секунд ЧЕЛОВЕК не трогал мышь и клавиатуру
     // вопрос человеку за компьютером: 1 — можно, 0 — не сейчас, -1 — не ответил
     public static int Ask(string title, string text, string yes, string no, int sec) {
       int ans = -1;
@@ -552,18 +568,18 @@ namespace RukiPc {
 
     // Мышь — видно глазом: плавно, ~250 мс
     public static void Move(int x, int y, int ms) {
-      POINT p; GetCursorPos(out p);
+      POINT p; GetCursorPos(out p); Kto.See(LastIn());
       int steps = Math.Max(1, ms / 15);
       for (int i = 1; i <= steps; i++) {
         double t = (double)i / steps; t = t < 0.5 ? 2 * t * t : 1 - Math.Pow(-2 * t + 2, 2) / 2;
         SetCursorPos((int)Math.Round(p.X + (x - p.X) * t), (int)Math.Round(p.Y + (y - p.Y) * t));
         Thread.Sleep(15);
       }
-      SetCursorPos(x, y);
+      SetCursorPos(x, y); Kto.Own(Now());
     }
     static void Mouse(uint flags, int data) {
       INPUT[] i = new INPUT[1]; i[0].type = 0; i[0].u.mi.dwFlags = flags; i[0].u.mi.mouseData = unchecked((uint)data);
-      SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+      Send(i);
     }
     public static void MouseButton(string b, bool down) {
       uint f = b == "right" ? (down ? 0x8u : 0x10u) : b == "middle" ? (down ? 0x20u : 0x40u) : (down ? 0x2u : 0x4u);
@@ -578,7 +594,7 @@ namespace RukiPc {
     public static void Key(ushort vk, bool up) {
       INPUT[] i = new INPUT[1]; i[0].type = 1; i[0].u.ki.wVk = vk; i[0].u.ki.wScan = (ushort)MapVirtualKey(vk, 0);
       i[0].u.ki.dwFlags = (up ? 2u : 0u) | (Ext(vk) ? 1u : 0u);
-      SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+      Send(i);
     }
     public static void Combo(ushort[] vks) {
       for (int i = 0; i < vks.Length; i++) { Key(vks[i], false); Thread.Sleep(25); }
@@ -591,7 +607,7 @@ namespace RukiPc {
         INPUT[] i = new INPUT[2];
         i[0].type = 1; i[0].u.ki.wScan = ch; i[0].u.ki.dwFlags = 0x4;
         i[1] = i[0]; i[1].u.ki.dwFlags = 0x4 | 0x2;
-        SendInput(2, i, Marshal.SizeOf(typeof(INPUT)));
+        Send(i);
         Thread.Sleep(6);
       }
     }
@@ -639,7 +655,7 @@ namespace RukiPc {
       bool att = t != me && AttachThreadInput(me, t, true);
       BringWindowToTop(h); bool ok = SetForegroundWindow(h);
       if (att) AttachThreadInput(me, t, false);
-      if (!ok || GetForegroundWindow() != h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
+      if (!ok || GetForegroundWindow() != h) { Kto.See(LastIn()); keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); Kto.Own(Now()); SetForegroundWindow(h); }
       Thread.Sleep(120);
       return GetForegroundWindow() == h;
     }
@@ -1191,7 +1207,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
   $что = if ($СИН.ContainsKey($сырое)) { $СИН[$сырое] } else { $сырое }
   $р = @($к | Select-Object -Skip 1)
   if ($КОМАНДЫ -notcontains $что) { throw ('не знаю «' + $сырое + '» — система: ' + ($КОМАНДЫ -join ', ')) }
-  if ($что -eq 'пинг') { return @{ текст = ("🖥 Программа Windows Рук $ВЕРСИЯ на связи" + $(if ($Тест) { ' (проверка)' } else { ' · ' + [Environment]::OSVersion.VersionString })); версия = $ВЕРСИЯ } }
+  if ($что -eq 'пинг') { return @{ текст = ("🖥 Программа Windows Рук $ВЕРСИЯ на связи" + $(if ($Тест) { ' (проверка)' } else { ' · ' + [Environment]::OSVersion.VersionString }) + $(if ($Касса) { "`n" + (Касса-КтоЗдесь) } else { '' })); версия = $ВЕРСИЯ } }
   Размер
   $Сост.последнее = [datetime]::Now
   Сеанс-Проверить $что
@@ -1448,24 +1464,57 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
 }
 
 # 🧾 За компьютером человек — сначала спросить его: «Можно / Не сейчас». Разрешил — работаем, пока команды идут (перерыв 5 минут —
-# спросим снова). Никто не трогал мышь две минуты — не спрашиваем.
+# спросим снова). Человек не трогал мышь две минуты — не спрашиваем; свои нажатия в счёт не идут (1.9, Kto).
+function Касса-Людно { # подключены по удалённому рабочему столу (калькулятор из дома) — тишина 2 минуты ещё не «никого»: ждём 15
+  return ((W-Простой) -lt $(if ((W-Сеанс) -eq 3) { 900 } else { 120 }))
+}
+function Касса-Рано { # 29.12: «попросил не сейчас» говорили и тогда, когда кнопку никто не нажимал, — теперь это разные слова
+  $до = $Сост.позжеДо.ToString('HH:mm')
+  if ($Сост.позжеОтказ) { return "🙋 Человек за компьютером ответил «Не сейчас» — до $до не беспокою." }
+  return "🙋 На вопрос «Можно?» на экране никто не ответил — до $до не переспрашиваю, потом спрошу снова. Это не отказ: «Не сейчас» не нажимали."
+}
 function Касса-Человек([string]$что) {
   if ($что -in @('пинг', 'жди', 'окна')) { return }
   $т = [datetime]::Now
-  if ($Сост.позжеДо -and $т -lt $Сост.позжеДо) { throw ('🙋 Человек за компьютером попросил не сейчас — до ' + $Сост.позжеДо.ToString('HH:mm') + ' не беспокою.') }
+  if ($Сост.позжеДо -and $т -lt $Сост.позжеДо) { throw (Касса-Рано) }
   if ($Сост.сеансДо -and $т -lt $Сост.сеансДо) { $Сост.сеансДо = $т.AddMinutes(5); return }
-  # подключены по удалённому рабочему столу (калькулятор из дома) — тишина 2 минуты ещё не «никого»: спрашиваем, пока не прошло 15
-  if ((W-Простой) -lt $(if ((W-Сеанс) -eq 3) { 900 } else { 120 })) {
+  if (Касса-Людно) {
     $о = W-Спросить ('Помощник кассы хочет поработать в программе «' + (Касса-Имена) + '» несколько минут: мышь будет двигаться сама.' + "`n`n" +
       'В другие программы, файлы и почту он не заходит. Остановить в любой момент — мышь в левый верхний угол экрана.')
     if ($о -ne 1) {
+      $Сост.позжеОтказ = ($о -eq 0)
       $Сост.позжеДо = [datetime]::Now.AddMinutes($(if ($о -eq 0) { 15 } else { 3 }))
       Запись $(if ($о -eq 0) { 'человек: не сейчас' } else { 'человек не ответил' })
-      throw $(if ($о -eq 0) { '🙋 Человек за компьютером ответил «Не сейчас» — подожди 15 минут или скажи Ильнуру.' } else { '🙋 За компьютером работают, на вопрос «Можно?» не ответили — повтори через несколько минут.' })
+      throw (Касса-Рано)
     }
     Запись 'человек: можно'
   }
   $Сост.сеансДо = [datetime]::Now.AddMinutes(5)
+}
+function Касса-КтоЗдесь { # для `система пинг`: есть ли за компьютером человек и спросит ли Помощник, если начать сейчас
+  $сек = W-Простой; $сн = W-Сеанс; $т = [datetime]::Now
+  $давно = if ($сек -lt 60) { "$сек сек" } elseif ($сек -lt 7200) { ('' + [int][Math]::Floor($сек / 60) + ' мин') } else { 'больше ' + [int][Math]::Floor($сек / 3600) + ' ч' }
+  $связьТ = if ($сн -eq 3) { 'сюда подключены по удалённому рабочему столу Windows' } elseif ($сн -eq 2) { 'удалённый рабочий стол закрыт — экрана нет' } elseif ($сн -eq 1) { 'экран заблокирован' } else { 'по удалённому рабочему столу Windows не подключены' }
+  $дальше = if ($Сост.позжеДо -and $т -lt $Сост.позжеДо) { Касса-Рано } elseif ($Сост.сеансДо -and $т -lt $Сост.сеансДо) { 'Работаю: до ' + $Сост.сеансДо.ToString('HH:mm') + ' спрашивать «Можно?» не буду, каждая команда продлевает.' } elseif (Касса-Людно) { 'Начнём сейчас — сначала спрошу «Можно?» на экране.' } else { 'Начнём сейчас — спрашивать не буду, за компьютером никого.' }
+  return ("🙋 Человек не трогал мышь и клавиатуру $давно (мои нажатия не в счёт); $связьТ. AnyDesk, TeamViewer и похожие не распознаю: кто работает через них, для меня — человек за столом.`n" + $дальше)
+}
+# 1.9: перезапуск ради новой версии — той же работе не конец. «Можно», «не сейчас» и чьё было последнее нажатие уходят новой программе
+# (через окружение запуска: в файлах не остаётся). Дольше обычного не верим: «можно» — 5 минут, «не сейчас» — 15.
+function Касса-Запомнить {
+  $т = [datetime]::Now
+  $срокТ = { param($д) if ($д -and $т -lt $д) { ([datetime]$д).ToString('s') } else { '' } }
+  $env:RUKI_KASSA_PAMYAT = ((& $срокТ $Сост.сеансДо), (& $срокТ $Сост.позжеДо), $(if ($Сост.позжеОтказ) { '1' } else { '' }), $(if ($Тест) { '' } else { [RukiPc.Kto]::Save() })) -join '|'
+}
+function Касса-Вспомнить {
+  $память = [string]$env:RUKI_KASSA_PAMYAT; $env:RUKI_KASSA_PAMYAT = $null
+  if (-not $память) { return }
+  try {
+    $части = @($память -split '\|'); $т = [datetime]::Now
+    if ($части.Count -ne 4) { return }
+    if ($части[0]) { $когда = [datetime]::Parse($части[0], [Globalization.CultureInfo]::InvariantCulture); if ($когда -gt $т -and $когда -le $т.AddMinutes(5)) { $Сост.сеансДо = $когда } }
+    if ($части[1]) { $когда = [datetime]::Parse($части[1], [Globalization.CultureInfo]::InvariantCulture); if ($когда -gt $т -and $когда -le $т.AddMinutes(15)) { $Сост.позжеДо = $когда; $Сост.позжеОтказ = ($части[2] -eq '1') } }
+    if (-not $Тест) { [RukiPc.Kto]::Load($части[3]) }
+  } catch { Запись ('память прошлого запуска: ' + $_.Exception.Message) }
 }
 
 function Обработать($з) {
@@ -1555,20 +1604,25 @@ function Касса-Обновить { # раз в час: программа н
   [IO.File]::WriteAllBytes($я, $б); Запись 'обновился со страницы — перезапускаюсь'
   return $true
 }
+function Касса-Тихо([datetime]$срок) { # посреди работы не обновляемся (29.12 в 19:54 так потеряли «можно»): 5 минут без команд, но ждём не дольше часа
+  return (([datetime]::Now - $Сост.последнее).TotalMinutes -ge 5 -or [datetime]::Now -gt $срок.AddHours(1))
+}
 function Касса-Цикл {
   $один = New-Object Threading.Mutex($false, 'Local\PomoshchnikKassy')
   if (-not $Тест -and -not $один.WaitOne(0)) { return }              # уже запущен
   try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
   Add-Type -AssemblyName System.Net.Http
   $Script:Сеть = New-Object System.Net.Http.HttpClient; $Script:Сеть.Timeout = [TimeSpan]::FromSeconds(90)
-  Запись ("старт $ВЕРСИЯ · работает только в: " + (Касса-Имена)); Касса-Значок
+  Запись ("старт $ВЕРСИЯ · работает только в: " + (Касса-Имена)); Касса-Вспомнить; Касса-Значок
   $обновлять = [datetime]::Now.AddMinutes(10); $срыв = 0; $круг = 0; $заново = $false
+  # проверка: «обновляться пора, последняя команда была N минут назад»
+  if ($Тест -and $env:RUKI_KASSA_OBNOVIT) { $обновлять = [datetime]::Now.AddSeconds(-1); $Сост.последнее = [datetime]::Now.AddMinutes(-[int]$env:RUKI_KASSA_OBNOVIT) }
   try {
     while ($true) {
       if ($env:RUKI_KASSA_KRUGOV -and $круг -ge [int]$env:RUKI_KASSA_KRUGOV) { break }
       $круг++
       if ($Сост.паузаДо -and [datetime]::Now -lt $Сост.паузаДо) { Касса-Тик; Start-Sleep -Milliseconds 200; $круг--; continue }
-      if (-not $Тест -and [datetime]::Now -gt $обновлять) { $обновлять = [datetime]::Now.AddHours(1); try { if (Касса-Обновить) { $заново = $true; break } } catch { Запись ('обновление: ' + $_.Exception.Message) } }
+      if ([datetime]::Now -gt $обновлять -and (Касса-Тихо $обновлять)) { $обновлять = [datetime]::Now.AddHours(1); try { if (Касса-Обновить) { $заново = $true; break } } catch { Запись ('обновление: ' + $_.Exception.Message) } }
       try {
         $о = Касса-Запрос @{ оп = 'взять'; ждать = 20 } 28000
         $срыв = 0
@@ -1587,7 +1641,7 @@ function Касса-Цикл {
     if (-not $Тест) { W-Плашка $false; [RukiPc.W]::TrayHide() }
     try { $один.ReleaseMutex() } catch { }; $один.Dispose()
   }
-  if ($заново) { Start-Process wscript.exe -ArgumentList ('"' + (Join-Path $Папка 'pomoshchnik.vbs') + '"') }
+  if ($заново) { Касса-Запомнить; if ($Тест) { Запись ('перезапуск · ' + $env:RUKI_KASSA_PAMYAT); return }; Start-Process wscript.exe -ArgumentList ('"' + (Join-Path $Папка 'pomoshchnik.vbs') + '"') }
 }
 function Касса-Ждать([int]$сек) { if ($Тест) { return }; $ч = [Diagnostics.Stopwatch]::StartNew(); while ($ч.Elapsed.TotalSeconds -lt $сек) { Касса-Тик; Start-Sleep -Milliseconds 200 } }
 if ($Аргументы -contains 'kassa') {
