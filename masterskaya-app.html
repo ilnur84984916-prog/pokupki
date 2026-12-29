@@ -1254,7 +1254,7 @@ function слить(т, o, до) {
     const старые = т.строки.filter((x) => +x.id < мин);
     if (!старые.length) т.ещё = !!o.ещё;
     т.строки = старые.concat(новые);
-    т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0; т.с = +o.с || 0; т.быстро = !!o.быстро;
+    т.занята = !!o.занята; т.статус = o.статус || ''; т.ждут = +o.ждут || 0; т.с = +o.с || 0; т.быстро = !!o.быстро; if (o.зам) ЗАМЕЧАНИЯ = String(o.зам);
     т.рядом = o.рядом && o.рядом.ид ? o.рядом : null;       // 🗂 студия занята другим проектом — каким
     т.съёмка = o.съёмка && o.съёмка.имя !== undefined ? o.съёмка : null;      // 🎬 2.19: ролик этой темы снимается
     т.пауза = o.пауза && +o.пауза.до ? o.пауза : null;      // ⏸ 23.12: у Claude лимит, отвечать некому — до какого часа
@@ -3234,6 +3234,24 @@ window.onPomoBack = function () {
   return false;
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!скрытС) скрытС = Date.now(); } else вернулись(); });
+
+// ✏️ 29.12: ссылка на сайт студии из листа открывается с ключом замечаний — на сайте появится «✏️» (studio-zam.js). Адрес в ленте
+// остаётся чистым: ключ дописываем на миг нажатия, чтобы он не ушёл в скопированной или пересланной ссылке.
+let ЗАМЕЧАНИЯ = '';
+const САЙТЫ_СТУДИЙ = 'https://ilnur84984916-prog.github.io/studio/';
+function сЗамечаниями(адрес, ключ) {
+  if (!ключ || !String(адрес).startsWith(САЙТЫ_СТУДИЙ) || String(адрес).includes('#zam=')) return адрес;
+  const [до, ...хэш] = String(адрес).split('#');
+  return до + '#zam=' + ключ + (хэш.length ? '~' + encodeURIComponent('#' + хэш.join('#')) : '');
+}
+window.addEventListener('click', (e) => {
+  const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a) return;
+  const был = a.getAttribute('href'), стал = сЗамечаниями(был, ЗАМЕЧАНИЯ);
+  if (стал === был) return;
+  a.setAttribute('href', стал);
+  setTimeout(() => a.setAttribute('href', был), 400);
+}, true);
 
 // ——— нажатия ———
 document.addEventListener('click', (e) => {
