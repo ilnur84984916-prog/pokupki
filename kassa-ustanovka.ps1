@@ -13,7 +13,8 @@ $Корень = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [Environment
 $Dir = Join-Path $Корень 'PomoshchnikKassy'
 $Утф = New-Object Text.UTF8Encoding($false)
 function Скажи([string]$т, [string]$цвет = 'Gray') { Write-Host $т -ForegroundColor $цвет }
-function Спроси([string]$т, [string]$проба) { if ($Проба) { return [string][Environment]::GetEnvironmentVariable($проба) }; return [string](Read-Host $т) }
+# параметр зовётся не «проба»: имена не различают регистр, и он закрыл бы собой признак $Проба — так 29.12 вопросов не было ни одного
+function Спроси([string]$т, [string]$перем) { if ($Проба) { return [string][Environment]::GetEnvironmentVariable($перем) }; return [string](Read-Host $т) }
 function Конец([int]$код) { if (-not $Проба) { Read-Host 'Нажмите Enter, чтобы закрыть окно' | Out-Null }; exit $код }
 
 Скажи '🧾 Помощник кассы — установка' 'Cyan'
@@ -48,12 +49,13 @@ for ($раз = 0; $раз -lt 5 -and -not $Выбор.Count; $раз++) {
   $о = Спроси 'Номер программы кассы (две — через запятую; нет в списке — откройте её и нажмите Enter)' 'KASSA_NOMER'
   $Выбор = @($о -split '[,\s]+' | Where-Object { $_ -match '^\d+$' -and [int]$_ -ge 1 -and [int]$_ -le $Можно.Count } | Select-Object -Unique -First 3 | ForEach-Object { $Можно[[int]$_ - 1] })
   if ($Проба -and -not $Выбор.Count) { Конец 1 }
+  if (-not $Выбор.Count -and ([string]$о).Trim()) { Скажи 'Такого номера в списке нет — впишите цифру, которая стоит перед программой.' 'Yellow' }
 }
 if (-not $Выбор.Count) { Скажи '❌ Программа не выбрана — ничего не поставлено.' 'Red'; Конец 1 }
 $Программы = @($Выбор | ForEach-Object {
-  $имя = ([string]$_.название -split ' [-—–:|\[(] ?')[0].Trim(); if ($имя.Length -lt 3) { $имя = [string]$_.название }
-  if ($имя.Length -gt 40) { $имя = $имя.Substring(0, 40) }
-  @{ процесс = [string]$_.процесс; название = $имя; путь = [string]$_.путь } })
+  $назв = ([string]$_.название -split ' [-—–:|\[(] ?')[0].Trim(); if ($назв.Length -lt 3) { $назв = [string]$_.название }
+  if ($назв.Length -gt 40) { $назв = $назв.Substring(0, 40) }
+  @{ процесс = [string]$_.процесс; название = $назв; путь = [string]$_.путь } })
 
 # 2. программа Помощника — со страницы
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null

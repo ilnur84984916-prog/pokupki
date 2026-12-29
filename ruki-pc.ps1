@@ -16,7 +16,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.5'
+$ВЕРСИЯ = '1.6'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -495,7 +495,7 @@ function W-Мышь([int]$x, [int]$y) { if ($Тест) { $Script:ФейкМыш�
 function W-Кнопка([string]$к, [bool]$вниз) { if ($Тест) { Действие ("кнопка $к " + $(if ($вниз) { 'вниз' } else { 'вверх' })); return }; [RukiPc.W]::MouseButton($к, $вниз) }
 function W-Клик([string]$к, [int]$раз) { if ($Тест) { Действие "клик $к x$раз"; return }; [RukiPc.W]::Click($к, $раз) }
 function W-Колесо([int]$щелчков) { if ($Тест) { Действие "колесо $щелчков"; return }; [RukiPc.W]::Wheel($щелчков) }
-function W-Клавиши([int[]]$vk) { if ($Тест) { Действие ('клавиши ' + (($vk | ForEach-Object { '{0:X2}' -f $_ }) -join '+')); return }; [RukiPc.W]::Combo([uint16[]]$vk) }
+function W-Клавиши([int[]]$коды) { if ($Тест) { Действие ('клавиши ' + (($коды | ForEach-Object { '{0:X2}' -f $_ }) -join '+')); return }; [RukiPc.W]::Combo([uint16[]]$коды) }
 function W-Печать([string]$т) { if ($Тест) { Действие ('печать ' + $т.Length + ' зн.'); return }; [RukiPc.W]::TypeText($т) }
 function W-Волна([int]$x, [int]$y) { if ($Тест) { Действие "волна $x,$y"; return }; try { [RukiPc.W]::Ripple($x, $y) } catch { } }
 function W-Плашка([bool]$вкл) {
@@ -670,11 +670,12 @@ function Размер {
   $Сост.x0 = [int]$э[0]; $Сост.y0 = [int]$э[1]; $Сост.w = [int]$э[2]; $Сост.h = [int]$э[3]
   $Сост.масштаб = [Math]::Min(1.0, [Math]::Min($КАДР_Ш / [double]$Сост.w, $КАДР_В / [double]$Сост.h))
 }
-function ВЭкран([string]$X, [string]$Y) { # пиксели кадра → точка экрана
-  if ($X -notmatch '^\d+$' -or $Y -notmatch '^\d+$') { throw 'нужны X и Y — пиксели последнего кадра `система экран`: `система клик 640 300`' }
+# Параметры — не X и Y: имена не различают регистр, $x осталась бы строкой, и «200» было бы меньше 2 — щелчок уходил в угол (до 1.6, 29.12)
+function ВЭкран([string]$кадрX, [string]$кадрY) { # пиксели кадра → точка экрана
+  if ($кадрX -notmatch '^\d+$' -or $кадрY -notmatch '^\d+$') { throw 'нужны X и Y — пиксели последнего кадра `система экран`: `система клик 640 300`' }
   $кш = [int][Math]::Round($Сост.w * $Сост.масштаб); $кв = [int][Math]::Round($Сост.h * $Сост.масштаб)
-  if ([int]$X -ge $кш -or [int]$Y -ge $кв) { throw "точка $X,$Y за краем кадра ${кш}×${кв}" }
-  $x = [int][Math]::Round($Сост.x0 + [int]$X / $Сост.масштаб); $y = [int][Math]::Round($Сост.y0 + [int]$Y / $Сост.масштаб)
+  if ([int]$кадрX -ge $кш -or [int]$кадрY -ge $кв) { throw "точка $кадрX,$кадрY за краем кадра ${кш}×${кв}" }
+  $x = [int][Math]::Round($Сост.x0 + [int]$кадрX / $Сост.масштаб); $y = [int][Math]::Round($Сост.y0 + [int]$кадрY / $Сост.масштаб)
   if ($x -le 2 -and $y -le 2) { $x = 3; $y = 3 }          # угол экрана — это «стоп» Ильнура
   return @($x, $y)
 }
