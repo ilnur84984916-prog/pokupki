@@ -11,7 +11,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.2'
+$ВЕРСИЯ = '1.3'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -142,7 +142,9 @@ namespace RukiPc {
       int ow = Math.Max(1, (int)Math.Round(r.Width * s)), oh = Math.Max(1, (int)Math.Round(r.Height * s));
       using (Bitmap full = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) {
         using (Graphics g = Graphics.FromImage(full)) {
-          g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
+          // 1.3 (29.12, заявка «Агента» 20.12): вместе с CaptureBlt .NET Windows отвечал «invalid for Enum type CopyPixelOperation» —
+          // снимка не было ни на одном компьютере. SourceCopy и так берёт готовую картинку рабочего стола.
+          g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy);
           POINT p; GetCursorPos(out p);
           DrawCursor(g, p.X - r.X, p.Y - r.Y, (float)Math.Max(1.0, 1.0 / Math.Max(s, 0.3)));
         }
@@ -455,7 +457,18 @@ function W-Значение($эл, [string]$т) { # вписать значен�
 }
 function W-Запустить([string]$что, [string]$арг) {
   if ($Тест) { Действие ("запуск $что" + $(if ($арг) { " $арг" } else { '' })); return }
-  if ($арг) { Start-Process -FilePath $что -ArgumentList $арг } else { Start-Process -FilePath $что }
+  # 1.3: запуск — в соседнем потоке, а мы тем временем обрабатываем сообщения Windows и не ждём дольше 10 с: `запусти mspaint`
+  # дважды подвешивал программу (заявка «Агента» 20.12), а тот же запуск через `повершелл` проходил сразу
+  $место = [RunspaceFactory]::CreateRunspace(); $место.ApartmentState = 'STA'; $место.ThreadOptions = 'ReuseThread'; $место.Open()
+  $ps = [PowerShell]::Create(); $ps.Runspace = $место
+  $null = $ps.AddCommand('Start-Process').AddParameter('FilePath', $что).AddParameter('ErrorAction', 'Stop')
+  if ($арг) { $null = $ps.AddParameter('ArgumentList', $арг) }
+  $ar = $ps.BeginInvoke(); $часы = [Diagnostics.Stopwatch]::StartNew()
+  while (-not $ar.AsyncWaitHandle.WaitOne(50)) {
+    W-Насос
+    if ($часы.Elapsed.TotalSeconds -gt 10) { Запись "запуск ${что}: Windows не ответила за 10 с, не жду"; return }   # поток доделает сам
+  }
+  try { $null = $ps.EndInvoke($ar) } finally { $ps.Dispose(); $место.Dispose() }
 }
 
 # ───────────────────────────── общее: координаты кадра, проверки ─────────────────────────────
@@ -562,6 +575,10 @@ function ПШ-Разобрать([string]$код) { # '' — только смо
 function ПШ([string]$код, [bool]$да) {
   $код = $код.Trim()
   if (-not $код) { throw 'какую команду? `система повершелл Get-Process | Sort-Object CPU -Desc | Select-Object -First 10`' }
+  if ($код -match '(?i)-verb\s+["'']?runas') {
+    throw ('🛑 PowerShell: права администратора из Рук не получить — окно согласия Windows остаётся за другими окнами и гаснет. ' +
+           'Положи готовый .cmd на рабочий стол и попроси Ильнура запустить его самому (правой кнопкой → «Запуск от имени администратора»).')
+  }
   $секр = ПШ-Секреты $код
   if ($секр) { throw ('🛑 PowerShell: ' + $секр + '.') }
   $почему = ПШ-Разобрать $код
