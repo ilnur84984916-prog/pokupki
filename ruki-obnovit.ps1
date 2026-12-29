@@ -109,9 +109,9 @@ try {
     Note ("updated " + $(if ($local) { $local } else { '(none)' }) + " -> $remote")
     $updated = $true
   }
-  # the Windows program and this updater - with every new version of the extension (or if missing)
+  # the Windows program and this updater - every hour, by content (29.12: ruki-pc 1.3 was on the page, but waited for a new extension version)
   $pc = Join-Path $Dir 'ruki-pc.ps1'
-  if ($updated -or -not (Test-Path -LiteralPath $pc)) {
+  if ($true) {
     $b = Get-Bytes ($Base + 'ruki-pc.ps1')
     $t = [Text.Encoding]::UTF8.GetString($b)
     if ($b.Length -lt 3 -or $b[0] -ne 0xEF -or $b[1] -ne 0xBB -or $t -notmatch 'native messaging') { throw 'ruki-pc.ps1 on page looks wrong' }

@@ -8,10 +8,15 @@
 # Правила: оплату и банки — никогда; пароли не вписывает; решающие кнопки («Сохранить», «Удалить», «Провести»…), ввод в консоль
 # и «Выполнить», PowerShell, который что-то меняет, — только с «да» Ильнура (флаг «да» ставит n8n по его ответу в теме).
 # Мышь в левый верхний угол экрана — Руки стоят 3 минуты. RUKI_PC_TEST=1 — проверка без Windows (test_ruki_pc.js).
+#
+# 🧾 «Помощник кассы» (29.12; Ильнур: «поменять в компьютере бухгалтерии цены на блюда… смотреть данные по продажам… предложи другое
+# название… более безопасное. А то завпроизводства или бухгалтер испугается что они залезть смогут везде»). Тот же файл, но рядом лежит
+# kassa.json (его пишет kassa-ustanovka.ps1): работает только в программах из этого списка, без Chrome и без ключа Мастерской —
+# `ruki-pc.ps1 kassa` сам спрашивает задания своим урезанным ключом. Границы — ниже, раздел «Помощник кассы».
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
-$ВЕРСИЯ = '1.3'
+$ВЕРСИЯ = '1.4'
 $Тест = [bool]$env:RUKI_PC_TEST
 $Аргументы = @($args)
 $Папка = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -39,6 +44,70 @@ $СЕКРЕТЫ = 'credential|securestring|password|парол|secret|секре
 # Имена переменных PowerShell не различают регистр: $сост в функции затёр бы это состояние — локальные называть иначе.
 $Сост = @{ x0 = 0; y0 = 0; w = 0; h = 0; масштаб = 1.0; окна = @(); элементы = @(); стопДо = [datetime]::MinValue; последнее = [datetime]::Now }
 $Script:Действия = New-Object System.Collections.Generic.List[string]
+
+# ───────────────────────────── 🧾 «Помощник кассы»: только программы из kassa.json ─────────────────────────────
+# Файл рядом есть — границы действуют всегда, как бы программу ни запустили; файл испорчен — не разрешено ничего.
+$КассаФ = if ($env:RUKI_KASSA) { $env:RUKI_KASSA } else { Join-Path $Папка 'kassa.json' }
+$Касса = $null
+if (Test-Path -LiteralPath $КассаФ) {
+  try { $Касса = Get-Content -LiteralPath $КассаФ -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $Касса = $null }
+  if ($null -eq $Касса) { $Касса = [pscustomobject]@{ имя = 'Касса'; программы = @() } }
+  $ЖурналФ = if ($env:RUKI_PC_LOG) { $env:RUKI_PC_LOG } else { Join-Path $Папка 'chto-delal.log' }
+}
+$КАССА_МОЖНО = @('экран', 'снимок', 'окна', 'окно', 'элементы', 'текст', 'нажми', 'впиши', 'клик', 'двойной', 'правый', 'мышь', 'тащи',
+  'колесо', 'печатай', 'клавиши', 'запусти', 'жди', 'пинг')
+# окна выбора файлов у самой программы («Открыть», «Сохранить как») показывают чужие файлы — в них не смотрим, только Esc
+$КАССА_ФАЙЛЫ = '^(открыть|открытие|сохранить как|сохранение|обзор|выбор папки|выбор файла|open|save|save as|browse|select folder)(?![а-яa-z])'
+# это в кассе не делаем никогда, даже с «да»: деньги, смены, чеки, удаление
+$КАССА_НИКОГДА = '(?<![а-яa-z])(закры\S* (смен|день|кассов)|общ\S* закрыт|z.?отч|зет.?отч|возврат|сторн|инкасс|внесени\S* денег|изъят|выплат\S* из кассы|' +
+  'удалить|удаление|стереть|очистить|отменить чек|аннулир|delete|remove|erase|refund|void)'
+# посмотреть отчёт о возвратах можно, снять z-отчёт — нельзя
+$КАССА_СМОТРЕТЬ = 'отчет|журнал|список|статистик|report'
+# решающие для кассы — сверх общих: только с «да»
+$КАССА_РЕШАЮЩИЕ = '^(ок|ok|да|yes|применить|записать|изменить|создать|добавить|редактировать|вставить|копировать|печать|экспорт|импорт|обновить кассы|' +
+  'отправить|активировать|вернуть|apply|edit|new|insert|add|print|export|import)(?![а-яa-z])'
+# клавиши, которыми только ходят и смотрят; остальное — с «да»
+$КАССА_КЛАВИШИ = '^(esc|escape|tab|таб|shift\+tab|up|down|left|right|вверх|вниз|влево|вправо|pageup|pagedown|pgup|pgdn|home|end|f5|ctrl\+f|ctrl\+home|ctrl\+end)$'
+$КАССА_СИСТЕМНЫЕ = '(^|\+)(win|вин|пуск|printscreen|apps|menu)(\+|$)|^alt\+(tab|esc|escape|space|пробел)$|^ctrl\+(esc|escape|shift\+esc|shift\+escape|alt\+.*)$|^alt\+ctrl'
+function Касса-Имена { return ((@($Касса.программы) | ForEach-Object { [string]$_.название } | Where-Object { $_ }) -join ', ') }
+function Касса-Свой($о) { # окно программы из списка (в том числе её окно выбора файлов)
+  if ($null -eq $о) { return $false }
+  $п = Чисто $о.процесс
+  return [bool]($п -and @(@($Касса.программы) | ForEach-Object { Чисто $_.процесс }) -contains $п)
+}
+function Касса-Файлы($о) { return [bool]($null -ne $о -and $о.класс -eq '#32770' -and (Чисто $о.заголовок) -match $КАССА_ФАЙЛЫ) }
+function Касса-Наше($о) { return ((Касса-Свой $о) -and -not (Касса-Файлы $о)) }
+function Касса-Проверить([string]$что, [string[]]$р, $акт, [bool]$да) {
+  if ($КАССА_МОЖНО -notcontains $что) { throw ("🛑 «$что» на этом компьютере нельзя: Помощник кассы работает только в программе «" + (Касса-Имена) + '».') }
+  if ($что -in @('жди', 'пинг', 'окна', 'окно', 'запусти')) { return }
+  if ($что -in @('экран', 'снимок')) {
+    if (-not @(W-Окна | Where-Object { -not $_.свёрнуто }).Count) { throw ('🧾 «' + (Касса-Имена) + '» не открыта или свёрнута — `система окна`, потом `система окно …` или `система запусти …`. Остального экрана Помощник кассы не видит.') }
+    return
+  }
+  if (Касса-Файлы $акт) {
+    if ((Касса-Свой $акт) -and $что -eq 'клавиши' -and $р.Count -eq 1 -and $р[0] -match '^(?i)(esc|escape)$') { return }
+    throw '🛑 Открыто окно выбора файлов — в файлы этого компьютера Помощник кассы не смотрит. Закрыть его: `система клавиши esc`.'
+  }
+  if (-not (Касса-Наше $акт)) { throw ('🧾 Сейчас на экране не касса — в другие программы Помощник кассы не смотрит и не нажимает. Вернуться: `система окно ' + (@((Касса-Имена) -split ',')[0]).Trim() + '`.') }
+  if ($что -in @('впиши', 'печатай', 'тащи') -and -not $да) {
+    throw ('🛑 Без «да» Ильнура Помощник кассы только смотрит. Что именно изменить — списком «было → стало» и строкой `✅ ДА, ЖМИ: …`; нажмёт «да» — та же команда с `--да`.')
+  }
+  if ($что -eq 'клавиши') {
+    foreach ($с in $р) {
+      $ст = ([string]$с).ToLower().Trim()
+      if ($ст -match $КАССА_СИСТЕМНЫЕ) { throw "🛑 «$ст» уводит из кассы — на этом компьютере нельзя." }
+      if ($ст -match '(^|\+)(delete|del)$') { throw '🛑 Удалять в кассе Помощник не умеет — это делает человек.' }
+      if (-not $да -and $ст -notmatch $КАССА_КЛАВИШИ) { throw "🛑 «$ст» может изменить данные в кассе — только с «да» Ильнура (``--да``). Без него — стрелки, Tab, Esc, PageUp/PageDown, F5." }
+    }
+  }
+}
+function Касса-Надпись([string]$н, [bool]$да, [string]$надпись, [string]$как) {
+  if ($н -match $КАССА_НИКОГДА -and ($н -match 'z.?отч|зет.?отч' -or $н -notmatch $КАССА_СМОТРЕТЬ)) { throw ('🛑 «' + $надпись + '» — смены, чеки, возвраты, деньги и удаление Помощник кассы не трогает никогда. Это делает человек.') }
+  if (-not $да -and $н -match $КАССА_РЕШАЮЩИЕ) { throw ('🛑 «' + $надпись + '» может изменить данные в кассе — только после «✅ Да, жми» Ильнура. Нажмёт — повтори: ' + $как) }
+}
+function Касса-Точка([int]$x, [int]$y) { # нажатие и мышь — только по окну кассы, даже если поверх неё что-то всплыло
+  if ($Касса -and -not (Касса-Наше (W-ОкноТочки $x $y))) { throw '🛑 В этом месте экрана не касса (поверх неё другое окно) — не нажимаю. Посмотри заново: `система экран`.' }
+}
 
 function Запись([string]$т) {
   try {
@@ -110,6 +179,10 @@ namespace RukiPc {
     [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+    [StructLayout(LayoutKind.Sequential)] struct LASTINPUT { public uint cbSize; public uint dwTime; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT p);
 
     public static void Dpi() {
       try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch (Exception) { }
@@ -155,6 +228,84 @@ namespace RukiPc {
         }
       }
     }
+
+    // 🧾 Помощник кассы: на снимке — только окна этих программ; всё остальное на экране закрашено серым ещё до сжатия и отправки
+    public static string ShotOnly(int maxW, int maxH, long q, string[] procs, string filesRe) {
+      Rectangle r = SystemInformation.VirtualScreen;
+      double s = Math.Min(1.0, Math.Min((double)maxW / r.Width, (double)maxH / r.Height));
+      int ow = Math.Max(1, (int)Math.Round(r.Width * s)), oh = Math.Max(1, (int)Math.Round(r.Height * s));
+      List<Okno> all = new List<Okno>();
+      EnumWindows(delegate (IntPtr h, IntPtr l) {                     // сверху вниз: верхнее окно закрывает нижние
+        if (!IsWindowVisible(h) || IsIconic(h)) return true;
+        int cloaked = 0; try { DwmGetWindowAttribute(h, 14, out cloaked, 4); } catch (Exception) { }
+        if (cloaked != 0 || (GetWindowLong(h, -20) & 0x20) != 0) return true;
+        Okno o = Info(h);
+        if (o.W <= 0 || o.Ht <= 0 || o.Cls == "RukiOver" || o.Cls == "Progman" || o.Cls == "WorkerW") return true;
+        all.Add(o); return true;
+      }, IntPtr.Zero);
+      using (Region covered = new Region()) using (Region show = new Region()) {
+        covered.MakeEmpty(); show.MakeEmpty();
+        foreach (Okno o in all) {
+          Rectangle w = new Rectangle(o.X - r.X, o.Y - r.Y, o.W, o.Ht);
+          bool ours = false; foreach (string n in procs) if (String.Equals(n, o.Proc, StringComparison.OrdinalIgnoreCase)) ours = true;
+          if (ours && o.Cls == "#32770" && System.Text.RegularExpressions.Regex.IsMatch((o.Title ?? "").Trim().ToLower(), filesRe)) ours = false;
+          if (ours) using (Region v = new Region(w)) { v.Exclude(covered); show.Union(v); }
+          covered.Union(w);
+        }
+        using (Bitmap full = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) using (Bitmap clean = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) {
+          using (Graphics g = Graphics.FromImage(full)) g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy);
+          using (Graphics g = Graphics.FromImage(clean)) {
+            g.Clear(Color.FromArgb(120, 120, 124));
+            g.Clip = show; g.DrawImageUnscaled(full, 0, 0); g.ResetClip();
+            POINT p; GetCursorPos(out p); DrawCursor(g, p.X - r.X, p.Y - r.Y, (float)Math.Max(1.0, 1.0 / Math.Max(s, 0.3)));
+          }
+          using (Bitmap small = new Bitmap(ow, oh, PixelFormat.Format24bppRgb)) {
+            using (Graphics g2 = Graphics.FromImage(small)) { g2.InterpolationMode = InterpolationMode.HighQualityBicubic; g2.DrawImage(clean, 0, 0, ow, oh); }
+            return Jpeg(small, q);
+          }
+        }
+      }
+    }
+    public static Okno At(int x, int y) {
+      POINT p; p.X = x; p.Y = y; IntPtr h = WindowFromPoint(p); if (h == IntPtr.Zero) return null;
+      IntPtr k = GetAncestor(h, 2); return Info(k == IntPtr.Zero ? h : k);
+    }
+    public static int Idle() { // сколько секунд человек не трогал мышь и клавиатуру
+      LASTINPUT i = new LASTINPUT(); i.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUT)); if (!GetLastInputInfo(ref i)) return 0;
+      return (int)(unchecked((uint)Environment.TickCount - i.dwTime) / 1000);
+    }
+    // вопрос человеку за компьютером: 1 — можно, 0 — не сейчас, -1 — не ответил
+    public static int Ask(string title, string text, string yes, string no, int sec) {
+      int ans = -1;
+      using (Form f = new Form()) using (Font big = new Font("Segoe UI", 11f)) {
+        f.Text = title; f.TopMost = true; f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+        f.StartPosition = FormStartPosition.CenterScreen; f.ClientSize = new Size(470, 190); f.Font = big; f.ShowInTaskbar = true;
+        Label l = new Label(); l.Text = text; l.Bounds = new Rectangle(18, 16, 434, 110); f.Controls.Add(l);
+        Button a = new Button(); a.Text = yes; a.Bounds = new Rectangle(18, 136, 200, 38); a.Click += delegate { ans = 1; f.Close(); }; f.Controls.Add(a);
+        Button b = new Button(); b.Text = no; b.Bounds = new Rectangle(252, 136, 200, 38); b.Click += delegate { ans = 0; f.Close(); }; f.Controls.Add(b);
+        f.Show(); DateTime t = DateTime.Now;
+        while (f.Visible && (DateTime.Now - t).TotalSeconds < sec) { Application.DoEvents(); Thread.Sleep(30); }
+      }
+      Application.DoEvents(); return ans;
+    }
+    // значок у часов: видно, что программа есть; меню — пауза, журнал, выход
+    static NotifyIcon tray; public static int TrayClick;
+    public static void Tray(string tip, bool paused) {
+      if (tray == null) {
+        tray = new NotifyIcon(); ContextMenuStrip m = new ContextMenuStrip();
+        m.Items.Add("Пауза", null, delegate { TrayClick = 1; });
+        m.Items.Add("Что делал (журнал)", null, delegate { TrayClick = 2; });
+        m.Items.Add("Выйти до следующего включения", null, delegate { TrayClick = 3; });
+        tray.ContextMenuStrip = m;
+        using (Bitmap b = new Bitmap(32, 32)) using (Graphics g = Graphics.FromImage(b)) using (Font f = new Font("Segoe UI", 17f, FontStyle.Bold)) {
+          g.SmoothingMode = SmoothingMode.AntiAlias; using (Brush br = new SolidBrush(Color.FromArgb(46, 125, 80))) g.FillEllipse(br, 1, 1, 30, 30);
+          g.DrawString("К", f, Brushes.White, 4, 0); tray.Icon = Icon.FromHandle(b.GetHicon());
+        }
+      }
+      tray.ContextMenuStrip.Items[0].Text = paused ? "Снять с паузы" : "Пауза на час";
+      tray.Text = tip.Length > 62 ? tip.Substring(0, 62) : tip; tray.Visible = true; Application.DoEvents();
+    }
+    public static void TrayHide() { if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; Application.DoEvents(); } }
 
     // Мышь — видно глазом: плавно, ~250 мс
     public static void Move(int x, int y, int ms) {
@@ -315,6 +466,10 @@ function W-Курсор {
   return $Script:ФейкМышь
 }
 function W-Снимок([long]$качество) {
+  if ($Касса) {
+    if ($Тест) { Действие ('снимок только: ' + ((@($Касса.программы) | ForEach-Object { $_.процесс }) -join ',')); return $ФЕЙК_JPEG }
+    return [RukiPc.W]::ShotOnly($КАДР_Ш, $КАДР_В, $качество, [string[]]@(@($Касса.программы) | ForEach-Object { [string]$_.процесс }), $КАССА_ФАЙЛЫ)
+  }
   if ($Тест) { Действие 'снимок'; return $ФЕЙК_JPEG }
   return [RukiPc.W]::Shot($КАДР_Ш, $КАДР_В, $качество)
 }
@@ -327,7 +482,8 @@ function W-Печать([string]$т) { if ($Тест) { Действие ('пе�
 function W-Волна([int]$x, [int]$y) { if ($Тест) { Действие "волна $x,$y"; return }; try { [RukiPc.W]::Ripple($x, $y) } catch { } }
 function W-Плашка([bool]$вкл) {
   if ($Тест) { return }
-  try { if ($вкл) { [RukiPc.W]::Banner('Руки Мастерской работают на этом компьютере  ·  остановить: мышь в левый верхний угол экрана') } else { [RukiPc.W]::BannerHide() } } catch { }
+  try { if ($вкл -and $Касса) { [RukiPc.W]::Banner('Помощник кассы работает в программе «' + (Касса-Имена) + '»  ·  остановить: мышь в левый верхний угол экрана') }
+    elseif ($вкл) { [RukiPc.W]::Banner('Руки Мастерской работают на этом компьютере  ·  остановить: мышь в левый верхний угол экрана') } else { [RukiPc.W]::BannerHide() } } catch { }
 }
 function W-Насос { if (-not $Тест) { try { [RukiPc.W]::Pump() } catch { } } }
 function Окно-Из($о) {
@@ -338,8 +494,19 @@ function Окно-Из($о) {
             x = [int]$о.X; y = [int]$о.Y; w = [int]$о.W; ht = [int]$о.Ht }
 }
 function W-Окна {
-  if ($Тест) { $ф = Фейк; return @($ф.окна | ForEach-Object { Окно-Из $_ }) }
-  return @([RukiPc.W]::Windows() | ForEach-Object { Окно-Из $_ })
+  $спис = if ($Тест) { $ф = Фейк; @($ф.окна | ForEach-Object { Окно-Из $_ }) } else { @([RukiPc.W]::Windows() | ForEach-Object { Окно-Из $_ }) }
+  if ($Касса) { return @($спис | Where-Object { Касса-Наше $_ }) }      # чужих окон Помощник кассы не видит даже по названию
+  return @($спис)
+}
+function W-ОкноТочки([int]$x, [int]$y) { # чьё окно под точкой экрана
+  if (-not $Тест) { return (Окно-Из ([RukiPc.W]::At($x, $y))) }
+  $ф = Фейк
+  return (Окно-Из (@($ф.окна) | Where-Object { [int]$_.w -and $x -ge [int]$_.x -and $x -lt [int]$_.x + [int]$_.w -and $y -ge [int]$_.y -and $y -lt [int]$_.y + [int]$_.ht } | Select-Object -First 1))
+}
+function W-Простой { if ($Тест) { $ф = Фейк; if ($null -ne $ф.простой) { return [int]$ф.простой }; return 9999 }; return [RukiPc.W]::Idle() }
+function W-Спросить([string]$т) { # 1 — можно, 0 — не сейчас, -1 — не ответил
+  if ($Тест) { Действие 'вопрос человеку'; $ф = Фейк; if ($null -ne $ф.человек) { return [int]$ф.человек }; return -1 }
+  return [RukiPc.W]::Ask('Помощник кассы', $т, 'Можно', 'Не сейчас', 40)
 }
 function W-Активное {
   if ($Тест) { $ф = Фейк; if (-not $ф) { return $null }; return (Окно-Из (@($ф.окна) | Where-Object { [long]$_.h -eq [long]$ф.активное } | Select-Object -First 1)) }
@@ -504,6 +671,7 @@ function Окно-Проверить($о, [string]$что) { # банк — ни
 function Надпись-Проверить([string]$надпись, [bool]$да, [string]$как) {
   $н = (Чисто $надпись) -replace '^[^а-яa-z0-9]+', ''
   if (-not $н) { return }
+  if ($Касса) { Касса-Надпись $н $да $надпись $как }
   if ($н -match $ОПЛАТА) { throw ('🛑 «' + $надпись + '» — это оплата: её Руки не нажимают никогда, даже с «да». Скажи Ильнуру — он оплатит сам.') }
   if (-not $да -and $н -match $РЕШАЮЩИЕ) {
     throw ('🛑 «' + $надпись + '» — решающая кнопка: жму только после «✅ Да, жми» Ильнура. Дойди до неё, сними `система экран` и закончи ' +
@@ -636,6 +804,14 @@ function Найти-Программу([string]$имя) {
 }
 function Запустить([string[]]$р, [bool]$да) {
   $что = ($р -join ' ').Trim().Trim('"')
+  if ($Касса) { # только программы из kassa.json, по сохранённому пути, без параметров
+    $ч = Чисто $что
+    $п = @($Касса.программы) | Where-Object { $ч -and ((Чисто $_.название).Contains($ч) -or (Чисто $_.процесс) -eq $ч) } | Select-Object -First 1
+    if (-not $п) { throw ('🛑 Помощник кассы запускает только: ' + (Касса-Имена) + '.') }
+    if (-not $п.путь) { throw ('🧾 Не знаю, где лежит «' + $п.название + '» — пусть её откроет человек за компьютером.') }
+    W-Запустить ([string]$п.путь) ''; Запись ('запуск ' + $п.название)
+    return @{ текст = ('🚀 Запустил «' + $п.название + '». Окно появится за 1–10 с: `система экран`. Попросит пароль — вводит человек за компьютером.') }
+  }
   if (-not $что) { throw 'что запустить? `система запусти storehouse` · `система запусти ms-settings:display` · `система запусти C:\Путь\прог.exe`' }
   if ($что -match '^https?://') {
     if ((Чисто $что) -match $БАНК -or $что -match '(?i)sberbank\.ru|tbank\.ru|alfabank\.ru|vtb\.ru|gazprombank\.ru') { throw '🛑 Банк и оплату Руки не открывают — это Ильнур делает сам.' }
@@ -686,6 +862,7 @@ function Снимок-Б64 {
 }
 function Описать-Активное {
   $о = W-Активное
+  if ($Касса -and -not (Касса-Наше $о)) { return 'сейчас на экране не касса' }
   if ($null -eq $о) { return 'активного окна нет (рабочий стол)' }
   return ('активно «' + $о.заголовок + '» (' + $о.процесс + ')')
 }
@@ -720,6 +897,7 @@ function К-Окну($о, [bool]$всегда) {
   W-Мышь $x $y
 }
 function Нажать-Точку([int]$x, [int]$y, [string]$кнопка, [int]$раз) {
+  Касса-Точка $x $y
   W-Мышь $x $y
   W-Клик $кнопка $раз
   W-Волна $x $y
@@ -735,6 +913,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
   $Сост.последнее = [datetime]::Now
   W-Плашка $true
   $акт = W-Активное
+  if ($Касса) { Касса-Проверить $что $р $акт $да; Касса-Человек $что; if (-not (Касса-Наше $акт)) { $акт = $null } }
   $размерТ = ('экран ' + $Сост.w + '×' + $Сост.h + ' → кадр ' + [int][Math]::Round($Сост.w * $Сост.масштаб) + '×' + [int][Math]::Round($Сост.h * $Сост.масштаб))
   switch ($что) {
     'экран' {
@@ -815,6 +994,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
       Окно-Проверить $акт $что
       $эл = Эл-По $ц
       Надпись-Проверить $эл.имя $да ('`система нажми ' + $ц + ' --да`')
+      if ($Касса -and -not $да -and $эл.тип -in @('CheckBox', 'RadioButton', 'Edit', 'Spinner', 'Slider')) { throw ('🛑 «' + $эл.имя + '» — ' + $ТИПЫ[$эл.тип] + ': нажатие может изменить данные в кассе, только с «да» Ильнура (`--да`).') }
       Стоп-Проверить
       $ц2 = Центр $эл
       $кнопка = if ($р -contains '--правый') { 'right' } else { 'left' }; $раз = if ($р -contains '--двойной') { 2 } else { 1 }
@@ -882,6 +1062,7 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
       Окно-Проверить $акт $что
       $а = ВЭкран $р[0] $р[1]; $б = ВЭкран $р[2] $р[3]
       Стоп-Проверить
+      Касса-Точка $а[0] $а[1]; Касса-Точка $б[0] $б[1]
       W-Мышь $а[0] $а[1]; W-Кнопка 'left' $true; Start-Sleep -Milliseconds 120; W-Мышь $б[0] $б[1]; Start-Sleep -Milliseconds 120; W-Кнопка 'left' $false
       $о = @{ текст = ('🖱 Перетащил ' + $р[0] + ',' + $р[1] + ' → ' + $р[2] + ',' + $р[3] + '.') }
       if ($кадр) { return (Кадр $о) }; return $о
@@ -891,7 +1072,8 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
       $числа = @($р | Where-Object { $_ -match '^\d+$' })
       $н = 5; if ($числа.Count -eq 1 -or $числа.Count -eq 3) { $н = [Math]::Min(30, [int]$числа[0]) }
       Окно-Проверить $акт $что
-      if ($числа.Count -ge 2) { $т = ВЭкран $числа[-2] $числа[-1]; Стоп-Проверить; W-Мышь $т[0] $т[1] } else { Стоп-Проверить }
+      if ($Касса -and $числа.Count -lt 2) { К-Окну $акт $false; $м = W-Курсор; Касса-Точка ([int]$м[0]) ([int]$м[1]) }
+      if ($числа.Count -ge 2) { $т = ВЭкран $числа[-2] $числа[-1]; Стоп-Проверить; Касса-Точка $т[0] $т[1]; W-Мышь $т[0] $т[1] } else { Стоп-Проверить }
       W-Колесо $(if ($вверх) { $н } else { -$н })
       $о = @{ текст = ('🖱 Прокрутил ' + $(if ($вверх) { 'вверх' } else { 'вниз' }) + " на $н.") }
       $Сост.элементы = @()
@@ -975,6 +1157,26 @@ function Команда([string[]]$к, [bool]$да, [bool]$кадр) {
   }
 }
 
+# 🧾 За компьютером человек — сначала спросить его: «Можно / Не сейчас». Разрешил — работаем, пока команды идут (перерыв 5 минут —
+# спросим снова). Никто не трогал мышь две минуты — не спрашиваем.
+function Касса-Человек([string]$что) {
+  if ($что -in @('пинг', 'жди', 'окна')) { return }
+  $т = [datetime]::Now
+  if ($Сост.позжеДо -and $т -lt $Сост.позжеДо) { throw ('🙋 Человек за компьютером попросил не сейчас — до ' + $Сост.позжеДо.ToString('HH:mm') + ' не беспокою.') }
+  if ($Сост.сеансДо -and $т -lt $Сост.сеансДо) { $Сост.сеансДо = $т.AddMinutes(5); return }
+  if ((W-Простой) -lt 120) {
+    $о = W-Спросить ('Помощник кассы хочет поработать в программе «' + (Касса-Имена) + '» несколько минут: мышь будет двигаться сама.' + "`n`n" +
+      'В другие программы, файлы и почту он не заходит. Остановить в любой момент — мышь в левый верхний угол экрана.')
+    if ($о -ne 1) {
+      $Сост.позжеДо = [datetime]::Now.AddMinutes($(if ($о -eq 0) { 15 } else { 3 }))
+      Запись $(if ($о -eq 0) { 'человек: не сейчас' } else { 'человек не ответил' })
+      throw $(if ($о -eq 0) { '🙋 Человек за компьютером ответил «Не сейчас» — подожди 15 минут или скажи Ильнуру.' } else { '🙋 За компьютером работают, на вопрос «Можно?» не ответили — повтори через несколько минут.' })
+    }
+    Запись 'человек: можно'
+  }
+  $Сост.сеансДо = [datetime]::Now.AddMinutes(5)
+}
+
 function Обработать($з) {
   $Script:Действия.Clear()
   $к = @($з.к | ForEach-Object { [string]$_ })
@@ -990,6 +1192,117 @@ function Обработать($з) {
   }
   if ($Тест) { $р.журнал = @($Script:Действия) }
   return $р
+}
+
+# ───────────────────────────── 🧾 «Помощник кассы»: своя связь, без Chrome ─────────────────────────────
+# Ключ (kassa.json, «токен») сервер принимает только для этого компьютера и только на «взять задание» и «сдать итог» — чаты, файлы и
+# другие компьютеры с ним не открыть. Напрямую не вышло — 10 минут через Google-пересылку, как телефон и расширение.
+$КАССА_ШАГОВ = 10
+function Касса-Послать([string]$адрес, [string]$тело, [string]$тип, [int]$мс) {
+  $с = New-Object System.Net.Http.StringContent($тело, [Text.Encoding]::UTF8, $тип)
+  $з = $Script:Сеть.PostAsync($адрес, $с)
+  $ч = [Diagnostics.Stopwatch]::StartNew()
+  while (-not $з.Wait(100)) { Касса-Тик; if ($ч.ElapsedMilliseconds -gt $мс) { throw 'сервер не ответил' } }
+  $т = $з.Result.Content.ReadAsStringAsync().Result
+  if ($т -notmatch '^\s*[\[{]') { throw ('сервер ответил ' + [int]$з.Result.StatusCode) }
+  $о = $т | ConvertFrom-Json
+  if ($о -is [array]) { $о = $о[0] }
+  if ($о.пересылка -and $о.связь -eq $false) { throw 'сервер не ответил и через Google' }
+  return $о
+}
+function Касса-Запрос($ms, [int]$мс) {
+  $ms.действие = 'руки'; $ms.касса = [string]$Касса.токен; $ms.версия = '2.7'; $ms.комп = @{ id = [string]$Касса.id; имя = [string]$Касса.имя }
+  $тело = ConvertTo-Json -InputObject @{ ms = $ms } -Depth 8 -Compress
+  $прямо = [string]$Касса.n + 'phone-press?v=133&pc=1&kassa=' + $ВЕРСИЯ
+  $гугл = if ($Касса.g) { [string]$Касса.g + '?p=phone-press&v=133&pc=1&kassa=' + $ВЕРСИЯ } else { '' }
+  if ($гугл -and $Сост.гуглДо -and [datetime]::Now -lt $Сост.гуглДо) {
+    try { return (Касса-Послать $гугл $тело 'text/plain' ($мс + 20000)) } catch { $Сост.гуглДо = $null }
+  }
+  try { return (Касса-Послать $прямо $тело 'application/json' $мс) }
+  catch { if (-not $гугл) { throw }; $Сост.гуглДо = [datetime]::Now.AddMinutes(10); return (Касса-Послать $гугл $тело 'text/plain' ($мс + 20000)) }
+}
+function Касса-Задание($з) { # цепочка «… --затем …»; каждый шаг — `система …`
+  $шаги = New-Object System.Collections.Generic.List[object]; $тек = @()
+  foreach ($а in @($з.к)) { if ([string]$а -in @('--затем', '--потом', '--then')) { $шаги.Add($тек); $тек = @() } else { $тек += [string]$а } }
+  $шаги.Add($тек); $ш = @($шаги | Where-Object { @($_).Count })
+  if (-not $ш.Count -or $ш.Count -gt $КАССА_ШАГОВ) { return @{ ок = $false; текст = "⛓ От одного до $КАССА_ШАГОВ шагов за раз." } }
+  $сделано = @(); $о = $null
+  for ($i = 0; $i -lt $ш.Count; $i++) {
+    $к = @($ш[$i])
+    if ($к[0] -in @('смотри', 'снимок') -and $к.Count -eq 1) { $к = @('система', $(if ($к[0] -eq 'снимок') { 'снимок' } else { 'экран' })) }
+    if ($к[0] -notin @('система', 'windows')) { return @{ ок = $false; текст = ('🧾 Это компьютер кассы: здесь нет ни сайтов, ни файлов, ни других программ — только `система …` в «' + (Касса-Имена) + '».' + $(if ($сделано.Count) { ' Сделано: ' + ($сделано -join ' · ') } else { '' })) } }
+    $к = @($к | Select-Object -Skip 1); if (-not $к.Count) { $к = @('экран') }
+    $посл = ($i -eq $ш.Count - 1)
+    $о = Обработать @{ к = $к; да = [bool]$з.да; кадр = [bool]($з.кадр -and $посл) }
+    if (-not $о.ок) {
+      if ($ш.Count -gt 1) { $о.текст = '⛓ Шаг ' + ($i + 1) + ' из ' + $ш.Count + ' («' + $к[0] + '») не вышел: ' + $о.текст + $(if ($сделано.Count) { "`nСделано: " + ($сделано -join ' · ') } else { '' }) }
+      return $о
+    }
+    $сделано += ('' + ($i + 1) + ') ' + $к[0] + ' ✓')
+  }
+  if ($ш.Count -gt 1) { $о.текст = '⛓ ' + ($сделано -join ' · ') + "`n" + $о.текст }
+  return $о
+}
+function Касса-Тик { # пока ждём сервер: значок у часов, плашка гаснет через минуту тишины
+  if ($Тест) { return }
+  W-Насос
+  if (([datetime]::Now - $Сост.последнее).TotalSeconds -gt 60) { W-Плашка $false }
+  $н = [RukiPc.W]::TrayClick; [RukiPc.W]::TrayClick = 0
+  if ($н -eq 1) {
+    $Сост.паузаДо = if ($Сост.паузаДо -and [datetime]::Now -lt $Сост.паузаДо) { $null } else { [datetime]::Now.AddHours(1) }
+    Запись $(if ($Сост.паузаДо) { 'пауза на час' } else { 'пауза снята' }); Касса-Значок
+  } elseif ($н -eq 2) { try { Start-Process notepad.exe -ArgumentList ('"' + $ЖурналФ + '"') } catch { } }
+  elseif ($н -eq 3) { Запись 'выход — человек закрыл программу'; $Сост.выход = $true; throw 'выход' }
+}
+function Касса-Значок { if (-not $Тест) { [RukiPc.W]::Tray($(if ($Сост.паузаДо -and [datetime]::Now -lt $Сост.паузаДо) { 'Помощник кассы — пауза до ' + $Сост.паузаДо.ToString('HH:mm') } else { 'Помощник кассы — работает только в кассе' }), [bool]($Сост.паузаДо -and [datetime]::Now -lt $Сост.паузаДо)) } }
+function Касса-Обновить { # раз в час: программа на странице другая — подменить себя и перезапуститься
+  $б = (New-Object Net.WebClient).DownloadData([string]$Касса.страница + 'ruki-pc.ps1?t=' + [DateTime]::UtcNow.Ticks)
+  $т = [Text.Encoding]::UTF8.GetString($б)
+  if ($б.Length -lt 60000 -or $б[0] -ne 0xEF -or $т -notmatch 'Помощник кассы' -or $т -notmatch 'function Касса-Цикл') { return $false }
+  $я = Join-Path $Папка 'ruki-pc.ps1'
+  if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($я)) -eq [Convert]::ToBase64String($б)) { return $false }
+  [IO.File]::WriteAllBytes($я, $б); Запись 'обновился со страницы — перезапускаюсь'
+  return $true
+}
+function Касса-Цикл {
+  $один = New-Object Threading.Mutex($false, 'Local\PomoshchnikKassy')
+  if (-not $Тест -and -not $один.WaitOne(0)) { return }              # уже запущен
+  try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+  Add-Type -AssemblyName System.Net.Http
+  $Script:Сеть = New-Object System.Net.Http.HttpClient; $Script:Сеть.Timeout = [TimeSpan]::FromSeconds(90)
+  Запись ("старт $ВЕРСИЯ · работает только в: " + (Касса-Имена)); Касса-Значок
+  $обновлять = [datetime]::Now.AddMinutes(10); $срыв = 0; $круг = 0; $заново = $false
+  try {
+    while ($true) {
+      if ($env:RUKI_KASSA_KRUGOV -and $круг -ge [int]$env:RUKI_KASSA_KRUGOV) { break }
+      $круг++
+      if ($Сост.паузаДо -and [datetime]::Now -lt $Сост.паузаДо) { Касса-Тик; Start-Sleep -Milliseconds 200; $круг--; continue }
+      if (-not $Тест -and [datetime]::Now -gt $обновлять) { $обновлять = [datetime]::Now.AddHours(1); try { if (Касса-Обновить) { $заново = $true; break } } catch { Запись ('обновление: ' + $_.Exception.Message) } }
+      try {
+        $о = Касса-Запрос @{ оп = 'взять'; ждать = 20 } 28000
+        $срыв = 0
+        if (-not $о.ок) { Запись ('сервер: ' + $о.ошибка); Касса-Ждать $(if ([string]$о.ошибка -match 'не подключ') { 600 } else { 30 }); continue }
+        if (-not $о.задание) { continue }
+        $и = Касса-Задание $о.задание
+        $сн = [string]$и.снимок; $и.Remove('снимок')
+        $null = Касса-Запрос @{ оп = 'сдать'; id = $о.задание.id; итог = $и; b64 = $сн } 60000
+      } catch {
+        if ($Сост.выход) { break }
+        $срыв++; if ($срыв -in 1, 10, 100) { Запись ('связь: ' + ([string]$_.Exception.Message -split "`n")[0]) }
+        Касса-Ждать ([Math]::Min(60, 3 * $срыв))
+      }
+    }
+  } finally {
+    if (-not $Тест) { W-Плашка $false; [RukiPc.W]::TrayHide() }
+    try { $один.ReleaseMutex() } catch { }; $один.Dispose()
+  }
+  if ($заново) { Start-Process wscript.exe -ArgumentList ('"' + (Join-Path $Папка 'pomoshchnik.vbs') + '"') }
+}
+function Касса-Ждать([int]$сек) { if ($Тест) { return }; $ч = [Diagnostics.Stopwatch]::StartNew(); while ($ч.Elapsed.TotalSeconds -lt $сек) { Касса-Тик; Start-Sleep -Milliseconds 200 } }
+if ($Аргументы -contains 'kassa') {
+  if (-not $Касса -or -not $Касса.токен) { Запись 'нет kassa.json — сначала kassa-ustanovka.ps1'; exit 1 }
+  Касса-Цикл
+  exit 0
 }
 
 # ───────────────────────────── native messaging: 4 байта длины + JSON UTF-8 ─────────────────────────────
