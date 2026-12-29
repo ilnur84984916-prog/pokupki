@@ -219,7 +219,7 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .nav button i{position:relative}
 .nav .bdg{position:absolute;top:-5px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--rd);color:#fff;font:700 11px/18px system-ui,sans-serif;padding:0 5px}
 .zmbn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--wn) 35%,transparent);background:var(--wb);color:var(--wn);padding:13px 14px;margin:-6px 0 14px;font-size:15px}
-.zmbn b{font-size:16px}.zmbn small{display:block;font-size:13px;opacity:.85}.zmbn .go{margin-left:auto;font-size:20px}
+a.zmbn{text-decoration:none}.zmbn b{font-size:16px}.zmbn small{display:block;font-size:13px;opacity:.85}.zmbn .go{margin-left:auto;font-size:20px}
 .zin{border-radius:var(--r);background:var(--tn);padding:14px 16px;margin-bottom:6px;font-size:14.5px;line-height:1.45}
 .zin b{display:block;font:var(--nw) 17px/1.25 var(--hf);margin-bottom:4px}
 .zin p{margin:0}
@@ -801,7 +801,7 @@ async function замечанияСвежие(тихо) {
   const медл = !тихо || !ЗМ || ЗМ.снимок ? setTimeout(() => { ЗМ_МЕДЛ = true; if (ВКЛАДКА === 'fix') зПоказать(); }, МЕДЛ_МС) : 0;
   try {
     const j = await читать(() => зовПр({ вид: 'замечания' }));
-    ЗМ = j.ссылка ? { список: j.замечания || [], ссылка: j.ссылка, отвечать: !!j.отвечать, когда: Date.now() } : { нет: true };
+    ЗМ = j.ссылка ? { список: j.замечания || [], ссылка: j.ссылка, отвечать: !!j.отвечать, сайт: /^https:\/\/ilnur84984916-prog\.github\.io\//.test(j.сайт || '') ? j.сайт : '', когда: Date.now() } : { нет: true };
     зСнимокСохранить();
   } catch (e) {
     if (e.код === 403) { ЗМ = null; зСнимокСохранить(); }
@@ -824,6 +824,9 @@ function зНав() {
 }
 function зБаннер() {
   const n = зЖдут().length; if (!n) return '';
+  // 29.12: выдан вход на сайт кухни — строка ведёт туда; вкладка «Поправить» внизу остаётся, пока Ильнур её не уберёт
+  if (ЗМ.сайт) return '<a class="zmbn" href="' + э(ЗМ.сайт) + '" target="_blank" rel="noopener"><span style="font-size:24px">❗</span><span><b>Поправить: ' + n
+    + '</b><small>на сайте кухни, по вашему коду. Кода нет — вкладка «Поправить» внизу</small></span><span class="go">›</span></a>';
   return '<button class="zmbn" type="button" data-go="fix"><span style="font-size:24px">❗</span><span><b>' + n + ' ' + склон(n, 'замечание', 'замечания', 'замечаний')
     + ' по учёту</b><small>что и где исправить — по шагам</small></span><span class="go">›</span></button>';
 }
@@ -1597,7 +1600,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "7240840654c1";
+const ВЕРСИЯ = "6bebacfb10dd";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
   try {
