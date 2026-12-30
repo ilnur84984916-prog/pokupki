@@ -304,7 +304,7 @@
     (function дальше() {
       тихо(взять);
       window.__podborМеню = (шапка + '\n———\n' + собрано.join('\n')).slice(0, 60000);
-      if (стоит >= 3 || раз++ > 60) return;
+      if (стоит >= 3 || раз++ > 140) { window.__podborМенюВсё = true; return; }
       var у = что.scrollTop, д = что.scrollHeight;
       что.scrollTop = у + шаг;
       setTimeout(function () { стоит = что.scrollTop <= у + 2 && что.scrollHeight <= д + 2 ? стоит + 1 : 0; дальше(); }, 220);
