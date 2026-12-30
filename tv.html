@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Меню кафе «Сады» — экран</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<!-- 📺 Экраны зала (30.12, Ильнур: «на телевизорах автоматически через интернет появлялось»). Страницу открывают один раз в браузере телевизора и
+     выбирают экран; дальше она сама раз в 3 минуты спрашивает, какое меню в силе, берёт новый ролик и показывает. Интернет пропал — крутит
+     сохранённое. Исходник — supply/платформа/экран/tv.html, выкладка — build_экран.py --pages. Код — под старые браузеры телевизоров (ES5). -->
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+#s{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#000;-webkit-transform-origin:0 0;transform-origin:0 0}
+.m{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:0;-webkit-transition:opacity .8s;transition:opacity .8s}
+.m.on{opacity:1}
+#n{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:0;-webkit-transition:opacity .7s;transition:opacity .7s}
+#n.on{opacity:1}
+.w{position:absolute;left:0;top:0;width:1920px;height:1080px;display:none;background:#0a4523;color:#fff;text-align:center}
+.w.on{display:block}
+.w h1{font-size:76px;margin:250px 0 24px;font-weight:800}
+.w p{font-size:40px;line-height:1.4;margin:0 200px;color:#d5e8db}
+#v h1{margin-top:170px}
+.r{margin-top:70px;font-size:0}
+.b{display:inline-block;width:440px;margin:0 28px;padding:54px 0;border:6px solid #2b7a4b;border-radius:28px;background:#0f5c30;font-size:38px;color:#fff;vertical-align:top;cursor:pointer}
+.b b{display:block;font-size:110px;line-height:1.1}
+.b.f{border-color:#ffd21f;background:#14703c}
+#i{position:absolute;left:460px;top:330px;width:1000px;padding:44px 0 50px;border-radius:28px;background:rgba(8,40,21,.96);color:#fff;text-align:center;font-size:36px;line-height:1.5;display:none}
+#i.on{display:block}
+#i .b{width:380px;padding:26px 0;margin:30px 16px 0;font-size:34px}
+</style></head><body><div id="s">
+<div id="k"></div>
+<svg id="n" viewBox="0 0 1920 1080" width="1920" height="1080" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs><clipPath id="c"><path d="M1545 0H1920V1080H1553L1441 540Z"/></clipPath><clipPath id="cf"><circle cx="1712" cy="440" r="186"/></clipPath>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f6b34"/><stop offset="1" stop-color="#0a4523"/></linearGradient></defs>
+<g clip-path="url(#c)"><rect x="1430" width="490" height="1080" fill="url(#g)"/></g><circle cx="1712" cy="440" r="198" fill="#fff" fill-opacity=".14"/>
+<image id="nf" clip-path="url(#cf)" x="1526" y="254" width="372" height="372" preserveAspectRatio="xMidYMid slice"/>
+<path d="M1541 0L1437 540L1549 1080" fill="none" stroke="#e2001a" stroke-width="7"/>
+<rect x="1584" y="96" width="262" height="70" rx="35" fill="#ffd21f"/><text x="1715" y="145" text-anchor="middle" font-size="40" font-weight="800" fill="#0a4523">НОВИНКА</text>
+<g id="nt" text-anchor="middle" fill="#fff" font-weight="800"></g></svg>
+<div id="p" class="w"><h1 id="ph"></h1><p id="pt"></p></div>
+<div id="v" class="w"><h1>Какой это экран?</h1><p>Выберите стрелками на пульте и нажмите «OK»</p>
+<div class="r"><div class="b" data-n="1"><b>1</b>салаты и супы</div><div class="b" data-n="2"><b>2</b>горячее, гарниры</div><div class="b" data-n="3"><b>3</b>напитки, выпечка</div></div></div>
+<div id="i"><div id="it"></div><div class="b" data-i="ok">Закрыть</div><div class="b" data-i="tv">Другой экран</div></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var В = '30.12-1', АДРЕСА = ['https://script.google.com/macros/s/AKfycbxhCXn9NroDee32MMdNdzI-vtUGr3SaFsTcKiIx-Kga4lVbruMfjgQM_YAw0NxY-raU/exec?p=studio-api/ekrany', 'https://n8n.ilnur849.ru/webhook/studio-api?pr=ekrany'];
+  var ОПРОС = 180000, СРАЗУ = 25000, СУТКИ = 864e5, МЕНЮ_С = 40000, НОВИНКА_С = 10000;
+  var э = 0, есть = null, связь = 0, старт = Date.now(), идёт = false, ошибка = '', таймер = 0, новинки = [], номерНовинки = 0, база = null, фото = {};
+  function $(id) { return document.getElementById(id); }
+  function класс(эл, да) { if (да) эл.className = эл.className.replace(/ ?\bon\b/g, '') + ' on'; else эл.className = эл.className.replace(/ ?\bon\b/g, ''); }
+  function классSvg(эл, да) { эл.setAttribute('class', да ? 'on' : ''); }
+  function размер() { var ш = window.innerWidth, в = window.innerHeight, к = Math.min(ш / 1920, в / 1080) || 1;
+    $('s').style.webkitTransform = $('s').style.transform = 'translate(' + (ш - 1920 * к) / 2 + 'px,' + (в - 1080 * к) / 2 + 'px) scale(' + к + ')'; }
+  function помнить(к, v) { try { if (v === undefined) return localStorage.getItem(к); localStorage.setItem(к, v); } catch (e) { return null; } }
+
+  // ── память телевизора: ролик и что он показывает ──
+  function открыть(дальше) {
+    try {
+      var з = indexedDB.open('ekran', 1);
+      з.onupgradeneeded = function () { з.result.createObjectStore('x'); };
+      з.onsuccess = function () { база = з.result; дальше(); };
+      з.onerror = function () { дальше(); };
+    } catch (e) { дальше(); }
+  }
+  function взять(к, дальше) { if (!база) return дальше(null);
+    try { var з = база.transaction('x').objectStore('x').get(к); з.onsuccess = function () { дальше(з.result || null); }; з.onerror = function () { дальше(null); }; } catch (e) { дальше(null); } }
+  function положить(к, v) { if (!база) return; try { база.transaction('x', 'readwrite').objectStore('x').put(v, к); } catch (e) { /* места нет — покажем без памяти */ } }
+
+  // ── связь: сначала пересылка Google (открывается без VPN), потом сервер напрямую ──
+  function послать(т, дальше, i) {
+    i = i || 0;
+    var х = new XMLHttpRequest(), готово = false;
+    function конец(о) { if (готово) return; готово = true; if (!о && i + 1 < АДРЕСА.length) return послать(т, дальше, i + 1); дальше(о); }
+    try {
+      х.open('POST', АДРЕСА[i]); х.timeout = т.файл ? 120000 : 60000; х.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      х.onload = function () { var о = null; try { о = JSON.parse(х.responseText); } catch (e) { о = null; } конец(о && typeof о === 'object' && 'ок' in о ? о : null); };
+      х.onerror = х.ontimeout = function () { конец(null); };
+      х.send(JSON.stringify(т));
+    } catch (e) { конец(null); }
+  }
+  function вБайты(b64) { var с = atob(b64), б = new Uint8Array(с.length), i; for (i = 0; i < с.length; i++) б[i] = с.charCodeAt(i); return б.buffer; }
+
+  // ── показ ──
+  function показать(буф, тип, вышло) {
+    var адрес = URL.createObjectURL(new Blob([буф], { type: тип })), видео = /^video/.test(тип), эл = document.createElement(видео ? 'video' : 'img'), решено = false;
+    function итог(да) {
+      if (решено) return; решено = true;
+      if (!да) { $('k').removeChild(эл); URL.revokeObjectURL(адрес); return вышло(false); }
+      эл.className = 'm on';
+      var старые = [].slice.call($('k').children).filter(function (x) { return x !== эл; });
+      setTimeout(function () { старые.forEach(function (x) { try { if (x.pause) x.pause(); var а = x.src; x.removeAttribute('src'); $('k').removeChild(x); URL.revokeObjectURL(а); } catch (e) { /* уже убран */ } }); }, 1200);
+      вышло(true);
+    }
+    эл.className = 'm';
+    if (видео) { эл.muted = true; эл.defaultMuted = true; эл.loop = true; эл.autoplay = true; эл.setAttribute('muted', ''); эл.setAttribute('playsinline', ''); эл.addEventListener('playing', function () { итог(true); });
+      эл.addEventListener('loadeddata', function () { setTimeout(function () { итог(true); }, 2500); }); } else эл.onload = function () { итог(true); };
+    эл.onerror = function () { итог(false); };
+    setTimeout(function () { итог(false); }, 30000);
+    $('k').appendChild(эл); эл.src = адрес;
+    if (видео) { try { var п = эл.play(); if (п && п.catch) п.catch(function () {}); } catch (e) { /* без нажатия не играет — останется первый кадр */ } }
+  }
+  function плашка(заголовок, текст) { $('ph').textContent = заголовок || ''; $('pt').textContent = текст || ''; класс($('p'), !!заголовок); }
+  // без связи меню верим неделю, а в ночь подъёма — до утра (сервер присылает, сколько); часы телевизора могут врать — считаем от последнего ответа
+  function просрочено() { if (!есть) return false; var прошло = Date.now() - есть.когда; return прошло < 0 ? есть.верить < 6 * СУТКИ : прошло > есть.верить; }
+  function проверитьСрок() {
+    if (просрочено()) плашка('Меню обновляется', 'Цены — в меню на баре и у кассира');
+    else if (!есть) плашка('Нет связи', 'Подключите телевизор к интернету — меню появится само');
+    else плашка('');
+  }
+
+  // ── новинки: 10 секунд из каждых 50 на месте правого фото, цены остаются на экране ──
+  function строкиИмени(имя) { var с = имя.toUpperCase().split(/\s+/), о = [], т = ''; с.forEach(function (x) { if (т && (т + ' ' + x).length > 11) { о.push(т); т = x; } else т = т ? т + ' ' + x : x; }); if (т) о.push(т); return о.slice(0, 3); }
+  function надпись(т, y, кегль, цвет, вес) { var x = document.createElementNS('http://www.w3.org/2000/svg', 'text'); x.setAttribute('x', 1715); x.setAttribute('y', y); x.setAttribute('fill', цвет); x.setAttribute('font-weight', вес); x.setAttribute('font-size', кегль);
+    x.textContent = т; $('nt').appendChild(x); var ш = 0; try { ш = x.getComputedTextLength(); } catch (e) { ш = 0; } if (ш > 360) x.setAttribute('font-size', Math.floor(кегль * 360 / ш)); }
+  function новинка() {
+    var готовые = новинки.filter(function (н) { return фото[н.фото]; });
+    if (!готовые.length || !есть || просрочено()) return setTimeout(новинка, 10000);
+    var н = готовые[номерНовинки++ % готовые.length], имя = строкиИмени(н.имя), y = 748 - (имя.length - 1) * 14;
+    $('nt').textContent = ''; $('nf').setAttributeNS('http://www.w3.org/1999/xlink', 'href', фото[н.фото]);
+    имя.forEach(function (т) { надпись(т, y, 56, '#fff', 800); y += 62; });
+    if (н.подпись) { надпись(н.подпись, y - 12, 32, '#cfe6d6', 600); y += 40; }
+    надпись(н.цена + ' ₽', Math.max(y + 52, 930), 100, '#ffd21f', 800);
+    классSvg($('n'), true);
+    setTimeout(function () { классSvg($('n'), false); setTimeout(новинка, МЕНЮ_С); }, НОВИНКА_С);
+  }
+  function взятьФото() {
+    новинки.forEach(function (н) {
+      if (фото[н.фото] !== undefined) return;
+      фото[н.фото] = '';
+      взять('ф ' + н.фото, function (с) {
+        if (с) { фото[н.фото] = URL.createObjectURL(new Blob([с.буф], { type: с.тип })); return; }
+        послать({ экран: э, файл: н.фото }, function (о) {
+          if (!о || !о.ок || !о.b64) { delete фото[н.фото]; return; }
+          var б = вБайты(о.b64); положить('ф ' + н.фото, { буф: б, тип: о.тип }); фото[н.фото] = URL.createObjectURL(new Blob([б], { type: о.тип }));
+        });
+      });
+    });
+  }
+
+  // ── опрос ──
+  function потом(мс) { clearTimeout(таймер); таймер = setTimeout(опрос, мс); }
+  function опрос() {
+    if (идёт || !э) return; идёт = true;
+    послать({ экран: э, показываю: есть && есть.видно ? есть.номер : 0, v: В }, function (о) {
+      идёт = false;
+      if (!о || !о.ок) { ошибка = о ? о.ошибка || 'сервер отказал' : 'нет связи'; проверитьСрок(); return потом(есть ? 60000 : СРАЗУ); }
+      связь = Date.now(); ошибка = ''; новинки = о.новинки || []; взятьФото();
+      var верить = Number(о.верить) || 0;
+      if (есть && есть.видно && есть.файл === о.файл) {
+        var новый = есть.номер !== о.номер;
+        есть.номер = о.номер; есть.верить = верить; есть.когда = Date.now(); есть.новинки = новинки; сохранить(); плашка('');
+        if (старт + СУТКИ < Date.now()) return обновиться();
+        return потом(новый ? 2000 : ОПРОС);
+      }
+      послать({ экран: э, файл: о.файл }, function (ф) {
+        if (!ф || !ф.ок || !ф.b64) { ошибка = 'ролик не скачался'; проверитьСрок(); return потом(60000); }
+        var буф = вБайты(ф.b64);
+        показать(буф, о.тип || ф.тип, function (да) {
+          if (!да) { ошибка = 'телевизор не смог показать ролик'; проверитьСрок(); return потом(ОПРОС); }
+          есть = { экран: э, номер: о.номер, файл: о.файл, тип: о.тип || ф.тип, верить: верить, когда: Date.now(), новинки: новинки, буф: буф, видно: true };
+          сохранить(); плашка(''); потом(2000);                    // сразу говорим серверу, что новое меню уже на экране
+        });
+      });
+    });
+  }
+  function сохранить() { положить('меню ' + э, { экран: э, номер: есть.номер, файл: есть.файл, тип: есть.тип, верить: есть.верить, когда: есть.когда, новинки: есть.новинки, буф: есть.буф }); }
+  function обновиться() { var х = new XMLHttpRequest(); х.open('GET', location.pathname + '?r=' + Date.now()); х.onload = function () { if (х.status === 200) location.reload(); else потом(ОПРОС); }; х.onerror = function () { потом(ОПРОС); }; х.send(); старт = Date.now(); }
+
+  function начать(n) {
+    э = n; помнить('экран', String(n)); класс($('v'), false); есть = null; новинки = []; плашка('Загружаю меню…', 'Экран ' + n);
+    взять('меню ' + n, function (с) {
+      if (!с || !с.буф) return опрос();
+      показать(с.буф, с.тип, function (да) { if (да && э === n) { есть = с; есть.видно = true; новинки = с.новинки || []; взятьФото(); проверитьСрок(); } опрос(); });
+    });
+  }
+
+  // ── пульт: стрелки, OK; мышь и палец — тоже ──
+  var где = '', выбор = 0;
+  function кнопки() { return [].slice.call((где === 'v' ? $('v') : $('i')).querySelectorAll('.b')); }
+  function подсветить() { кнопки().forEach(function (x, i) { x.className = i === выбор ? 'b f' : 'b'; }); }
+  function выбратьЭкран() { где = 'v'; выбор = Math.max(0, э - 1); класс($('i'), false); плашка(''); класс($('v'), true); подсветить(); }
+  function сведения() {
+    var т = 'Экран ' + э + (есть && есть.видно ? ' · меню № ' + есть.номер : ' · меню нет'), с = связь ? new Date(связь) : null;
+    $('it').textContent = ''; [т, с ? 'Связь была в ' + ('0' + с.getHours()).slice(-2) + ':' + ('0' + с.getMinutes()).slice(-2) : 'После включения связи ещё не было', ошибка ? 'Сейчас: ' + ошибка : '', 'страница ' + В].forEach(function (x) { if (x) { var д = document.createElement('div'); д.textContent = x; $('it').appendChild(д); } });
+    где = 'i'; выбор = 0; класс($('i'), true); подсветить(); clearTimeout(сведения.т); сведения.т = setTimeout(function () { if (где === 'i') закрыть(); }, 15000);
+  }
+  function закрыть() { где = ''; класс($('i'), false); }
+  function нажать() {
+    var x = кнопки()[выбор]; if (!x) return;
+    if (где === 'v') { где = ''; try { var д = document.documentElement, ф = д.requestFullscreen || д.webkitRequestFullscreen; if (ф) { var п = ф.call(д); if (п && п.catch) п.catch(function () {}); } } catch (e) { /* нет полного экрана */ } начать(Number(x.getAttribute('data-n'))); }
+    else if (x.getAttribute('data-i') === 'tv') выбратьЭкран(); else закрыть();
+  }
+  document.addEventListener('keydown', function (e) {
+    var к = e.keyCode;
+    if (!где) { if (к === 13 || к === 32 || (к >= 37 && к <= 40)) { сведения(); e.preventDefault(); } return; }
+    if (к === 37 || к === 38) выбор = (выбор + кнопки().length - 1) % кнопки().length; else if (к === 39 || к === 40) выбор = (выбор + 1) % кнопки().length; else if (к === 13 || к === 32) { e.preventDefault(); return нажать(); } else return;
+    e.preventDefault(); подсветить();
+  });
+  document.addEventListener('click', function (e) {
+    if (!где) return сведения();
+    var x = e.target; while (x && x !== document && !/\bb\b/.test(x.className || '')) x = x.parentNode;
+    var i = x && x !== document ? кнопки().indexOf(x) : -1; if (i >= 0) { выбор = i; подсветить(); нажать(); }
+  });
+
+  window.addEventListener('resize', размер); размер();
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) try { navigator.serviceWorker.register('tv-sw.js', { scope: './tv' }).catch(function () {}); } catch (e) { /* без него страница не откроется без интернета */ }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* не важно */ }
+  window.ЭКРАН = { просрочено: просрочено, строкиИмени: строкиИмени };
+  открыть(function () {
+    var n = Number((/[?&]tv=([123])(?!\d)/.exec(location.search) || [])[1]) || Number(помнить('экран')) || 0;
+    if (n >= 1 && n <= 3) начать(n); else выбратьЭкран();
+    setTimeout(новинка, 8000);
+  });
+})();
+</script></body></html>
