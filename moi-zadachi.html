@@ -227,7 +227,7 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .nav button i{position:relative}
 .nav .bdg{position:absolute;top:-5px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--rd);color:#fff;font:700 11px/18px system-ui,sans-serif;padding:0 5px}
 .zmbn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--wn) 35%,transparent);background:var(--wb);color:var(--wn);padding:13px 14px;margin:-6px 0 14px;font-size:15px}
-a.zmbn{text-decoration:none}.zmbn b{font-size:16px}.zmbn small{display:block;font-size:13px;opacity:.85}.zmbn .go{margin-left:auto;font-size:20px}
+a.zmbn{text-decoration:none}.zmbn.kuh{margin:14px 0 6px;border-color:var(--ln);background:var(--cd);color:var(--tx)}.zmbn b{font-size:16px}.zmbn small{display:block;font-size:13px;opacity:.85}.zmbn .go{margin-left:auto;font-size:20px}
 .zin{border-radius:var(--r);background:var(--tn);padding:14px 16px;margin-bottom:6px;font-size:14.5px;line-height:1.45}
 .zin b{display:block;font:var(--nw) 17px/1.25 var(--hf);margin-bottom:4px}
 .zin p{margin:0}
@@ -317,11 +317,49 @@ const s = (v) => String(v === undefined || v === null ? '' : v).trim();
 const э = (v) => s(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const П = new URLSearchParams((location.hash || '').replace(/^#/, '') || location.search.replace(/^\?/, ''));
 const ДЕМО = П.has('demo') || new URLSearchParams(location.search).has('demo');
+// 👁 31.12 «Кабинеты» (Ильнур: «чтобы я мог заходить к ним и видеть, как у них… кроме их личных»): #kab=1&w=Имя — эта же страница внутри
+// листа Мастерской, только смотреть. С сервером она здесь не говорит вовсе: что можно прочитать, спрашивает у листа (postMessage), всё
+// остальное — отказ. Ключа в адресе нет, журнал заходов сотрудника не пишется, память телефона не трогается.
+const КАБ = !ДЕМО && П.get('kab') === '1';
+const КАБ_НЕТ = '👁 Просмотр: отсюда ничего не уходит';
+function кабЧто(u, опц) {
+  const путь = u.slice((N8N + '/webhook/').length).split('?')[0], т = опц && опц.body;
+  if (путь === 'my/data') return 'данные';
+  if (путь === 'claude-vypiska-status') return 'выписка';
+  if (путь === 'my/slomano' && т && typeof т.get === 'function' && т.get('оп') === 'список') return 'сломано';
+  if (путь !== 'my/ask' || typeof т !== 'string') return '';
+  let j = {}; try { j = JSON.parse(т); } catch (e) { return ''; }
+  return j.вид === 'список' || j.вид === 'замечания' ? j.вид : j.вид === 'личное' && j.оп === 'читать' ? 'личное' : '';
+}
+if (КАБ) {
+  try { delete window.Pomo; window.Pomo = undefined; } catch (e) { /* в браузере его нет */ }
+  const память = {}, ждут = {}, было = {};
+  const склад = { getItem: (к) => (к in память ? память[к] : null), setItem: (к, v) => { память[к] = String(v); }, removeItem: (к) => { delete память[к]; } };
+  for (const и of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, и, { configurable: true, value: склад }); } catch (e) { /* останется закрытой */ }
+  П.set('k', 'prosmotr');
+  let n = 0;
+  const сеть = window.fetch.bind(window), ответ = (о) => new Response(JSON.stringify(о), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  window.addEventListener('message', (e) => { const д = e.data; if (д && д.каб === 1 && ждут[д.id]) { ждут[д.id](д.о || {}); delete ждут[д.id]; } });
+  window.fetch = (адрес, опц) => {
+    const u = String((адрес && адрес.url) || адрес || '');
+    if (!u.startsWith(N8N + '/webhook/')) return /^[a-z][a-z0-9+.-]*:|^\/\//i.test(u) || (опц && опц.method && опц.method !== 'GET') ? Promise.resolve(ответ({ ок: false, ошибка: КАБ_НЕТ })) : сеть(адрес, опц);
+    const что = кабЧто(u, опц);
+    if (!что || window.parent === window) return Promise.resolve(ответ({ ок: false, ошибка: что ? 'Кабинет открывается из Мастерской' : КАБ_НЕТ }));
+    // каждое чтение — один раз за открытие: опрос раз в минуту сервер зря не дёргает; не вышло — спросим снова
+    if (!было[что]) было[что] = new Promise((ok) => { const id = что + (++n); ждут[id] = ok; window.parent.postMessage({ каб: 1, id, что }, '*'); })
+      .then((о) => { if (!о || о.ок === false) delete было[что]; return о; });
+    return было[что].then(ответ);
+  };
+  // нажать можно что угодно из просмотра (вкладки, задача, «Настройки»), а отправка, личное, микрофон и ссылки — ответ одной строкой
+  const нельзя = '#send,#prob,#later,[data-var],[data-u],#zsend,#prsend,#mic,#slgo,#slfix,#slwait,#slback,label.file,[data-att],[data-lch],[data-tgstart],[data-ios],a[href]';
+  document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest(нельзя)) return; e.preventDefault(); e.stopPropagation();
+    тост(e.target.closest('a[href]') && !e.target.closest('[data-lch]') ? '👁 Просмотр: ссылка откроется у сотрудника' : КАБ_НЕТ); }, true);
+}
 // 21.12 (Ильнур: «сначала Сирина»): кнопка «📱 В приложении» под карточкой Telegram ведёт сюда без ключа — #w=Имя&id=<ID записи>.
 // Ключ страница помнит с прошлого открытия «🗂 Мои задачи» (там он есть в ссылке) — в кнопку карточки его не вшиваем.
 const ОТКРЫТЬ = П.get('id') || '';
 (function ключ() {
-  const w = П.get('w'); if (!w || ДЕМО) return;
+  const w = П.get('w'); if (!w || ДЕМО || КАБ) return;
   try {
     if (П.get('k')) localStorage.setItem('mz-k:' + w, П.get('k'));
     else { const k = localStorage.getItem('mz-k:' + w); if (k) П.set('k', k); }
@@ -339,7 +377,7 @@ const ДНИ = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 // закрытие страницы) и уходит пачкой в «🙋 Просьбы» → таблица данных n8n «zhurnal_moi_zadachi». Ильнуру не пишет ничего.
 const ЖН = { сп: [], таймер: 0, ош: 0 };
 const ЖН_КЛЮЧ = 'mz-jn';
-const ЖН_ВКЛ = !ДЕМО && !!(П.get('w') && П.get('k')) && !!N8N;
+const ЖН_ВКЛ = !ДЕМО && !КАБ && !!(П.get('w') && П.get('k')) && !!N8N;
 let ЖН_ФЕТЧ = null;
 function жнУстр() {
   const u = navigator.userAgent || '';
@@ -625,6 +663,8 @@ function показать() {
     h += слВид();
     if (п.length) h += блок('✅ Принято сегодня', '', п);
     if (скоро.length) h += блок('🔜 Скоро', '', скоро);
+    if (ЗМ && ЗМ.сайт) h += '<a class="zmbn kuh" href="' + э(ЗМ.сайт) + '" target="_blank" rel="noopener"><span style="font-size:24px">🍳</span><span><b>Кухня</b>'
+      + '<small>цены, техкарты и замечания — по вашему коду</small></span><span class="go">›</span></a>';
   } else if (ВКЛАДКА === 'fix') {
     h += зВкладка();
   } else if (ВКЛАДКА === 'history') {
@@ -1655,7 +1695,7 @@ function айфонПодсказка() {
 // ── 🔒 Личное. До 21.12 жило на её Google Диске (вход Google в браузере) — вход так и не завели, теперь на сервере.
 // 🔒 Личное (21.12; Ильнур: «а давай всем делай на сервере… пусть ее покупки и личные задачи тоже будут там. Мне их не
 // показывай просто»): покупки, заметки и свои дела — одной строкой человека в таблице данных приложения («/my/ask», вид «личное»).
-// Ильнуру не показывается нигде: ни в боте, ни в админке, ни в его приложении. Метка upd — чтобы второй телефон не затёр первый.
+// Ильнуру не показывается нигде: ни в боте, ни в админке, ни в его приложении (с 31.12 в «Кабинетах» — число записей и точки вместо слов). Метка upd — чтобы второй телефон не затёр первый.
 const ЛЧ = { д: null, upd: '', ждём: false, ош: '', таймер: 0, сохранено: true, идёт: false, снова: false, сбой: false };
 function лчДата(t) { return new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
 function лчРазложить(д) {             // сервер отдаёт объект; строку тоже понимаем
@@ -1736,7 +1776,8 @@ function лчСегодняВид() {
 function личноеВид() {
   const шапка = '<div class="sec"><h2>🔒 Личное</h2><span class="sub">только для вас</span></div>';
   const про = '<div class="priv">🔒 Покупки, заметки и свои дела — ваша личная информация. Они хранятся на сервере приложения отдельно от '
-    + 'рабочих задач, и Ильнуру не показываются — ни в его боте, ни в админке, ни в его приложении. Ему уходят только отчёты по задачам '
+    + 'рабочих задач, и Ильнуру не показываются — ни в его боте, ни в админке, ни в его приложении. Он может увидеть только, сколько у вас '
+    + 'записей: вместо слов у него точки. Ему уходят только отчёты по задачам '
     + 'и то, что вы сами отправите через «🙋 Попросить» и «❓ Спросить».</div>';
   if (!ЛЧ.д) {
     return шапка + '<div class="lchgo"><b>🛒 Покупки, 📝 заметки и ⏰ дела</b><p>' + (ЛЧ.ош ? '⚠️ Не загрузилось: ' + э(ЛЧ.ош) : 'Загружаю…')
@@ -1761,7 +1802,7 @@ function личноеВид() {
     + '<div class="sec"><h2>📝 Заметки</h2><span class="sub">' + (з.length || '') + '</span></div>'
     + '<div class="lchadd"><textarea id="lchz" rows="2" placeholder="Заметка…" maxlength="2000"></textarea>'
     + '<button class="lchmic" type="button" data-lch="голос:з" aria-label="Сказать заметку голосом">🎤</button><button class="lchb" type="button" data-lch="+з">＋</button></div>'
-    + з.map((x, i) => '<div class="lchrow note"><span><small>' + э(лчДата(x.t)) + '</small><br>' + э(x.т).replace(/\n/g, '<br>')
+    + з.map((x, i) => '<div class="lchrow note"><span>' + (x.t ? '<small>' + э(лчДата(x.t)) + '</small><br>' : '') + э(x.т).replace(/\n/g, '<br>')
       + '</span><button type="button" class="lchx" data-lch="−з:' + i + '" aria-label="Удалить">✖</button></div>').join('')
     + про + '<div class="empty">' + (ДЕМО ? '🧪 В примере ничего не сохраняется' : ЛЧ.сбой
       ? '⚠️ Не сохранено · <a href="#" data-lch="сохранить">🔄 Сохранить ещё раз</a>' : ЛЧ.сохранено ? 'Сохранено ✓' : 'Сохраняю…') + '</div>';
@@ -1822,7 +1863,7 @@ function лчСтартВид() {
 // теряется, даже если память сервера в этот момент перезаписалась. Ключ VAPID — открытый (закрытый — только в n8n).
 const ВАПИД = "BFEyMgr2jCnQuHOHCTbaH58Ik-U1shEjEj43sJlhGFgKis8MeVB9xYNdNED35YgZvxUeoe90LziYnvTo4YOCCM0";
 const ПУШ = { сост: '', идёт: false };
-function пушМожно() { return !!(ВАПИД && 'serviceWorker' in navigator && 'PushManager' in window && window.Notification); }
+function пушМожно() { return !!(!КАБ && ВАПИД && 'serviceWorker' in navigator && 'PushManager' in window && window.Notification); }
 function пушАдресSW() { return 'moi-zadachi-sw.js?w=' + encodeURIComponent(П.get('w') || '') + '&k=' + encodeURIComponent(П.get('k') || ''); }
 function вКлюч(b64) {
   const s64 = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
@@ -1881,9 +1922,9 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "fd7d45bfccc2";
+const ВЕРСИЯ = "1be7b9d67e77";
 async function версияПроверить() {
-  if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
+  if (!ВЕРСИЯ || ДЕМО || КАБ || document.hidden) return;
   try {
     const нов = (await (await fetch('moi-zadachi.ver.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim();
     if (!/^[0-9a-f]{6,40}$/.test(нов) || нов === ВЕРСИЯ) return;
@@ -2095,7 +2136,7 @@ window.addEventListener('hashchange', () => location.reload());
 // 🔔 21.12: айфон даёт уведомления приложению со значка, у которого есть манифест «display: standalone». Свой у каждого — с его
 // ключом в start_url (общий файл на Pages открывал бы значок без ключа: «Ссылка неполная»), поэтому собираем здесь, data:-адресом.
 (function манифест() {
-  if (ДЕМО || !П.get('w') || !П.get('k')) return;
+  if (ДЕМО || КАБ || !П.get('w') || !П.get('k')) return;
   try {
     const база = location.origin + location.pathname;
     const м = { name: 'Мои задачи', short_name: 'Мои задачи', display: 'standalone', theme_color: '#4F46E5', background_color: '#FFFFFF',
