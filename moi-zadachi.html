@@ -118,6 +118,14 @@ textarea.fld{min-height:84px;resize:vertical;font-size:16px}
 .kzk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kzk.kz3{grid-template-columns:1fr}
 .kzb{border:1.5px solid var(--bd);background:var(--cd);border-radius:var(--rb);padding:13px 10px;font-weight:700;font-size:15.5px;color:var(--tx);text-align:center}
 .kz3 .kzb{text-align:left;font-weight:600;font-size:15px}
+.lp{border-radius:var(--rb);padding:2px 0 4px;scroll-margin-top:70px}.lp.nado{background:var(--wb);padding:2px 10px 10px;margin:0 -10px}
+.lp .kzh{margin:14px 0 6px;align-items:flex-start}.lp .kzh span{flex:1}.lp .kzh i{font-weight:400;font-style:normal;color:var(--mu);font-size:13.5px}.lp.est .kzh b{background:var(--okb);color:var(--ok)}
+.lph{font-size:13.5px;color:var(--mu);margin:-2px 0 7px 36px}.lp textarea.fld{min-height:58px}.lp .file{margin-top:0;padding:11px 14px}
+.lpf{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.lpf div{position:relative;border-radius:12px;overflow:hidden;background:var(--cd2);font-size:13px}
+.lpf img{display:block;width:84px;height:84px;object-fit:cover}.lpf .d{padding:10px 40px 10px 12px;max-width:260px;overflow-wrap:anywhere}
+.lpf button{position:absolute;top:0;right:0;width:34px;height:34px;border:0;border-radius:0 0 0 12px;background:rgba(20,21,26,.62);color:#fff;font-size:15px;line-height:1}
+.lpr{position:sticky;top:0;z-index:2;background:var(--sheet);padding:10px 0;font-weight:700;font-size:14.5px;color:var(--mu)}.lpr.ok{color:var(--ok)}
+.lpr div{height:6px;border-radius:3px;background:var(--cd2);margin-top:6px;overflow:hidden}.lpr div i{display:block;height:100%;background:var(--ab);border-radius:3px}
 .kzb[aria-pressed=true]{border-color:var(--ac);background:var(--tn);color:var(--ac)}
 .kzn{font-size:22px;font-weight:700;letter-spacing:.3px}
 .kzl{border:0;background:none;color:var(--ac);font-weight:600;font-size:14.5px;padding:8px 0}
@@ -456,11 +464,12 @@ function цели(r) {
   return м[1].split(';').map((x) => x.split('=')).map(([k, v]) => ({ имя: s(k), цель: Number(s(v).replace(/\s/g, '')) })).filter((x) => x.имя);
 }
 function варианты(r) {
-  const в = s(r['Варианты']); if (!в || /^цели:/i.test(в) || ['нет', 'прочла', 'форма'].includes(вид(r))) return [];
+  const в = s(r['Варианты']); if (!в || /^цели:/i.test(в) || ['нет', 'прочла', 'форма', 'лист'].includes(вид(r))) return [];
   const л = в.split(',').map(s).filter(Boolean); return л.length >= 2 ? л : [];
 }
 function значок(r) {
   const н = s(r['Название']).toLowerCase(), в = вид(r);
+  if (в === 'лист') return '📋';
   if (/касс|счет|счёт|остат/.test(н)) return '💰';
   if (/выписк|банк/.test(н)) return '🏦';
   if (/сальдо|фот|зарплат|отчёт|отчет|табличк/.test(н)) return '📊';
@@ -1104,11 +1113,14 @@ function отчёт(ид) {
   }
   const касса = в === 'форма' && s(r['Варианты']).toLowerCase() === 'kassa' && !уИльнура(r);
   if (касса) h += кассаФорма();
+  const лист = в === 'лист' && ст !== 'Ждёт смены';
+  if (лист) h += листФорма(r);
+  else ЛИ = null;
   h += '<label class="fl" for="tx" id="txl">' + (в === 'текст' ? 'Ответ' : 'Комментарий, если нужен') + '</label><textarea class="fld" id="tx" placeholder="'
     + (в === 'текст' ? 'Напишите ответ' : 'Можно оставить пустым') + '"></textarea>';
   // 🎤 Голосом в отчёт (21.12, Марсель и Азат с айфонами: «нужен голос»): запись → текст в поле, человек проверяет и отправляет.
   if (Д.действия || ДЕМО) { h += '<div id="recbox"></div><button class="b2 mic" type="button" id="mic">🎤 Сказать голосом</button>'; ОТЧГ = true; ЗАП = null; }
-  const главная = в === 'прочла' ? '👌 Прочла' : в === 'нет' ? '✅ Сделано' : 'Отправить Ильнуру';
+  const главная = в === 'прочла' ? '👌 Прочла' : в === 'нет' ? '✅ Сделано' : лист ? '📋 Отправить лист' : 'Отправить Ильнуру';
   // «форма» (касса и т. п.) — своя страница n8n, как у my.html: отметка ставится, когда форма отправлена
   const форма = касса ? '<button class="b1" type="button" id="send" disabled>✅ Отправить проверку кассы</button>'
     : в === 'форма' && s(r['Варианты']) && !уИльнура(r)
@@ -1118,10 +1130,192 @@ function отчёт(ид) {
     + '<button class="b2" type="button" id="shut">Закрыть</button></div>';
   if (ст === 'Ждёт смены') h = h.replace('<div class="btns">', '<div class="said">Задача ждёт вашего рабочего дня.</div><div class="btns">');
   открыть(h);
+  if (лист) листНачать();
   document.querySelectorAll('#sheet .num').forEach((f, i) => f.addEventListener('input', () => сверить(f, i)));
   const fi = $('fileIn'); if (fi) fi.addEventListener('change', () => выбрал(fi));
   ['kzU', 'kzF'].forEach((id) => { const f = $(id); if (f) f.addEventListener('input', () => { const ч = f.value.replace(/[^\d]/g, ''); f.value = ч ? деньги(+ч) : ''; кзСчитать(); }); });
   document.querySelectorAll('#kzBills input').forEach((f) => f.addEventListener('input', кзКупюры));
+}
+/*ЛИСТЫ*/
+// 📋 Сводные листы с составом (31.12.2026). Ильнур: «он должен понимать, что он должен в себя включать этот лист, чтобы не было
+// потом каких-то забывчивых моментов… у Марселя или у Сирины — всё должно быть подробно, чтобы они понимали, что входит».
+// Состав лежит в самой задаче: «Ответ» = «лист», «Варианты» — по пункту на строку:
+//   Название пункта | тип | подсказка | кому: Марсель
+//   типы: ₽, число, текст, фото, файл, порядок («всё в порядке» / «есть замечание» + словами). «?» после типа — можно пропустить.
+//   = Подпись | доля | 70/30        доля двух первых сумм, рядом — как должно быть
+//   = Подпись | разница             первая сумма минус вторая
+// Один и тот же код — на странице «Мои задачи» (показать форму) и на сервере (проверить, что ничего не пропущено).
+const Л_ТИПЫ = ['₽', 'число', 'текст', 'фото', 'файл', 'порядок'];
+function лS(v) { return String(v === undefined || v === null ? '' : v).trim(); }
+function лДеньги(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function лЧисло(v) {
+  const т = лS(v).replace(/[\s\u00a0\u202f₽]/g, '').replace(',', '.');
+  return /^-?\d+(?:\.\d+)?$/.test(т) ? Number(т) : NaN;
+}
+function лРазобрать(варианты) {
+  const пункты = [], счёты = [];
+  for (const строка of лS(варианты).split(/\r?\n/).map(лS).filter(Boolean)) {
+    const ч = строка.replace(/^=\s*/, '').split('|').map(лS);
+    if (/^=/.test(строка)) { счёты.push({ имя: ч[0], как: ч[1] || '', цель: ч[2] || '' }); continue; }
+    const можно = /\?$/.test(ч[1] || ''), тип = (ч[1] || 'текст').replace(/\?$/, '').toLowerCase();
+    пункты.push({ и: пункты.length, имя: ч[0], тип: Л_ТИПЫ.includes(тип) ? тип : 'текст', подсказка: ч[2] || '', можно,
+      кому: ((ч[3] || '').match(/^кому:\s*(.+)$/i) || [])[1] || '' });
+  }
+  return { пункты, счёты };
+}
+// ответы: { "0": { з: 'значение', к: 'словами', ф: сколько файлов } }
+function лЗаполнен(п, о) {
+  о = о || {};
+  if (п.тип === '₽' || п.тип === 'число') return !Number.isNaN(лЧисло(о.з));
+  if (п.тип === 'текст') return лS(о.з).length >= 2;
+  if (п.тип === 'фото' || п.тип === 'файл') return Number(о.ф) > 0;
+  return о.з === 'да' || (о.з === 'нет' && лS(о.к).length >= 3);
+}
+function лНеХватает(лист, ответы) { return лист.пункты.filter((п) => !п.можно && !лЗаполнен(п, (ответы || {})[п.и])); }
+function лСчёты(лист, ответы) {
+  const суммы = лист.пункты.filter((п) => п.тип === '₽').map((п) => лЧисло(((ответы || {})[п.и] || {}).з));
+  const [а, б] = суммы;
+  if (суммы.length < 2 || Number.isNaN(а) || Number.isNaN(б)) return [];
+  return лист.счёты.map((с) => {
+    if (с.как === 'разница') return { имя: с.имя, текст: лДеньги(а - б) + ' ₽', плохо: а - б > 0 };
+    if (с.как !== 'доля' || а + б <= 0) return null;
+    const д = Math.round(а / (а + б) * 100), цель = parseInt(с.цель, 10);
+    return { имя: с.имя, текст: д + ' % / ' + (100 - д) + ' %' + (с.цель ? ' (надо ' + с.цель + ')' : ''), плохо: Number.isFinite(цель) && Math.abs(д - цель) > 5 };
+  }).filter(Boolean);
+}
+// Отчёт словами — то, что увидит Ильнур и что останется в «Журнале».
+function лТекст(лист, ответы) {
+  const стр = [];
+  for (const п of лист.пункты) {
+    const о = (ответы || {})[п.и] || {};
+    if (!лЗаполнен(п, о)) { if (!п.можно) стр.push('❗ ' + п.имя + ' — не заполнено'); continue; }
+    const слова = лS(о.к).replace(/\s+/g, ' ').slice(0, 500);
+    const з = п.тип === '₽' ? лДеньги(лЧисло(о.з)) + ' ₽' : п.тип === 'число' ? String(лЧисло(о.з)) : п.тип === 'текст' ? лS(о.з).replace(/\s+/g, ' ').slice(0, 700)
+      : п.тип === 'фото' ? '📷' + (о.ф > 1 ? ' ×' + о.ф : '') : п.тип === 'файл' ? '📎' + (о.ф > 1 ? ' ×' + о.ф : '') : о.з === 'да' ? '✅ в порядке' : '⚠️ ' + слова;
+    стр.push(п.имя + ' — ' + з + (п.тип !== 'порядок' && слова ? ' (' + слова + ')' : ''));
+  }
+  return стр.concat(лСчёты(лист, ответы).map((с) => (с.плохо ? '⚠️ ' : '✅ ') + с.имя + ' — ' + с.текст)).join('\n');
+}
+// Замечания, которые уходят другому человеку: «лампа не горит» из обхода — Марселю отдельным делом.
+function лДругим(лист, ответы) {
+  return лист.пункты.filter((п) => п.кому && ((ответы || {})[п.и] || {}).з === 'нет' && лS(ответы[п.и].к)).map((п) => ({ кому: п.кому, что: лS(ответы[п.и].к).replace(/\s+/g, ' ').slice(0, 300), пункт: п.имя }));
+}
+// Состав для карточки в чате: человек видит, что войдёт, ещё до того, как откроет лист.
+function лСоставТекст(варианты) { return лРазобрать(варианты).пункты.map((п, i) => (i + 1) + '. ' + п.имя + (п.можно ? ' (если есть)' : '')).join('\n'); }
+/*/ЛИСТЫ*/
+// Форма листа (31.12): номер у каждого пункта, видно «готово 3 из 5», неполный не уходит — экран сам едет к пропущенному.
+// Заполненное не пропадает: слова и фото лежат на телефоне (IndexedDB), пока лист не отправлен — фото снимают на ходу.
+let ЛИ = null;
+const ЛС = {
+  база: null,
+  открыть() { return this.база || (this.база = new Promise((ок, нет) => { const q = indexedDB.open('mz-listy', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => ок(q.result); q.onerror = () => нет(q.error); }).catch(() => { this.база = null; return null; })); },
+  async дело(как, f) { try { const б = await this.открыть(); if (!б) return null;
+    return await new Promise((ок) => { const q = f(б.transaction('d', как).objectStore('d')); q.onsuccess = () => ок(q.result); q.onerror = () => ок(null); }); } catch (e) { return null; } },
+  взять(к) { return this.дело('readonly', (х) => х.get(к)); }, положить(к, v) { return this.дело('readwrite', (х) => х.put(v, к)); }, убрать(к) { return this.дело('readwrite', (х) => х.delete(к)); },
+};
+function листФорма(r) {
+  ЛИ = { ид: s(r['ID записи']), лист: лРазобрать(r['Варианты']), о: {} };
+  return '<div class="lpr" id="lpr"></div>' + ЛИ.лист.пункты.map((п) => {
+    let поле = '';
+    if (п.тип === '₽' || п.тип === 'число') поле = '<input class="fld kzn" data-lz="' + п.и + '" inputmode="' + (п.тип === '₽' ? 'numeric' : 'decimal') + '" autocomplete="off" placeholder="' + (п.тип === '₽' ? '0 ₽' : '0') + '">';
+    else if (п.тип === 'текст') поле = '<textarea class="fld" data-lz="' + п.и + '" rows="2" placeholder="Напишите"></textarea>';
+    else if (п.тип === 'порядок') поле = '<div class="kzk"><button class="kzb" type="button" aria-pressed="false" data-lo="' + п.и + ':да">✅ Да, в порядке</button><button class="kzb" type="button" aria-pressed="false" data-lo="' + п.и + ':нет">⚠️ Нет</button></div>'
+      + '<textarea class="fld" data-lk="' + п.и + '" rows="2" hidden placeholder="Что не так и где" style="margin-top:8px"></textarea>';
+    else поле = '<label class="file"><input type="file" data-lf="' + п.и + '" multiple accept="' + (п.тип === 'фото' ? 'image/*' : 'image/*,application/pdf,.xls,.xlsx,.doc,.docx,.csv,.txt,.zip') + '"><span class="fi">' + (п.тип === 'фото' ? '📷' : '📎')
+      + '</span><span><b>' + (п.тип === 'фото' ? 'Снять или выбрать фото' : 'Приложить файл или фото') + '</b></span></label><div class="lpf" data-lfs="' + п.и + '"></div>';
+    return '<div class="lp" data-lp="' + п.и + '"><div class="kzh"><b>' + (п.и + 1) + '</b><span>' + э(п.имя) + (п.можно ? ' <i>если есть</i>' : '') + '</span></div>'
+      + (п.подсказка ? '<div class="lph">' + э(п.подсказка) + '</div>' : '') + поле + '</div>';
+  }).join('') + '<div id="lsc"></div>';
+}
+const листОтветы = () => Object.fromEntries(Object.entries(ЛИ.о).map(([и, о]) => [и, { з: о.з, к: о.к, ф: (о.ф || []).length }]));
+async function листНачать() {
+  const мой = ЛИ, было = await ЛС.взять(ЛИ.ид);
+  if (ЛИ !== мой) return;
+  if (было && было.о) {
+    ЛИ.о = было.о; if ($('tx') && было.слова) $('tx').value = было.слова;
+    for (const п of ЛИ.лист.пункты) { const о = ЛИ.о[п.и]; if (!о) continue;
+      const ф = document.querySelector('[data-lz="' + п.и + '"]'); if (ф && о.з) ф.value = о.з;
+      if (п.тип === 'порядок' && о.з) листПорядок(document.querySelector('[data-lo="' + п.и + ':' + о.з + '"]'), true);
+      if (о.к) { const к = document.querySelector('[data-lk="' + п.и + '"]'); if (к) к.value = о.к; } }
+    if (Object.keys(ЛИ.о).length) тост('Продолжаем — заполненное сохранилось');
+  }
+  $('sheet').addEventListener('input', листВвод); $('sheet').addEventListener('change', листФайлы);
+  листПоказать();
+}
+function листПомнить() { if (ЛИ) ЛС.положить(ЛИ.ид, { о: ЛИ.о, слова: s(($('tx') || {}).value), когда: Date.now() }); }
+function листВвод(e) {
+  if (!ЛИ) return;
+  const ф = e.target, и = ф.dataset && (ф.dataset.lz !== undefined ? ф.dataset.lz : ф.dataset.lk);
+  if (ф.id === 'tx') { листПомнить(); return; }
+  if (и === undefined) return;
+  const п = ЛИ.лист.пункты[+и], о = ЛИ.о[и] = ЛИ.о[и] || {};
+  if (ф.dataset.lk !== undefined) о.к = ф.value;
+  else { if (п.тип === '₽') { const ч = ф.value.replace(/[^\d]/g, ''); ф.value = ч ? деньги(+ч) : ''; } о.з = ф.value; }
+  листПомнить(); листПоказать();
+}
+function листПорядок(el, молча) {
+  if (!ЛИ || !el) return;
+  const [и, з] = el.dataset.lo.split(':'), о = ЛИ.о[и] = ЛИ.о[и] || {};
+  о.з = з;
+  document.querySelectorAll('[data-lo^="' + и + ':"]').forEach((x) => x.setAttribute('aria-pressed', String(x === el)));
+  const к = document.querySelector('[data-lk="' + и + '"]'); if (к) { к.hidden = з !== 'нет'; if (з === 'нет' && !молча) к.focus(); }
+  if (!молча) листПомнить();
+  листПоказать();
+}
+async function листФайлы(e) {
+  const inp = e.target, и = inp.dataset && inp.dataset.lf; if (!ЛИ || и === undefined || !inp.files) return;
+  const мой = ЛИ, о = ЛИ.о[и] = ЛИ.о[и] || {}; о.ф = о.ф || [];
+  for (const f of Array.from(inp.files)) {
+    if (о.ф.length >= 5) { тост('Хватит пяти на один пункт'); break; }
+    if (f.size > 45 * 1048576) { тост('Файл больше 45 МБ — не дойдёт'); continue; }
+    const фото = /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '');
+    const url = фото ? await ужатьФото(f) : '';
+    о.ф.push(url ? { имя: s(f.name).replace(/\.[A-Za-z0-9]+$/, '') + '.jpg', b: await (await fetch(url)).blob(), фото: true } : { имя: f.name || 'файл', b: f, фото: false });
+  }
+  inp.value = ''; if (ЛИ !== мой) return;
+  листПомнить(); листПоказать();
+}
+function листУбрать(к) { if (!ЛИ) return; const [и, n] = к.split(':'); if (ЛИ.о[и] && ЛИ.о[и].ф) ЛИ.о[и].ф.splice(+n, 1); листПомнить(); листПоказать(); }
+function листПоказать() {
+  if (!ЛИ || !$('lpr')) return;
+  const о = листОтветы(), нет = лНеХватает(ЛИ.лист, о), надо = ЛИ.лист.пункты.filter((п) => !п.можно).length;
+  $('lpr').className = 'lpr' + (нет.length ? '' : ' ok');
+  $('lpr').innerHTML = (нет.length ? 'Готово ' + (надо - нет.length) + ' из ' + надо : '✅ Всё заполнено — можно отправлять') + '<div><i style="width:' + Math.round((надо - нет.length) / надо * 100) + '%"></i></div>';
+  $('lsc').innerHTML = лСчёты(ЛИ.лист, о).map((с) => '<div class="goal ' + (с.плохо ? 'low' : 'ok') + '">' + (с.плохо ? '⚠️ ' : '✅ ') + э(с.имя) + ': ' + э(с.текст) + '</div>').join('');
+  for (const п of ЛИ.лист.пункты) {
+    const бл = document.querySelector('[data-lp="' + п.и + '"]'), есть = лЗаполнен(п, о[п.и]);
+    бл.classList.toggle('est', есть); if (есть) бл.classList.remove('nado');
+    const ряд = document.querySelector('[data-lfs="' + п.и + '"]'); if (!ряд) continue;
+    ряд.querySelectorAll('img').forEach((i) => URL.revokeObjectURL(i.src));
+    ряд.innerHTML = ((ЛИ.о[п.и] || {}).ф || []).map((f, n) => '<div>' + (f.фото ? '<img alt="" src="' + URL.createObjectURL(f.b) + '">' : '<span class="d" style="display:block">📎 ' + э(f.имя) + '</span>') + '<button type="button" aria-label="Убрать" data-lx="' + п.и + ':' + n + '">✕</button></div>').join('');
+  }
+}
+async function отправитьЛист(r) {
+  const о = листОтветы(), нет = лНеХватает(ЛИ.лист, о);
+  if (нет.length) {
+    нет.forEach((п) => document.querySelector('[data-lp="' + п.и + '"]').classList.add('nado'));
+    document.querySelector('[data-lp="' + нет[0].и + '"]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    тост('Осталось: ' + нет.map((п) => п.имя).slice(0, 3).join('; ') + (нет.length > 3 ? ' и ещё ' + (нет.length - 3) : '')); return;
+  }
+  const слова = s(($('tx') || {}).value), ид = ЛИ.ид, лист = ЛИ.лист;
+  if (ДЕМО) { примерОтправки(r, 'готово', лТекст(лист, о)); ЛС.убрать(ид); ЛИ = null; return; }
+  const fd = new FormData();
+  fd.append('ид', ид); fd.append('ответы', JSON.stringify(о)); fd.append('слова', слова);
+  for (const п of лист.пункты) ((ЛИ.о[п.и] || {}).ф || []).forEach((f, n) => fd.append('f' + п.и + '_' + n, f.b, f.имя));
+  ЗАНЯТО = true; const b = $('send'); if (b) { b.disabled = true; b.textContent = 'Отправляю…'; }
+  try {
+    const res = await fetch(N8N + '/webhook/my/list?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')), { method: 'POST', body: fd });
+    const j = await res.json().catch(() => ({ ошибка: res.ok ? 'пустой ответ сервера' : 'сервер ответил ' + res.status }));
+    if (!j.ок) throw new Error(j.ошибка || 'не получилось');
+    ЗАНЯТО = false; ЛС.убрать(ид); ЛИ = null;
+    r['Статус'] = j.само ? 'Принято' : 'Выполнена'; r['Текст отчёта'] = лТекст(лист, о); r['Дата отчёта'] = Д.сейчас;
+    отправлено(s(j.сказать) || 'Ильнур проверит и примет'); показать();
+    setTimeout(загрузить, 8000);
+  } catch (e) {
+    ЗАНЯТО = false; if (b) { b.disabled = false; b.textContent = '📋 Отправить лист'; }
+    тост('Не ушло: ' + (e.message || e) + '. Заполненное сохранено — нажмите ещё раз');
+  }
 }
 // ── 💰 Касса прямо здесь (21.12, Ильнур: «Сделай прямо в приложении чтобы отвечала по форме… более удобной и понятной») ──
 // Шаги цифрами, расхождение сразу, «🧮 по купюрам» — насчитанное складывается само. Сервер: /my/ask { вид: 'касса' } («🙋 Просьбы»
@@ -1269,6 +1463,7 @@ async function отправить(действие, вариант) {
   const r = запись(ОТКР);
   let текст = '';
   if (действие === 'готово' && вариант === undefined && $('kzU')) { отправитьКассу(r); return; }
+  if (действие === 'готово' && ЛИ) { отправитьЛист(r); return; }
   if (действие === 'готово') {
     const с = собрать(r);
     if (с.ошибка) { тост(с.ошибка); return; }
@@ -1327,6 +1522,7 @@ function пример() {
       'Мой комментарий': 'Нет листа Ашханы — добавьте и пришлите заново' }),
     r('T-4_' + с, 'Оплатить интернет в кафе', 'нет', 'Назначена', { 'Дедлайн (до)': с + ' 15:00' }),
     r('T-8_' + с, 'Проверить кассу кафе', 'форма', 'Назначена', { 'Варианты': 'kassa', 'Дедлайн (до)': с + ' 17:00' }),
+    r('L-1_' + с, '📊 Закрытие месяца: два файла и сумма', 'лист', 'Назначена', { 'Дедлайн (до)': с + ' 19:00', 'Варианты': 'РВ с сальдо поставщиков | файл | за прошлый месяц\nФОТ | файл | табличка за прошлый месяц\nДолг поставщикам всего | ₽\nВсё сошлось | порядок | если нет — что именно' }),
     r('T-5_' + с, 'Табличка от Жени', 'файл', 'Выполнена', { 'Дата отчёта': с + ' 09:10', 'Текст отчёта': 'Табличка декабрь.xlsx', 'Фото': 'x' }),
     r('T-6_' + ис(-1), 'ФОТ за ноябрь', 'файл', 'Принято', { 'Плановая дата': ис(-1), 'Дата отчёта': ис(-1) + ' 16:20', 'Текст отчёта': 'ФОТ ноябрь.xlsx',
       'Фото': 'x', 'Принято': 'да', 'Дата приёмки': ис(-1) + ' 19:02' }),
@@ -1600,7 +1796,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "6bebacfb10dd";
+const ВЕРСИЯ = "214735189295";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
   try {
@@ -1768,6 +1964,8 @@ document.addEventListener('click', (e) => {
   if ((el = к('[data-th]'))) { try { localStorage.setItem('mz-tema', el.dataset.th); } catch (x) { /* нет хранилища — до перезагрузки */ } тема(); настройки(); return; }
   if (к('#shut') || к('#shade')) { закрыть(); return; }
   if ((el = к('[data-kz], [data-nz]'))) { кзКнопка(el); return; }
+  if ((el = к('[data-lo]'))) { листПорядок(el); return; }
+  if ((el = к('[data-lx]'))) { листУбрать(el.dataset.lx); return; }
   if (к('#kzCalc')) { const bl = $('kzBills'); bl.hidden = !bl.hidden; if (!bl.hidden) bl.querySelector('input').focus(); return; }
   if (к('#send')) { отправить('готово'); return; }
   if (к('#prob')) { отправить('проблема'); return; }
