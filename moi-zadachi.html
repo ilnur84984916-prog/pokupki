@@ -507,7 +507,7 @@ async function читать(зов) {
 }
 function загрузить() { СВЕЖИЙ = загрузитьСвежий(); return СВЕЖИЙ; }
 async function загрузитьСвежий() {
-  if (ДЕМО) { Д = пример(); лчЗагрузить(); показать(); замечания(); return; }
+  if (ДЕМО) { Д = пример(); лчЗагрузить(); сломано(); показать(); замечания(); return; }
   if (!П.get('w') || !П.get('k')) {
     $('main').innerHTML = П.get('w') && ОТКРЫТЬ
       ? '<div class="note bad">Откройте один раз «🗂 Мои задачи» внизу чата с ботом — после этого кнопки «📱 В приложении» под карточками будут открываться сразу.</div>'
@@ -515,6 +515,7 @@ async function загрузитьСвежий() {
     return;
   }
   if (!ЗМ || ЗМ.снимок) замечания(true);          // параллельно с задачами
+  сломано();                         // 🔧 только у Марселя
   if (!ЛЧ.д) лчЗагрузить();          // своё — тоже параллельно; покажется на «Сегодня» и в «Моё»
   if (!Д) { const сн = снимокВзять(); if (сн) { Д = Object.assign(сн, { сейчас: мскСейчас(), снимок: 'идёт' }); показать(); } }
   if (Д && Д.снимок === 'нет связи') { Д.снимок = 'идёт'; заметки(); }          // нажали «🔄 Обновить»
@@ -621,6 +622,7 @@ function показать() {
     h += лчСегодняВид();
     h += блок('Ждёт отчёта', ж2.length ? String(ж2.length) : '', ж2, в.length || пр.length ? '' : 'Ничего не ждёт — хорошо.');
     if (у.length) h += блок('⏳ У Ильнура', 'отправлено, ждёт проверки', у);
+    h += слВид();
     if (п.length) h += блок('✅ Принято сегодня', '', п);
     if (скоро.length) h += блок('🔜 Скоро', '', скоро);
   } else if (ВКЛАДКА === 'fix') {
@@ -1317,6 +1319,89 @@ async function отправитьЛист(r) {
     тост('Не ушло: ' + (e.message || e) + '. Заполненное сохранено — нажмите ещё раз');
   }
 }
+// ── 🔧 «Что сломано» (31.12): список поломок Марселя вместо трёх недельных отчётов. Сервер — /webhook/my/slomano (poryadok/build_slomano.py);
+// он же решает, показывать ли раздел (включён ли новый порядок и наступила ли дата). На виду три, остальные — по нажатию.
+let СЛ = null, СЛ_ВСЕ = false, СЛФ = null;
+const СЛ_ЧЕЙ = 'Марсель', СЛ_ГДЕ = ['Кафе «Сады»', 'Ашхана', 'Большое здание', 'Автосалон', 'Парковка'], СЛ_ЖДУ = [['деталь', '🔩 Деталь'], ['деньги', '💵 Деньги'], ['решение', '🙋 Решение']];
+async function слЗов(поля, фото) {
+  const fd = new FormData();
+  Object.entries(поля).forEach(([k, v]) => fd.append(k, v));
+  (фото || []).forEach((f, i) => fd.append('f' + i, f.b, f.имя));
+  const r = await fetch(N8N + '/webhook/my/slomano?w=' + encodeURIComponent(П.get('w')) + '&k=' + encodeURIComponent(П.get('k')), { method: 'POST', body: fd });
+  const j = await r.json().catch(() => ({ ошибка: 'сервер ответил ' + r.status }));
+  if (!j.ок) throw new Error(j.ошибка || 'не получилось');
+  return j;
+}
+async function сломано() {
+  if (ДЕМО) { СЛ = СЛ || { можно: (П.get('w') || '') === СЛ_ЧЕЙ, список: [
+    { код: '1', где: 'Ашхана', что: 'Искрит розетка у мойки', опасно: true, дней: 0, жду: '', осталось: 0 }, { код: '2', где: 'Кафе «Сады»', что: 'Течёт кран в горячем цеху', дней: 5, жду: '', осталось: 2 },
+    { код: '3', где: 'Большое здание', что: 'Не закрывается дверь на третьем этаже', дней: 9, просрочено: true, жду: '', осталось: -2 }, { код: '4', где: 'Автосалон', что: 'Лампа у входа', дней: 3, жду: 'деталь', слова: 'лампа Т8', осталось: 4 }] }; return; }
+  if (П.get('w') !== СЛ_ЧЕЙ || !П.get('k')) return;
+  try { const j = await слЗов({ оп: 'список' }); СЛ = { можно: !!j.можно, список: j.список || [] }; if (Д && ВКЛАДКА === 'today') показать(); } catch (e) { /* раздел не обязателен: страница работает и без него */ }
+}
+function слВид() {
+  if (!СЛ || !СЛ.можно) return '';
+  const все = СЛ.список, вид = СЛ_ВСЕ ? все : все.slice(0, 3);
+  return '<div class="sec"><h2>🔧 Что сломано</h2><span>' + (все.length ? все.length : '') + '</span></div>' + вид.map((x) => '<button class="card" type="button" data-sl="' + э(x.код) + '"><span class="ic">' + (x.опасно ? '🔴' : x.жду ? '⏳' : '🔧') + '</span><span class="bd"><span class="t">'
+      + э(x.что) + '</span><span class="m"><span class="chip ' + (x.опасно || x.просрочено ? 'late' : x.жду ? 'wait' : '') + '">' + (x.жду ? 'ждём: ' + э(x.жду) : x.опасно ? (x.дней ? 'опасное · ' + x.дней + ' дн.' : 'опасное — сегодня') : x.просрочено ? 'просрочено, ' + x.дней + ' дн.' : 'осталось ' + x.осталось + ' дн.')
+      + '</span>' + э(x.где) + '</span></span><span class="go">›</span></button>').join('')
+    + (все.length > вид.length ? '<button class="b2" type="button" data-slall="1" style="width:100%;margin-bottom:8px">Показать ещё ' + (все.length - вид.length) + '</button>' : '')
+    + (все.length ? '' : '<div class="empty">Ничего не записано. Увидели поломку — запишите.</div>')
+    + '<button class="b2" type="button" data-slnew="1" style="width:100%">＋ Записать поломку</button>';
+}
+function слФотоПоле(подпись) { return '<label class="file"><input type="file" id="slf" multiple accept="image/*"><span class="fi">📷</span><span><b>' + подпись + '</b><small>камера или галерея, до 3 снимков</small></span></label><div class="lpf" id="slp"></div>'; }
+function слГолос(подсказка) { ОТЧГ = true; ЗАП = null; return '<textarea class="fld" id="tx" maxlength="500" placeholder="' + подсказка + '"></textarea><div id="recbox"></div><button class="b2 mic" type="button" id="mic">🎤 Сказать голосом</button>'; }
+function слНовая() {
+  СЛФ = { оп: 'записать', где: '', опасно: '', фото: [] };
+  const б = (п, з, т) => '<button class="kzb" type="button" aria-pressed="false" data-slo="' + п + '" data-v="' + э(з) + '">' + э(т) + '</button>';
+  const голос = слГолос('Например: течёт кран в горячем цеху');
+  открыть('<h3>🔧 Записать поломку</h3><div class="kzh"><b>1</b>Где</div><div class="kzk">' + СЛ_ГДЕ.map((x) => б('где', x, x)).join('') + '</div>'
+    + '<div class="kzh"><b>2</b>Что сломано</div>' + голос + '<div class="kzh"><b>3</b>Опасно для людей? <i style="font-weight:400;font-style:normal;color:var(--mu)">ток, газ, вода по полу, может упасть</i></div><div class="kzk">'
+    + б('опасно', 'нет', 'Нет — до 7 дней') + б('опасно', 'да', '🔴 Да — сегодня') + '</div><div class="kzh"><b>4</b>Фото, если можно</div>' + слФотоПоле('Снять, что сломано')
+    + '<div class="btns" style="margin-top:14px"><button class="b1" type="button" id="slgo">Записать</button><button class="b2" type="button" id="shut">Закрыть</button></div>');
+}
+function слКарта(код) {
+  const x = СЛ.список.find((y) => y.код === код); if (!x) return;
+  СЛФ = { код, фото: [] }; ОТЧГ = false;
+  открыть('<h3>' + (x.опасно ? '🔴 ' : '🔧 ') + э(x.что) + '</h3><div class="m">' + э(x.где) + ' · ' + (x.дней ? 'записано ' + x.дней + ' дн. назад' : 'записано сегодня') + '</div>'
+    + (x.жду ? '<div class="ask">⏳ Ждём: ' + э(x.жду) + (x.слова ? ' — ' + э(x.слова) : '') + '</div>' : '')
+    + '<div class="kzh">Починили — снимите, как стало</div>' + слФотоПоле('Фото «после»')
+    + '<div class="btns" style="margin-top:14px"><button class="b1" type="button" id="slfix" disabled>✅ Починил</button></div>'
+    + '<div class="kzh">Не можете починить — чего ждёте?</div><div class="kzk kz3" style="grid-template-columns:repeat(3,1fr)">' + СЛ_ЖДУ.map(([з, т]) => '<button class="kzb" type="button" aria-pressed="' + (x.жду === з) + '" data-slo="жду" data-v="' + з + '">' + т + '</button>').join('') + '</div><div id="slw"></div>'
+    + '<div class="btns" style="margin-top:10px">' + (x.жду ? '<button class="b2" type="button" id="slback">🔧 Уже не жду — делаю</button>' : '') + '<button class="b2" type="button" id="shut">Закрыть</button></div>');
+}
+function слВыбор(el) {
+  const п = el.dataset.slo; СЛФ[п] = el.dataset.v;
+  document.querySelectorAll('[data-slo="' + п + '"]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+  if (п === 'жду' && !$('tx')) {
+    $('slw').innerHTML = '<div style="height:10px"></div>' + слГолос('Что именно нужно: какая деталь, сколько денег, что решить') + '<div class="btns" style="margin-top:10px"><button class="b1" type="button" id="slwait">⏳ Записать, что жду</button></div>';
+    $('slw').scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+}
+async function слФото(файлы) {
+  for (const f of [...файлы].slice(0, 3 - СЛФ.фото.length)) {
+    const d = await ужатьФото(f);
+    СЛФ.фото.push({ b: d ? await (await fetch(d)).blob() : f, имя: 'foto.jpg', url: d });
+  }
+  $('slp').innerHTML = СЛФ.фото.map((x, i) => '<div>' + (x.url ? '<img src="' + x.url + '" alt="">' : '<span class="d">фото</span>') + '<button type="button" data-slx="' + i + '" aria-label="Убрать">✕</button></div>').join('');
+  if ($('slfix')) $('slfix').disabled = !СЛФ.фото.length;
+}
+async function слОтправить(оп, b) {
+  if (ЗАНЯТО || !СЛФ) return;
+  if (РЕК) { тост('Сначала нажмите «⏹ Готово»'); return; }
+  const слова = s(($('tx') || {}).value), поля = { оп };
+  if (оп === 'записать') { if (!СЛФ.где) { тост('Выберите, где сломано'); return; } if (слова.length < 3) { тост('Напишите или скажите, что сломано'); return; } if (!СЛФ.опасно) { тост('Опасно для людей — да или нет?'); return; } Object.assign(поля, { где: СЛФ.где, что: слова, опасно: СЛФ.опасно }); }
+  else { поля.код = СЛФ.код; if (оп === 'жду') { if (!слова) { тост('Напишите, что именно нужно'); return; } поля.жду = СЛФ.жду; поля.слова = слова; } }
+  const было = b.textContent; ЗАНЯТО = true; b.disabled = true; b.textContent = 'Записываю…';
+  try {
+    let j;
+    if (ДЕМО) { j = { ок: true, можно: true, сказать: '(пример) Записано', список: оп === 'починил' ? СЛ.список.filter((x) => x.код !== СЛФ.код) : СЛ.список }; }
+    else j = await слЗов(поля, оп === 'жду' ? [] : СЛФ.фото);
+    if (j.спросить) await зовПр({ вид: 'вопрос', текст: j.спросить }).then((о) => { ПР = { можно: true, список: о.список || [] }; }).catch(() => тост('Записал, но вопрос Ильнуру не ушёл — спросите во вкладке «Моё»'));
+    ЗАНЯТО = false; СЛФ = null; СЛ = { можно: true, список: j.список || [] };
+    закрыть(); показать(); тост(j.сказать || 'Записано');
+  } catch (e) { ЗАНЯТО = false; b.disabled = false; b.textContent = было; тост('Не ушло: ' + (e.message || e)); }
+}
 // ── 💰 Касса прямо здесь (21.12, Ильнур: «Сделай прямо в приложении чтобы отвечала по форме… более удобной и понятной») ──
 // Шаги цифрами, расхождение сразу, «🧮 по купюрам» — насчитанное складывается само. Сервер: /my/ask { вид: 'касса' } («🙋 Просьбы»
 // → «💰 Касса: записать», тот же отчёт, что у формы n8n). Разменный запас — только «Сады».
@@ -1796,7 +1881,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "214735189295";
+const ВЕРСИЯ = "fd7d45bfccc2";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || document.hidden) return;
   try {
@@ -1964,6 +2049,15 @@ document.addEventListener('click', (e) => {
   if ((el = к('[data-th]'))) { try { localStorage.setItem('mz-tema', el.dataset.th); } catch (x) { /* нет хранилища — до перезагрузки */ } тема(); настройки(); return; }
   if (к('#shut') || к('#shade')) { закрыть(); return; }
   if ((el = к('[data-kz], [data-nz]'))) { кзКнопка(el); return; }
+  if ((el = к('[data-slo]'))) { слВыбор(el); return; }
+  if (к('[data-slnew]')) { слНовая(); return; }
+  if (к('[data-slall]')) { СЛ_ВСЕ = true; показать(); return; }
+  if ((el = к('[data-slx]'))) { СЛФ.фото.splice(+el.dataset.slx, 1); слФото([]); return; }
+  if ((el = к('[data-sl]'))) { слКарта(el.dataset.sl); return; }
+  if ((el = к('#slgo'))) { слОтправить('записать', el); return; }
+  if ((el = к('#slfix'))) { слОтправить('починил', el); return; }
+  if ((el = к('#slwait'))) { слОтправить('жду', el); return; }
+  if ((el = к('#slback'))) { слОтправить('снова', el); return; }
   if ((el = к('[data-lo]'))) { листПорядок(el); return; }
   if ((el = к('[data-lx]'))) { листУбрать(el.dataset.lx); return; }
   if (к('#kzCalc')) { const bl = $('kzBills'); bl.hidden = !bl.hidden; if (!bl.hidden) bl.querySelector('input').focus(); return; }
@@ -1975,6 +2069,7 @@ document.addEventListener('click', (e) => {
   if ((el = к('[data-att]'))) { отчёт(el.dataset.att); const fi = $('fileIn'); if (fi) fi.click(); return; }
   if ((el = к('.card[data-id], .hero .bt[data-id]'))) { if (el.dataset.ro) return; отчёт(el.dataset.id); return; }
 });
+document.addEventListener('change', (e) => { if (e.target.id === 'slf') { слФото(e.target.files).then(() => { e.target.value = ''; }); } });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { закрыть(); return; }
   // Alt+1…4 — вкладки (на компьютере; скрытая «Поправить» пропускается)
