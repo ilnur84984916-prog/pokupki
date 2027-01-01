@@ -785,6 +785,14 @@ html.pc .nb[data-go=komanda]{display:flex}
 .kb-day .st:disabled{opacity:.35}
 .kb-day .dt{flex:1;min-width:0;height:42px;border-radius:13px;background:var(--card);border:1px solid var(--cardbd);font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden}
 .kb-day .dt.fut{border-color:var(--accent);color:var(--accent)}
+.kab .kb-use{flex:none;margin:6px 10px 0;padding:8px 12px;border-radius:13px;background:var(--card);border:1px solid var(--cardbd);text-align:left;font-size:13.5px;line-height:1.38;color:var(--text)}
+.kb-use[hidden]{display:none}
+.kb-use span{display:block}
+.kb-use span+span{color:var(--muted);margin-top:2px}
+.kb-bars{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:10px;border-bottom:1px solid var(--line)}
+.kb-bars i{flex:1;min-width:0;border-radius:3px 3px 0 0;background:var(--accent)}
+.kb-bars i.z{height:2px;background:var(--line)}
+.kb-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:3px}
 .kb-note{padding:5px 14px 6px;font-size:12.5px;line-height:1.3;color:var(--muted);flex:none}
 .kb-body{flex:1;min-height:0;position:relative;overflow-y:auto;border-top:1px solid var(--line)}
 .kb-body iframe{display:block;width:100%;height:100%;border:0;background:#fff}
@@ -955,6 +963,7 @@ document.head.appendChild(s)})();</script>
       <button class="ib" data-kab="r" aria-label="Обновить"><svg class="zi" aria-hidden="true"><use href="#zn-obnovlenie"/></svg></button></div>
     <div class="kb-who" id="kabWho"></div>
     <div class="kb-day" id="kabDay"></div>
+    <button class="kb-use" id="kabUse" data-kab="u" hidden></button>
     <div class="kb-note" id="kabNote"></div>
     <div class="kb-body" id="kabBody"></div>
   </section>
@@ -3300,7 +3309,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 // отдаёт сервер. Окно без allow-same-origin: ни общей памяти, ни перехода, ни всплывающих страниц.
 const КБ_ЛЮДИ = ['Сирина', 'Азат', 'Айдар', 'Марсель', 'Рамиля'], КБ_ЧТО = ['данные', 'список', 'замечания', 'личное', 'выписка', 'сломано'];
 const КБ_ДНЕЙ = 120, КБ_ПАМЯТЬ_МС = 180000, КБ_КУХНЯ = { 'Сирина': 'sirina', 'Рамиля': 'zavpro' }, КБ_КУХНЯ_АДРЕС = 'https://ilnur84984916-prog.github.io/studio/kuhnya/';
-const КБ = { вкл: false, кто: 'Сирина', дата: '', учёт: false, дней: 7, ф: null, номер: 0, память: {}, новое: {}, месяц: '' };
+const КБ = { вкл: false, кто: 'Сирина', дата: '', учёт: false, дней: 30, ф: null, номер: 0, память: {}, новое: {}, месяц: '' };
 const КБ_СТРОКА = '<div class="list"><button class="row kabgo" data-kab="go"><div class="ava h-g"><svg class="zi" aria-hidden="true"><use href="#zn-komanda"/></svg></div><div class="mid"><div class="l1"><span class="name">Кабинеты</span></div>'
   + '<div class="l2"><span class="prev">Что видят сотрудники в любой день</span></div></div></button></div>';
 const кбСегодня = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -3349,6 +3358,17 @@ function кбШапка() {
     : (будет ? '👁 Только смотреть. Считаю, что всё прежнее сдано; показано всё, что придёт за этот день.'
       : '👁 Только смотреть: отсюда ничего не уходит.') + (КБ_КУХНЯ[КБ.кто] ? ' «Кухня» её глазами: там «Ещё» → «Кабинеты».' : '');
 }
+// 01.01 (Ильнур: «заходила последний раз тогда-то, в среднем заходит столько раз в день»): строка под днём, нажатие — история в «Учёте»
+function кбСтрока(н) {
+  const б = $('kabUse');
+  if (КБ.учёт) { б.hidden = true; return; }
+  if (б.dataset.кто !== КБ.кто) { б.hidden = true; б.innerHTML = ''; }
+  кбСпросить('учёт', '', '').then((о) => {
+    const x = (о.люди || []).find((у) => у.кто === КБ.кто);
+    if (КБ.номер !== н || КБ.учёт || !x || !x.строки) return;
+    б.dataset.кто = КБ.кто; б.innerHTML = x.строки.map((т, i) => '<span>' + (i ? '' : '📊 ') + esc(т) + '</span>').join(''); б.hidden = false;
+  });
+}
 function кбПусто(текст) {
   $('kabBody').innerHTML = '<div class="kb-wait">' + esc(текст) + '<br><button class="kb-pill" data-kab="r">🔄 Ещё раз</button></div>';
 }
@@ -3357,8 +3377,9 @@ function кбЭкран(заново) {
   КБ.ф = null;
   кбШапка();
   т.scrollTop = 0;
-  if (КБ.учёт) { кбУчёт(н, заново); return; }
+  if (КБ.учёт) { кбСтрока(н); кбУчёт(н, заново); return; }
   if (заново) КБ.память = {};
+  кбСтрока(н);
   const ф = document.createElement('iframe');
   ф.setAttribute('sandbox', 'allow-scripts'); ф.title = 'Мои задачи — ' + КБ.кто;
   т.innerHTML = '<div class="kb-load"></div>';
@@ -3382,9 +3403,18 @@ function кбЭкран(заново) {
 }
 window.addEventListener('message', (e) => {
   const д = e.data, ф = КБ.ф;
-  if (!ф || e.source !== ф.contentWindow || !д || д.каб !== 1 || !КБ_ЧТО.includes(д.что)) return;
+  if (!ф || e.source !== ф.contentWindow || !д || д.каб !== 1) return;
+  if (д.открыть === 'kuh') { if (КБ_КУХНЯ[КБ.кто]) кбНажали('kuh'); return; }        // нажал строку «Кухня» в её экране — открыть её глазами у себя
+  if (!КБ_ЧТО.includes(д.что)) return;
   кбСпросить(д.что, КБ.кто, КБ.дата).then((о) => { if (КБ.ф === ф && ф.contentWindow) ф.contentWindow.postMessage({ каб: 1, id: String(д.id), о }, '*'); });
 });
+// Заходы по дням полосками; те же числа словами — строкой «По дням»
+function кбПолоски(x) {
+  const дни = x.дни || []; if (!дни.length || !x.сДня) return '';
+  const по = Object.fromEntries(дни), макс = Math.max(...дни.map((у) => у[1])), коротко = (д) => д.slice(8) + '.' + д.slice(5, 7); let h = '';
+  for (let i = 0; i < x.изДней; i++) { const д = кбПлюс(x.сДня, i), n = по[д] || 0; h += n ? '<i style="height:' + Math.round(6 + 34 * n / макс) + 'px" title="' + коротко(д) + ' — ' + n + '"></i>' : '<i class="z"></i>'; }
+  return '<div class="kb-bars" aria-hidden="true">' + h + '</div><div class="kb-axis"><span>' + коротко(x.сДня) + '</span><span>сегодня</span></div>';
+}
 function кбУчёт(н, заново) {
   const т = $('kabBody'), раз = (n) => n + ' ' + (n % 10 > 1 && n % 10 < 5 && (n % 100 < 11 || n % 100 > 14) ? 'раза' : 'раз');
   т.innerHTML = '<div class="kb-load"></div>';
@@ -3393,14 +3423,16 @@ function кбУчёт(н, заново) {
     if (!о.люди) { кбПусто(о.ошибка || 'Учёт не открылся'); return; }
     т.innerHTML = о.люди.map((x) => {
       const с = [];
-      if (x.заходов) с.push('Заходов: <b>' + x.заходов + '</b>' + (x.действий ? ' · обращений к серверу: ' + x.действий : '') + (x.ошибок ? ' · <span class="bad">не вышло: ' + x.ошибок + '</span>' : ' · без ошибок'));
-      else с.push(x.кто === 'Рамиля' ? 'Заходов нет. Её страницу считаем с 31.12 — раньше не записывали' : '<span class="bad">«Мои задачи» не открывались</span>');
+      if (x.заходов) с.push('Заходов: <b>' + x.заходов + '</b>' + (x.вДень ? ' · в среднем ' + String(x.вДень).replace('.', ',') + ' в день' : '') + (x.действий ? ' · обращений к серверу: ' + x.действий : '') + (x.ошибок ? ' · <span class="bad">не вышло: ' + x.ошибок + '</span>' : ' · без ошибок'));
+      else с.push(x.кто === 'Рамиля' || x.кто === 'Айдар' ? 'Заходов нет. ' + (x.кто === 'Айдар' ? 'Его' : 'Её') + ' страницу считаем с 31.12 — раньше не записывали' : '<span class="bad">«Мои задачи» не открывались</span>');
+      if ((x.дни || []).length) с.push('По дням: ' + x.дни.slice(-8).reverse().map((у) => у[0].slice(8) + '.' + у[0].slice(5, 7) + ' — ' + раз(у[1])).join(', '));
+      if (x.отчёты) с.push('📋 ' + esc((x.строки || [])[1] || '') + (x.изПрил ? '. Через приложение: ' + x.изПрил + ', остальное в Telegram' : x.отчёты.сдано ? '. Всё через Telegram' : ''));
       if ((x.сбои || []).length) с.push('⚠️ ' + x.сбои.map((у) => esc(у.что) + ' — ' + раз(у.раз)).join(', '));
       if (x.ушёл) с.push('🚪 Не дождались ответа и ушли или обновили: ' + раз(x.ушёл));
       if ((x.медленно || []).length) с.push('🐢 Долго: ' + x.медленно.map((у) => '«' + esc(у.что) + '» — обычно ' + String(у.с).replace('.', ',') + ' с').join(', '));
       if (КБ_КУХНЯ[x.кто] || x.кухня) с.push('🍳 «Кухня»: ' + (x.кухня ? раз(x.кухня) + (x.кухняБыл ? ', последний — ' + esc(когдаКоротко(x.кухняБыл)) : '') : '<span class="bad">не открывалась</span>'));
       return '<div class="kb-u"><h3>' + esc(x.кто) + '<small>' + (x.был ? 'последний раз: ' + esc(когдаКоротко(x.был) === чм(x.был) ? 'сегодня ' + чм(x.был) : когдаКоротко(x.был) + ' ' + чм(x.был)) : '—') + '</small></h3>'
-        + с.map((у) => '<p>' + у + '</p>').join('') + '</div>';
+        + кбПолоски(x) + с.map((у) => '<p>' + у + '</p>').join('') + '</div>';
     }).join('');
   });
 }
