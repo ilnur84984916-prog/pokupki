@@ -462,6 +462,9 @@ textarea::placeholder{color:var(--dim)}
   border:1px solid var(--line);font-weight:600;font-size:14px;text-align:center;padding:6px 4px}
 .tile:active{background:var(--press)}
 .btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
+.how{display:grid;gap:8px;margin:10px 0 4px}
+.how button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;height:auto;min-height:52px;white-space:normal}
+.how small{font-weight:400;opacity:.82;font-size:13px;line-height:1.3}
 .b1,.b2{min-height:54px;border-radius:16px;font-weight:700;font-size:16px;text-align:center}
 .b1{background:var(--accbtn);color:var(--onacc)}.b2{background:var(--card2);border:1px solid var(--line)}
 .toast{position:absolute;left:50%;bottom:calc(150px + var(--sb));z-index:60;transform:translate(-50%,16px);opacity:0;pointer-events:none;
@@ -3098,11 +3101,23 @@ function отправить() {
 // 1.49 (16.12): в «❓ Вопросах» — чип «🤝 спросить обоих»: набранный вопрос (или последний вопрос темы, если строка пуста)
 // разбирают ChatGPT и Claude, Claude сводит итог — сюда же, в «Вопросы»
 const ОБОИМ = '🤝 спросить обоих', ОБОИМ_ТЕМЫ = ['voprosy1', 'voprosy2'];
-// 🧠 22.12 (Ильнур: «1 и 2» — кнопка «Глубже» под ответом и значок в строке ввода): «Глубоко» — ChatGPT и Claude отвечают каждый сам,
-// потом до 5 кругов проверяют друг друга (программа 1.73). Есть во всех чатах, кроме видео и агентов (там программа его не делает),
-// в темах кода — нет. Чип: набранный вопрос — «глубоко: …», пустая строка — разобрать прошлый вопрос (спросим, тратит лимит ChatGPT).
+// 🧠 22.12 (Ильнур: «1 и 2» — кнопка «Глубже» под ответом и значок в строке ввода): «Глубоко» — разбор в несколько кругов (программа 1.73).
+// Есть во всех чатах, кроме видео и агентов (там программа его не делает), в темах кода — нет.
+// 02.01.2027 (Ильнур: «чтобы варианты были», ChatGPT «первый круг гонит, и потом ближе к концу круг прогоняет ещё»): и чип, и кнопка
+// открывают выбор, сколько раз звать ChatGPT (программа 2.51). Чип с набранным вопросом — про него, пустая строка — про прошлый.
 const ГЛУБОКО = '🧠 глубоко', ГЛУБОКО_НЕТ = ['video1', 'video2', 'video3', 'agent', 'agent2'];
-const ГЛУБОКО_ВОПРОС = 'ChatGPT и Claude ответят каждый сам, потом до 5 кругов проверяют друг друга. Обычно 5–20 минут, тратит дневной лимит ChatGPT.';
+const ГЛУБОКО_КАК = [
+  ['глубоко', 'Обычно', 'ChatGPT в начале и в конце'],
+  ['глубоко без чатгпт', 'Без ChatGPT', 'его лимит не тратит, спорят отдельные Claude'],
+  ['глубоко чатгпт 3 раза', 'ChatGPT 3 раза', 'в начале, в середине и в конце'],
+  ['глубоко чатгпт во всех кругах', 'ChatGPT во всех кругах', 'тратит его лимит больше всего']];
+function листокГлубоко(сТекстом) {
+  листок('<h3>🧠 ' + (сТекстом ? 'Как разобрать этот вопрос?' : 'Разобрать прошлый вопрос глубже?') + '</h3><p>Ответят несколько ИИ, потом будут искать ошибки в итоге, '
+    + 'пока он не перестанет меняться. Первый итог придёт сразу после первого круга.</p><div class="how">'
+    + ГЛУБОКО_КАК.map(([к, имя, что], i) => '<button type="button" class="' + (i ? 'b2' : 'b1') + '" data-glub="' + esc(к) + '"' + (сТекстом ? ' data-glub-t="1"' : '') + '><b>'
+      + esc(имя) + '</b><small>' + esc(что) + '</small></button>').join('')
+    + '</div><div class="btns" style="grid-template-columns:1fr"><button class="b2" data-sheet="x">Отмена</button></div>');
+}
 const глубокоМожно = (key, род) => род === 'чат' && !ГЛУБОКО_НЕТ.includes(key);
 function команда(к) {
   const key = С.открыта;
@@ -3122,10 +3137,7 @@ function команда(к) {
     return;
   }
   if (к === ГЛУБОКО) {
-    const t = $('inp'), текст = t.value.trim();
-    if (текст) { t.value = ''; подсказка(''); высота(); сказать(key, 'глубоко: ' + текст); return; }
-    листок('<h3>🧠 Разобрать прошлый вопрос глубоко?</h3><p>' + esc(ГЛУБОКО_ВОПРОС) + '</p><div class="btns"><button class="b2" data-sheet="x">Нет</button>'
-      + '<button class="b1" data-sheet="cmd" data-cmd-ok="глубоко">Да</button></div>');
+    листокГлубоко(!!$('inp').value.trim());
     return;
   }
   if (к === ОБОИМ) {
@@ -3644,6 +3656,13 @@ document.addEventListener('click', (e) => {
   if (за('#fab')) { сказатьСразу(); return; }
   if ((el = за('[data-kuda]'))) { сменитьКуда(el.getAttribute('data-kuda')); return; }
   if ((el = за('[data-say]'))) { безЛистка(); голосом(el.getAttribute('data-say')); return; }
+  if ((el = за('[data-glub]'))) {                 // вопрос из строки ввода уходит только после выбора: «Отмена» его не трогает
+    const к = el.getAttribute('data-glub'), t = $('inp'), текст = el.hasAttribute('data-glub-t') ? t.value.trim() : '';
+    безЛистка();
+    if (текст) { t.value = ''; подсказка(''); высота(); }
+    if (С.открыта) сказать(С.открыта, текст ? к + ': ' + текст : к);
+    return;
+  }
   if ((el = за('[data-sheet]'))) {
     const к = el.getAttribute('data-cmd-ok');
     безЛистка();
@@ -3657,11 +3676,7 @@ document.addEventListener('click', (e) => {
   if (за('#mic')) { if (С.открыта) голосом(С.открыта); return; }
   if (за('#att')) { приложить(С.открыта); return; }
   if ((el = за('[data-cmd]'))) { команда(el.getAttribute('data-cmd')); return; }
-  if (за('[data-deep]')) {
-    листок('<h3>🧠 Разобрать этот вопрос глубже?</h3><p>' + esc(ГЛУБОКО_ВОПРОС) + '</p><div class="btns"><button class="b2" data-sheet="x">Нет</button>'
-      + '<button class="b1" data-sheet="cmd" data-cmd-ok="глубоко">Да</button></div>');
-    return;
-  }
+  if (за('[data-deep]')) { листокГлубоко(false); return; }
   if (за('#older')) { const т = тема(С.открыта); if (т.строки.length) { грузитьТему(С.открыта, т.строки[0].id); рисоватьТему(); } return; }
   if (за('#down')) { const b = $('msgs'); b.scrollTop = b.scrollHeight; $('down').hidden = true; return; }
   if (за('#errRetry')) { const б = С.беда; безБеды(); if (б && б.повтор) б.повтор(); return; }
