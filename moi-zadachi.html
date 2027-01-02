@@ -274,6 +274,7 @@ a.zmbn{text-decoration:none}.zmbn.kuh{margin:14px 0 6px;border-color:var(--ln);b
 .zsn .ar{padding:0;text-align:center;color:var(--mu);font-size:16px;line-height:1}
 .zpay{border-top:1px solid var(--ln);padding:9px 0;font-size:15px}.zpay:first-of-type{border-top:0}
 .zpay b{font-weight:700}.zpay em{display:block;font-style:normal;color:var(--mu);font-size:13.5px;overflow-wrap:anywhere}
+.zpf{display:grid;gap:7px;margin-top:9px}.zpf small{color:var(--mu);font-size:13px}.zpf button{border:0;background:var(--ac);color:#fff;border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;font-weight:600;text-align:left;min-height:44px}
 .zpay .cp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .zpay .cp button{border:0;background:var(--tn);color:var(--ac);border-radius:10px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:600}
 .zwho{display:flex;flex-wrap:wrap;gap:8px}
@@ -967,9 +968,29 @@ function зПростаяКарточка(x) {
     + '<span class="m"><span class="chip ' + кл + '">' + э(ч) + '</span>' + (x.круг && x.статус === 'отправлено' ? '<span class="chip late">🔁 пока так же</span>' : '') + '№' + x.номер + '</span>'
     + '<span class="zbl">' + (x.статус === 'отправлено' ? (к.вид === 'кто' ? 'Выберите имя — и всё' : 'Исправите в ПланФакте — исчезнет само') : зПодпись(x)) + '</span></span><span class="go">›</span></button>';
 }
-function зВыплаты(к) {
+// «Помощник ПланФакта» (02.01.2027): расширение в браузере стоит и настройка включена — исход одной кнопкой: откроет операцию и покажет (или впишет).
+// Сохраняет всегда человек. Без расширения (телефон) карточка прежняя.
+const зПомощник = () => !!document.documentElement.dataset.pfPomoshchnik;
+function зИсходыКн(x, y) {
+  const и = (x && x.статус === 'отправлено' && зПомощник() && x.исходы && x.исходы[y.ид]) || [];
+  if (!и.length) return '';
+  return '<div class="zpf"><small>' + (и.length > 1 ? 'Что это было? Нажмите — ' : 'Нажмите — ') + (x.помощник === 'подставить' ? 'открою операцию и впишу. Сохраните сами.' : 'открою операцию и покажу, что исправить.') + '</small>' + и.map((з, i) => (з.выбор ? '<select class="fld" data-pfn="' + э(y.ид) + '" aria-label="Кому выплата"><option value="">Кому выплата?</option>' + (x.карточка.сотрудники || []).map((ч) => '<option>' + э(ч) + '</option>').join('') + '</select>' : '')
+    + '<button type="button" data-pfi="' + э(x.номер + '|' + y.ид + '|' + i) + '">🧾 ' + э(з.имя) + '</button>').join('') + '</div>';
+}
+function зПомочь(клю) {
+  const [н, ид, i] = клю.split('|'), x = ((ЗМ && ЗМ.список) || []).find((z) => String(z.номер) === н), и = x && x.исходы && (x.исходы[ид] || [])[Number(i)]; if (!и) return;
+  const з = JSON.parse(JSON.stringify(и.задание));
+  if (и.выбор) {
+    const кто = [...document.querySelectorAll('[data-pfn]')].find((s1) => s1.dataset.pfn === ид), имя = кто ? кто.value : '';
+    if (!имя) { тост('Выберите, кому выплата'); return; }
+    for (const п of з.правки) п.ставить = s(п.ставить).replace('{имя}', имя);
+  }
+  window.postMessage({ pf: 'задание', задание: з }, location.origin);
+}
+window.addEventListener('message', (с) => { if (с.source === window && с.data && с.data.pf === 'ответ') тост(с.data.ок ? 'Открываю ПланФакт — операция найдётся сама' : с.data.почему || 'Помощник не ответил'); });
+function зВыплаты(к, x) {
   return (к.выплаты || []).map((y) => '<div class="zpay"><b>' + зДень(y.дата) + ' · ' + зСум(y.сумма) + ' ₽</b>' + (y.коммент ? '<em>«' + э(y.коммент) + '»' + (y.счёт ? ' · счёт «' + э(y.счёт) + '»' : '') + '</em>' : '')
-    + '<div class="cp"><button type="button" data-copy="' + э(String(Math.round(Number(y.сумма) || 0))) + '">📋 Сумма</button>' + (y.оп ? '<button type="button" data-copy="' + э(y.оп) + '">📋 Номер операции</button>' : '') + '</div></div>').join('');
+    + '<div class="cp"><button type="button" data-copy="' + э(String(Math.round(Number(y.сумма) || 0))) + '">📋 Сумма</button>' + (y.оп ? '<button type="button" data-copy="' + э(y.оп) + '">📋 Номер операции</button>' : '') + '</div>' + зИсходыКн(x, y) + '</div>').join('');
 }
 function зПростоеОкно(x) {
   const к = x.карточка, ждёт = x.статус === 'отправлено', кто = к.вид === 'кто', нельзя = !ЗМ.отвечать && !ДЕМО;
@@ -981,7 +1002,7 @@ function зПростоеОкно(x) {
   h += '<div class="zsn"><div class="bad"><small>СЕЙЧАС</small>' + э(к.сейчас) + '</div><div class="ar" aria-hidden="true">↓</div><div class="ok"><small>ДОЛЖНО БЫТЬ</small>'
     + (к.надо || []).map((y) => '<div>' + э(y) + '</div>').join('') + '</div></div>';
   const блок = (n, заг, тело) => '<div class="zst do"><span class="n">' + n + '</span><h4>' + заг + '</h4>' + тело + '</div>';
-  const выплаты = зВыплаты(к), сп = (к.шаги || []);
+  const выплаты = зВыплаты(к, x), сп = (к.шаги || []);
   if (кто) {
     const похож = к.похожие || [], ост = (к.выбор || []).filter((и) => !похож.includes(и));
     const кн = (и, кл) => '<button type="button" class="' + (кл || '') + '" data-zwho="' + э(и) + '" aria-pressed="false">' + э(и) + '</button>';
@@ -1925,7 +1946,7 @@ function лчПушВид() {
 
 // ── 21.12 (Ильнур: «надо, чтобы приложение Марселя тоже обновлялось»): страница сама замечает новую версию на Pages
 // (moi-zadachi.ver.txt) — при возврате в приложение и раз в 20 минут — и перезагружается, когда ничего не набирается.
-const ВЕРСИЯ = "61c6c44bec58";
+const ВЕРСИЯ = "25074995b12b";
 async function версияПроверить() {
   if (!ВЕРСИЯ || ДЕМО || КАБ || document.hidden) return;
   try {
@@ -2082,6 +2103,7 @@ document.addEventListener('click', (e) => {
   if ((el = к('[data-copy]'))) { const v = el.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => тост('Скопировано: ' + v), () => тост(v)); return; }
   if ((el = к('[data-zans]'))) { зВыбор(el); return; }
   if ((el = к('[data-zwho]'))) { зВыборКто(el); return; }
+  if ((el = к('[data-pfi]'))) { зПомочь(el.dataset.pfi); return; }
   if ((el = к('[data-zq]'))) { зВопрос(+el.dataset.zq); return; }
   if ((el = к('#zsend'))) { зОтправить(+el.dataset.n); return; }
   if (к('#zre')) { if (ДЕМО) тост('В примере обновлять нечего'); else { тост('Обновляю…'); замечания(); } return; }
