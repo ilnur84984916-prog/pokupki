@@ -462,9 +462,14 @@ textarea::placeholder{color:var(--dim)}
   border:1px solid var(--line);font-weight:600;font-size:14px;text-align:center;padding:6px 4px}
 .tile:active{background:var(--press)}
 .btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
-.how{display:grid;gap:8px;margin:10px 0 4px}
-.how button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;height:auto;min-height:52px;white-space:normal}
-.how small{font-weight:400;opacity:.82;font-size:13px;line-height:1.3}
+.gl{margin:12px 0 0}
+.gl p{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 6px}
+.gl small{font-size:13px;line-height:1.3;opacity:.82}
+.gln{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.gln button{display:grid;place-items:center;min-height:48px;padding:0;font-size:17px;font-weight:600;border-radius:12px;border:1px solid var(--cardbd);background:var(--b2bg);color:inherit}
+.gln button[aria-pressed="true"]{background:var(--accbtn);border-color:var(--accbtn);color:var(--onacc)}
+.glh{display:block;margin:6px 0 0}
+.gl + .btns{margin-top:16px}
 .b1,.b2{min-height:54px;border-radius:16px;font-weight:700;font-size:16px;text-align:center}
 .b1{background:var(--accbtn);color:var(--onacc)}.b2{background:var(--card2);border:1px solid var(--line)}
 .toast{position:absolute;left:50%;bottom:calc(150px + var(--sb));z-index:60;transform:translate(-50%,16px);opacity:0;pointer-events:none;
@@ -3106,17 +3111,24 @@ const ОБОИМ = '🤝 спросить обоих', ОБОИМ_ТЕМЫ = ['v
 // 02.01.2027 (Ильнур: «чтобы варианты были», ChatGPT «первый круг гонит, и потом ближе к концу круг прогоняет ещё»): и чип, и кнопка
 // открывают выбор, сколько раз звать ChatGPT (программа 2.51). Чип с набранным вопросом — про него, пустая строка — про прошлый.
 const ГЛУБОКО = '🧠 глубоко', ГЛУБОКО_НЕТ = ['video1', 'video2', 'video3', 'agent', 'agent2'];
-const ГЛУБОКО_КАК = [
-  ['глубоко', 'Обычно', 'ChatGPT в начале и в конце'],
-  ['глубоко без чатгпт', 'Без ChatGPT', 'его лимит не тратит, спорят отдельные Claude'],
-  ['глубоко чатгпт 3 раза', 'ChatGPT 3 раза', 'в начале, в середине и в конце'],
-  ['глубоко чатгпт во всех кругах', 'ChatGPT во всех кругах', 'тратит его лимит больше всего']];
+// 2.53 (Ильнур: «может глубоко 1 глубоко 2…», «чтобы гемини я мог подключить», «нестыковка с чатгпт получается по цифрам»): одна шкала на
+// обоих — сколько раз звать. Два ряда 0–4, под каждым словами, что выйдет.
+const ГЛУБОКО_РАЗ = ['не зову', 'в начале', 'в начале и в конце', 'три раза', 'в каждом круге'];
+let глубина = { г: 2, м: 0 };
+const глубокоСлово = () => 'глубоко' + (глубина.г === 2 && !глубина.м ? '' : ' ' + глубина.г) + (глубина.м ? ' плюс гемини ' + глубина.м : '');
+function глубокоРяд(кто, имя, что) {
+  return '<div class="gl"><p><b>' + имя + '</b><small id="gl_' + кто + '">' + ГЛУБОКО_РАЗ[глубина[кто]] + '</small></p><div class="gln" role="group" aria-label="' + имя + ', сколько раз звать">'
+    + ГЛУБОКО_РАЗ.map((с, n) => '<button type="button" data-gln="' + кто + n + '" aria-pressed="' + (глубина[кто] === n) + '" aria-label="' + n + ' — ' + с + '">' + n + '</button>').join('')
+    + '</div><small class="glh">' + что + '</small></div>';
+}
 function листокГлубоко(сТекстом) {
-  листок('<h3>🧠 ' + (сТекстом ? 'Как разобрать этот вопрос?' : 'Разобрать прошлый вопрос глубже?') + '</h3><p>Ответят несколько ИИ, потом будут искать ошибки в итоге, '
-    + 'пока он не перестанет меняться. Первый итог придёт сразу после первого круга.</p><div class="how">'
-    + ГЛУБОКО_КАК.map(([к, имя, что], i) => '<button type="button" class="' + (i ? 'b2' : 'b1') + '" data-glub="' + esc(к) + '"' + (сТекстом ? ' data-glub-t="1"' : '') + '><b>'
-      + esc(имя) + '</b><small>' + esc(что) + '</small></button>').join('')
-    + '</div><div class="btns" style="grid-template-columns:1fr"><button class="b2" data-sheet="x">Отмена</button></div>');
+  глубина = { г: 2, м: 0 };
+  листок('<h3>🧠 ' + (сТекстом ? 'Как разобрать этот вопрос?' : 'Разобрать прошлый вопрос глубже?') + '</h3><p>Несколько ИИ ответят, потом будут искать ошибки в итоге, '
+    + 'пока он не перестанет меняться. Сколько раз звать:</p>'
+    + глубокоРяд('г', 'ChatGPT', '0 — его лимит не тратится, спорят отдельные Claude')
+    + глубокоРяд('м', 'Gemini', 'бесплатный, без интернета; вопросы про деньги, людей и здоровье ему не уходят')
+    + '<div class="btns" style="grid-template-columns:1fr"><button type="button" class="b1" data-glub="глубоко"' + (сТекстом ? ' data-glub-t="1"' : '') + '>🧠 Разобрать</button>'
+    + '<button class="b2" data-sheet="x">Отмена</button></div>');
 }
 const глубокоМожно = (key, род) => род === 'чат' && !ГЛУБОКО_НЕТ.includes(key);
 function команда(к) {
@@ -3656,6 +3668,14 @@ document.addEventListener('click', (e) => {
   if (за('#fab')) { сказатьСразу(); return; }
   if ((el = за('[data-kuda]'))) { сменитьКуда(el.getAttribute('data-kuda')); return; }
   if ((el = за('[data-say]'))) { безЛистка(); голосом(el.getAttribute('data-say')); return; }
+  if ((el = за('[data-gln]'))) {
+    const д = el.getAttribute('data-gln'), кто = д[0];
+    глубина[кто] = Number(д[1]);
+    document.querySelectorAll('#sheet [data-gln^="' + кто + '"]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+    $('gl_' + кто).textContent = ГЛУБОКО_РАЗ[глубина[кто]];
+    document.querySelector('#sheet [data-glub]').setAttribute('data-glub', глубокоСлово());
+    return;
+  }
   if ((el = за('[data-glub]'))) {                 // вопрос из строки ввода уходит только после выбора: «Отмена» его не трогает
     const к = el.getAttribute('data-glub'), t = $('inp'), текст = el.hasAttribute('data-glub-t') ? t.value.trim() : '';
     безЛистка();
